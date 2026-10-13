@@ -112,6 +112,18 @@ INTENT_INSTRUCTIONS = {
 }
 
 
+_HOW_MUCH_RE = re.compile(r"\bhow (much|many|large|big|fast|well)\b|\bby how\b|\bwhat (percentage|percent|fraction|ratio)\b", re.I)
+HOW_MUCH_INSTRUCTION = (
+    "The question asks for an amount: give every figure the sources state for it — the headline number "
+    "(often a percentage, as in the abstract or the summary facts) first, then absolute values."
+)
+_LIMITATION_RE = re.compile(r"\blimitations?\b|\bweakness(es)?\b|\bdrawbacks?\b|\bshortcomings?\b", re.I)
+LIMITATION_INSTRUCTION = (
+    "The question asks about limitations: name each one explicitly as a limitation and say whether the "
+    "authors state it or it is only inferred; if the paper states none, say so."
+)
+
+
 @dataclass
 class Understanding:
     intent: str = "paper_qa"
@@ -870,6 +882,12 @@ def answer_chat(
         instructions.append(INTENT_INSTRUCTIONS.get(plan.intent, INTENT_INSTRUCTIONS["paper_qa"]))
         if plan.level == "beginner":
             instructions.append(DIFFICULTY_INSTRUCTIONS["beginner"])
+    # Question-specific wording, decided on the standalone question.
+    asked = f"{question} {plan.queries[0] if plan.queries else ''}"
+    if _HOW_MUCH_RE.search(asked):
+        instructions.append(HOW_MUCH_INSTRUCTION)
+    if _LIMITATION_RE.search(asked):
+        instructions.append(LIMITATION_INSTRUCTION)
     if multi_paper:
         instructions.append(MULTI_PAPER_INSTRUCTION.strip())
     system_prompt = "\n".join(instructions)
