@@ -20,7 +20,11 @@ from app.services.chunking_service import _HEADING_RE, _build_full_text, page_pl
 #   3. unnumbered headings in a distinctly larger font (the largest font size
 #      used by several short lines)
 #   4. the chunker's keyword headings ("Abstract", "Introduction", ...)
-#   5. fixed page groups ("Pages 1-3") — or slide groups for slide decks
+#   5. fixed page groups ("Pages 1-3") — or slide groups for slide decks, each
+#      labelled with its most prominent line ("Slides 8-11: Bilinear Interpolation")
+# References/Bibliography/Acknowledgements/Appendix and everything after the
+# first of them are kept as `back_matter` sections: listed in the contents, but
+# skipped by the summary, equations and diagrams.
 # Section offsets use the same full-text coordinates as chunking_service, so
 # DocumentChunk.character_start places each existing chunk in its section with
 # no migration and no reprocessing.
@@ -28,9 +32,10 @@ from app.services.chunking_service import _HEADING_RE, _build_full_text, page_pl
 Strategy = Literal[
     "outline", "numbered_headings", "font_headings", "keyword_headings", "slide_groups", "page_groups"
 ]
-SectionKind = Literal["front_matter", "section"]
+SectionKind = Literal["front_matter", "section", "back_matter"]
 
-MAX_SECTIONS = 12
+MAX_SECTIONS = 12  # front matter + body sections (each costs one LLM call)
+MAX_BACK_MATTER_SECTIONS = 6
 MIN_FRONT_MATTER_CHARS = 300
 MIN_NUMBERED_TOP_LEVEL_HEADINGS = 3
 MIN_FONT_HEADINGS = 3
@@ -326,10 +331,12 @@ def _sections_from_headings(
     """Turn headings into contiguous top-level sections. Subsections are folded
     into their parent (their titles kept for the contents list); text before the
     first heading becomes a front-matter section (or joins the first section if
-    it is just a title line); everything from the first tail heading on is cut."""
-    headings = sorted(headings, key=lambda h: h.offset)
-    end = _main_text_end(headings, tail_candidates, len(full_text.rstrip()))
-    headings = [h for h in headings if h.offset < end]
+    it is just a title line); everything from the first tail heading on becomes
+    back-matter sections."""
+    all_headings = sorted(headings, key=lambda h: h.offset)
+    doc_end = len(full_text.rstrip())
+    end = _main_text_end(all_headings, tail_candidates, doc_end)
+    headings = [h for h in all_headings if h.offset < end]
     if not headings:
         return []
     top_level = min(h.level for h in headings)
@@ -354,19 +361,50 @@ def _sections_from_headings(
 
     if sections[0].kind == "section":
         sections[0].char_start = 0  # a short title line before the first heading belongs to it
+    sections += _back_matter_sections(all_headings, tail_candidates, top_level, end, doc_end)
     for index, section in enumerate(sections):
-        section.char_end = sections[index + 1].char_start if index + 1 < len(sections) else end
+        section.char_end = sections[index + 1].char_start if index + 1 < len(sections) else doc_end
+        if section.kind != "back_matter" and section.char_end > end:
+            section.char_end = end
         section.page_start, section.page_end = _page_range(section.char_start, section.char_end, page_offsets)
         section.subsections = _dedupe_preserving_order(section.subsections)
 
     return [section for section in sections if section.char_end > section.char_start]
 
 
+def _back_matter_sections(
+    headings: list[_Heading], tail_candidates: list[_Heading], top_level: int, end: int, doc_end: int
+) -> list[PaperSection]:
+    """Sections from the first tail heading to the end of the document: each
+    tail heading (References, Appendix, ...) or top-level heading starts one,
+    deeper headings fold in as subsections. Offsets only; ranges are filled in
+    by the caller."""
+    if end >= doc_end:
+        return []
+    pool = {h.offset: h for h in headings if h.offset >= end}
+    pool.update({h.offset: h for h in tail_candidates if h.offset >= end and _is_tail(h.title)})
+    sections: list[PaperSection] = []
+    for heading in sorted(pool.values(), key=lambda h: h.offset):
+        same_as_previous = sections and _normalize_title(sections[-1].title) == _normalize_title(heading.title)
+        starts_new = (_is_tail(heading.title) or heading.level <= top_level) and not same_as_previous
+        if starts_new or not sections:
+            sections.append(PaperSection(heading.title, "back_matter", 1, 1, heading.offset, heading.offset))
+        else:
+            sections[-1].subsections.append(heading.title)
+    if sections and sections[0].char_start > end:
+        sections[0].char_start = end
+    # Keep the contents readable: fold anything past the cap into the last kept one.
+    for extra in sections[MAX_BACK_MATTER_SECTIONS:]:
+        sections[MAX_BACK_MATTER_SECTIONS - 1].subsections += [extra.title, *extra.subsections]
+    return sections[:MAX_BACK_MATTER_SECTIONS]
+
+
 def _cap_sections(sections: list[PaperSection]) -> list[PaperSection]:
     """Bound the number of LLM calls: merge the shortest body section into its
-    previous neighbour until at most MAX_SECTIONS remain."""
+    previous neighbour until at most MAX_SECTIONS front-matter + body sections
+    remain (back matter isn't summarized, so it doesn't count)."""
     sections = list(sections)
-    while len(sections) > MAX_SECTIONS:
+    while sum(1 for s in sections if s.kind != "back_matter") > MAX_SECTIONS:
         candidates = [i for i, s in enumerate(sections) if s.kind == "section" and i > 0]
         if not candidates:
             break
@@ -378,19 +416,52 @@ def _cap_sections(sections: list[PaperSection]) -> list[PaperSection]:
     return sections
 
 
+_PAGE_NUMBER_LINE_RE = re.compile(r"^\s*(?:page\s*)?\d+(?:\s*(?:/|of)\s*\d+)?\s*$", re.IGNORECASE)
+_MAX_TOPIC_WORDS = 8
+
+
+def _group_topic(page_lines: dict[int, list[dict]], pages: range, repeats: Counter) -> str | None:
+    """The most prominent line on a group of slides — largest font, at most
+    eight words — skipping "Slide N" / page-number lines and lines repeated on
+    several slides (deck title, footer). Earliest wins a tie."""
+    best: tuple[float, str] | None = None
+    for page_number in pages:
+        for line in page_lines.get(page_number, []):
+            text = line["text"].strip()
+            if not 1 <= len(text.split()) <= _MAX_TOPIC_WORDS or not any(char.isalpha() for char in text):
+                continue
+            if _SLIDE_TITLE_RE.match(text) or _PAGE_NUMBER_LINE_RE.match(text) or repeats[text] >= _REPEATED_LINE_LIMIT:
+                continue
+            if best is None or line["size"] > best[0] + 0.1:
+                best = (line["size"], text)
+    return best[1] if best else None
+
+
 def _grouped_sections(
     page_offsets: list[tuple[int, int, int]],
     label: str,
     subtitles: dict[int, str] | None = None,
+    page_lines: dict[int, list[dict]] | None = None,
 ) -> list[PaperSection]:
+    """Fixed groups of pages ("Pages 1-3"). For slide decks (`page_lines`
+    given) each group is labelled with its topic — "Slides 8-11: Bilinear
+    Interpolation" — from the most prominent line, else the deck outline's own
+    slide title, else just the slide range."""
     page_count = len(page_offsets)
     per_group = max(1, math.ceil(page_count / TARGET_PAGE_GROUPS))
+    repeats = Counter(line["text"].strip() for lines in (page_lines or {}).values() for line in lines)
     sections: list[PaperSection] = []
     for first in range(0, page_count, per_group):
         group = page_offsets[first : first + per_group]
         start_page, end_page = group[0][0], group[-1][0]
         title = f"{label} {start_page}-{end_page}" if end_page != start_page else f"{label[:-1]} {start_page}"
-        names = [subtitles[p] for p in range(start_page, end_page + 1) if subtitles and subtitles.get(p)]
+        names = [" ".join(subtitles[p].split()) for p in range(start_page, end_page + 1) if subtitles and subtitles.get(p)]
+        if page_lines is not None:
+            topic = _group_topic(page_lines, range(start_page, end_page + 1), repeats) or (names[0] if names else None)
+            if topic:
+                topic = " ".join(topic.split())
+                title = f"{title}: {topic}"
+                names = [name for name in names if name.lower() != topic.lower()]
         sections.append(
             PaperSection(title, "section", start_page, end_page, group[0][1], group[-1][2], _dedupe_preserving_order(names))
         )
@@ -444,7 +515,8 @@ def extract_structure_with_text(pdf_path: Path) -> tuple[PaperStructure, str]:
 
     slide_titles = _slide_titles(toc)
     if slide_titles is not None:
-        return PaperStructure("slide_groups", page_count, _grouped_sections(page_offsets, "Slides", slide_titles)), full_text
+        groups = _grouped_sections(page_offsets, "Slides", slide_titles, dict(page_lines))
+        return PaperStructure("slide_groups", page_count, groups), full_text
 
     body_size = median(sizes) if sizes else 10.0
     numbered, font, keyword = _line_headings(page_lines, body_size, pages, page_starts)
@@ -467,8 +539,8 @@ def extract_structure_with_text(pdf_path: Path) -> tuple[PaperStructure, str]:
 
 def section_index_for_offset(structure: PaperStructure, offset: int) -> int | None:
     """Index of the section containing a character offset (e.g. a chunk's
-    character_start), or None if it falls after the main text (references,
-    appendices)."""
+    character_start), or None if it falls outside every section. Back-matter
+    sections count too — callers that only want the main text check `kind`."""
     for index, section in enumerate(structure.sections):
         if section.char_start <= offset < section.char_end:
             return index
