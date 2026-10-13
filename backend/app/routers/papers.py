@@ -294,7 +294,7 @@ def get_paper_summary(
         )
 
     structured = paper.structured_summary or {}
-    is_current = bool(paper.structured_summary) and structured.get("format_version") == summary_service.SUMMARY_FORMAT_VERSION
+    is_current = summary_service.is_summary_current(paper.structured_summary)
 
     if refresh:
         # An explicit request always (re)triggers — including unsticking a
@@ -351,10 +351,14 @@ def get_paper_summary(
                 output_equations = merged["equations"]
                 language = lang
 
+    # While a job runs (or after one failed) `structured` is its partial
+    # payload: the sections finished so far plus progress, shown live.
     return PaperSummaryResponse(
         status=paper.summary_status,
         cached=is_current and not refresh,
         generated_at=paper.summary_generated_at,
+        progress=structured.get("progress") if structured.get("format_version") == summary_service.SUMMARY_FORMAT_VERSION else None,
+        strategy=structured.get("strategy"),
         outline=structured.get("outline", []),
         section_summaries=output_section_summaries,
         overall_summary=output_overall_summary,

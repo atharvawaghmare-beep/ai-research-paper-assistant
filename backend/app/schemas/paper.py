@@ -46,16 +46,31 @@ class ExtractedPdfResponse(BaseModel):
 
 
 class OutlineSectionSchema(BaseModel):
+    index: int | None = None
     heading: str
+    kind: Literal["front_matter", "section"] | None = None
     page_start: int
     page_end: int
+    subsections: list[str] = Field(default_factory=list)
 
 
 class SectionSummarySchema(BaseModel):
+    index: int | None = Field(default=None, description="Position of this section in `outline`.")
     heading: str
     page_start: int
     page_end: int
-    summary: str
+    summary: str | None = None
+    summary_source: Literal["llm", "verbatim", "empty", "failed"] | None = Field(
+        default=None,
+        description="'verbatim' = the section is too short to summarize, so its text is shown as written; "
+        "'empty' = no extractable text; 'failed' = the model call for this section failed.",
+    )
+    char_count: int | None = None
+
+
+class SummaryProgress(BaseModel):
+    done: int = 0
+    total: int = 0
 
 
 class EquationExplanationSchema(BaseModel):
@@ -78,6 +93,10 @@ class PaperSummaryResponse(BaseModel):
     status: Literal["pending", "generating", "ready", "failed"]
     cached: bool
     generated_at: datetime | None
+    progress: SummaryProgress | None = Field(
+        default=None, description="Steps done / total for the current or last generation (sections, overview, equations, methods)."
+    )
+    strategy: str | None = Field(default=None, description="How the sections were detected (outline, numbered_headings, ...).")
     outline: list[OutlineSectionSchema] = Field(default_factory=list)
     section_summaries: list[SectionSummarySchema] = Field(default_factory=list)
     overall_summary: str | None = None
