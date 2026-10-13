@@ -2,12 +2,18 @@ import type { UploadedPaper } from './auth';
 
 export type Citation = {
   marker: number;
-  chunk_id: number;
+  // null for a "summary" citation ([P#]), which points at the app's summary of
+  // the paper rather than a stored chunk.
+  chunk_id: number | null;
   paper_id: number;
   paper_title: string;
   page_start: number;
   page_end: number;
   snippet: string;
+  // Phase 23: "passage" = [S#] (a chunk of the paper), "summary" = [P#] (the
+  // app's structured summary). Absent on answers written before Phase 23.
+  kind?: 'passage' | 'summary';
+  section_index?: number | null;
 };
 
 export type ChatMessage = {
@@ -21,6 +27,12 @@ export type ChatMessage = {
   // Set only when the turn was sent with a `lang` and translation succeeded —
   // citations still refer to (and were extracted from) the English `content`.
   translated_content: string | null;
+  // Phase 23, assistant answers only (null otherwise): the kind of question,
+  // whether general background outside the paper was added (labelled in the
+  // text), and 2-3 follow-up questions to offer.
+  intent?: string | null;
+  used_general_knowledge?: boolean | null;
+  suggested_questions?: string[] | null;
 };
 
 export type ChatSession = {

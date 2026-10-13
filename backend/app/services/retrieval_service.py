@@ -186,3 +186,150 @@ def retrieve_chunks(
     ]
     results.sort(key=lambda r: r.rerank_score, reverse=True)
     return _ensure_paper_coverage(results, paper_ids, top_k)
+
+
+# --- Phase 23: retrieval for the chat assistant ------------------------------
+# Built only from the functions above; retrieve_chunks() and its defaults are
+# unchanged for every existing caller (rag_service, concept_service).
+
+CHAT_TOP_K = 8
+_CHAT_CANDIDATES_PER_QUERY = 12
+_CHAT_RERANK_POOL = 14
+_RRF_K = 60
+_WINDOW_SENTENCES = 3
+_WINDOW_MAX_CHARS = 450
+# The cross-encoder runs on the CPU at ~70 pairs/s; 14 chunks x 6 windows keeps
+# the window pass near one second.
+_MAX_WINDOWS_PER_CHUNK = 7
+_SENTENCE_RE = re.compile(r"(?<=[.!?])\s+")
+
+
+def _sentence_windows(text: str) -> list[str]:
+    """Overlapping windows of ~3 sentences (at most ~450 chars) over a chunk.
+    Units are sentences, and a long unit without sentence punctuation (table
+    rows, lists) is cut at its line breaks, so the one sentence that answers a
+    question after a long table gets its own window instead of scoring with
+    the table that dominates the whole chunk."""
+    units: list[str] = []
+    for sentence in _SENTENCE_RE.split(text):
+        if len(sentence) <= _WINDOW_MAX_CHARS:
+            units.append(" ".join(sentence.split()))
+            continue
+        piece = ""
+        for line in sentence.splitlines():
+            line = " ".join(line.split())
+            if piece and len(piece) + len(line) + 1 > _WINDOW_MAX_CHARS // 2:
+                units.append(piece)
+                piece = line
+            else:
+                piece = f"{piece} {line}".strip()
+        if piece:
+            units.append(piece)
+    units = [u for u in units if u]
+    windows: list[str] = []
+    start = 0
+    while start < len(units):
+        end, size = start, 0
+        while end < len(units) and end - start < _WINDOW_SENTENCES and (end == start or size + len(units[end]) <= _WINDOW_MAX_CHARS):
+            size += len(units[end]) + 1
+            end += 1
+        windows.append(" ".join(units[start:end]))
+        if end >= len(units):
+            break
+        start = max(end - 1, start + 1)  # overlap by one unit
+    if len(windows) > _MAX_WINDOWS_PER_CHUNK:
+        # Keep evenly spread windows, always including the first and the last.
+        stride = (len(windows) - 1) / (_MAX_WINDOWS_PER_CHUNK - 1)
+        windows = [windows[round(i * stride)] for i in range(_MAX_WINDOWS_PER_CHUNK)]
+    return windows
+
+
+def retrieve_for_chat(
+    db: Session,
+    paper_ids: list[int],
+    queries: list[str],
+    top_k: int = CHAT_TOP_K,
+) -> list[RetrievedChunk]:
+    """Chat retrieval: every query goes through the existing hybrid search
+    (retrieve_chunks, with a wider shortlist), the per-query rankings are fused
+    by reciprocal rank, then each candidate is re-scored by its best ~3-sentence
+    window with the same cross-encoder, and the top `top_k` are returned (paper
+    coverage kept for multi-paper sessions). When a chunk's best window is its
+    last one, the following chunk is added too, since the answer may continue
+    there. `rerank_score` on the results is the best window score."""
+    queries = [q.strip() for q in queries if q and q.strip()]
+    if not paper_ids or not queries:
+        return []
+
+    fused: dict[int, float] = {}
+    by_id: dict[int, RetrievedChunk] = {}
+    for query in queries:
+        ranked = retrieve_chunks(db, paper_ids, query, top_k=_CHAT_CANDIDATES_PER_QUERY)
+        for rank, chunk in enumerate(ranked):
+            fused[chunk.chunk_id] = fused.get(chunk.chunk_id, 0.0) + 1.0 / (_RRF_K + rank + 1)
+            # Keep the chunk's best whole-chunk score across the queries.
+            if chunk.chunk_id not in by_id or chunk.rerank_score > by_id[chunk.chunk_id].rerank_score:
+                by_id[chunk.chunk_id] = chunk
+    if not fused:
+        return []
+
+    pool = sorted(by_id.values(), key=lambda c: fused[c.chunk_id], reverse=True)
+    pool = _ensure_paper_coverage(pool, paper_ids, _CHAT_RERANK_POOL)
+
+    # Windows are scored against the main query only (the first one — the
+    # assistant puts its cleaned-up rewrite there), to stay within budget.
+    main_query = queries[0]
+    pairs: list[tuple[str, str]] = []
+    owners: list[tuple[int, int, int]] = []  # (chunk position in pool, window index, window count)
+    for position, chunk in enumerate(pool):
+        windows = _sentence_windows(chunk.content) or [chunk.content]
+        for window_index, window in enumerate(windows):
+            pairs.append((main_query, window))
+            owners.append((position, window_index, len(windows)))
+    scores = get_cross_encoder().predict(pairs) if pairs else []
+
+    best: dict[int, tuple[float, bool]] = {}
+    for (position, window_index, count), score in zip(owners, scores):
+        current = best.get(position)
+        if current is None or float(score) > current[0]:
+            best[position] = (float(score), window_index == count - 1 and count > 1)
+
+    rescored = []
+    for position, chunk in enumerate(pool):
+        window_score, ends_at_tail = best.get(position, (chunk.rerank_score, False))
+        # A chunk keeps the better of its best window and its whole-chunk score.
+        chunk.rerank_score = max(window_score, chunk.rerank_score)
+        rescored.append((chunk, ends_at_tail and window_score >= chunk.rerank_score))
+    rescored.sort(key=lambda item: item[0].rerank_score, reverse=True)
+
+    selected = _ensure_paper_coverage([chunk for chunk, _ in rescored], paper_ids, top_k)
+    tail_ids = {chunk.chunk_id for chunk, ends_at_tail in rescored if ends_at_tail}
+    selected_keys = {(c.paper_id, c.chunk_index) for c in selected}
+    followers: list[RetrievedChunk] = []
+    for chunk in selected[: top_k // 2]:  # only for the strongest hits, so the prompt stays bounded
+        if chunk.chunk_id not in tail_ids or (chunk.paper_id, chunk.chunk_index + 1) in selected_keys:
+            continue
+        nxt = db.scalar(
+            select(DocumentChunk).where(
+                DocumentChunk.paper_id == chunk.paper_id, DocumentChunk.chunk_index == chunk.chunk_index + 1
+            )
+        )
+        if nxt is None:
+            continue
+        followers.append(
+            RetrievedChunk(
+                chunk_id=nxt.id,
+                paper_id=nxt.paper_id,
+                paper_title=chunk.paper_title,
+                chunk_index=nxt.chunk_index,
+                content=nxt.content,
+                page_start=nxt.page_start,
+                page_end=nxt.page_end,
+                vector_score=0.0,
+                bm25_score=0.0,
+                hybrid_score=0.0,
+                rerank_score=chunk.rerank_score,
+            )
+        )
+        selected_keys.add((nxt.paper_id, nxt.chunk_index))
+    return selected + followers

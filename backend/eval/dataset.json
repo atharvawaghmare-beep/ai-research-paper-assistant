@@ -1,7 +1,9 @@
 {
   "papers": [
     {"id": "solartrack", "file": "solartrack.pdf", "title": "SolarTrack"},
-    {"id": "packlite", "file": "packlite.pdf", "title": "PackLite"}
+    {"id": "packlite", "file": "packlite.pdf", "title": "PackLite"},
+    {"id": "resnet", "file": "Deep Residual Learning for Image Recognition.pdf", "title": "Deep Residual Learning for Image Recognition"},
+    {"id": "team-report", "file": "Minor_Project_Report_AI_Research_Paper_Assistant_preview.pdf", "title": "Minor Project Report: AI Research Paper Assistant"}
   ],
   "cases": [
     {
@@ -64,6 +66,67 @@
       "question": "What percentage improvement does each of these two papers report, and for what?",
       "expected_keyword_groups": [["28%", "twenty eight"], ["60%", "sixty"]],
       "expect_both_papers_cited": true
+    },
+    {
+      "id": "team-report-rag-evaluation-typo",
+      "papers": ["team-report"],
+      "question": "What is RAG evolution set in our own research paper?",
+      "expected_keyword_groups": [["synthetic"], ["nine", "9 question", "9 cases"]],
+      "expected_pages": [17]
+    },
+    {
+      "id": "resnet-overview",
+      "papers": ["resnet"],
+      "question": "What is this paper about?",
+      "expected_keyword_groups": [["residual"], ["3.57"]],
+      "expected_pages": [1]
+    },
+    {
+      "id": "resnet-summarize-section-4",
+      "papers": ["resnet"],
+      "question": "Summarize section 4",
+      "expected_keyword_groups": [["imagenet"], ["cifar"]],
+      "expected_pages": [4, 5, 6, 7, 8]
+    },
+    {
+      "id": "resnet-concept-simple",
+      "papers": ["resnet"],
+      "question": "Explain residual learning like I'm new",
+      "expected_keyword_groups": [["residual function", "residual mapping", "F(x)"]],
+      "expected_pages": [1, 2, 3]
+    },
+    {
+      "id": "resnet-equation-2",
+      "papers": ["resnet"],
+      "question": "What does equation 2 mean?",
+      "expected_keyword_groups": [["linear projection", "Ws"]],
+      "expected_pages": [3]
+    },
+    {
+      "id": "resnet-datasets-results",
+      "papers": ["resnet"],
+      "question": "What datasets and results?",
+      "expected_keyword_groups": [["imagenet"], ["3.57"]],
+      "expected_pages": [1]
+    },
+    {
+      "id": "resnet-limitations-follow-up",
+      "papers": ["resnet"],
+      "follow_up_of": "resnet-datasets-results",
+      "question": "and its limitations?",
+      "expected_keyword_groups": [["limitation"]]
+    },
+    {
+      "id": "resnet-gpu-unknown",
+      "papers": ["resnet"],
+      "question": "What GPU did the authors use?",
+      "expect_unknown": true
+    },
+    {
+      "id": "resnet-language-unknown",
+      "papers": ["resnet"],
+      "question": "What programming language is it written in?",
+      "expect_unknown": true
     }
   ]
 }

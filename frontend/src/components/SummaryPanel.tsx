@@ -229,9 +229,12 @@ type SummaryPanelProps = {
   // the same state the top-right LanguageSelector controls — rather than
   // introducing a second, independent translation path for one card.
   onLangChange: (lang: string | null) => void;
+  // Phase 23 (optional): open the panel at a section — set by a chat answer's
+  // "From the paper summary" citation. A new `nonce` repeats the jump.
+  focusSection?: { index: number; nonce: number } | null;
 };
 
-export default function SummaryPanel({ paperId, isPaperReady, lang, onLangChange }: SummaryPanelProps) {
+export default function SummaryPanel({ paperId, isPaperReady, lang, onLangChange, focusSection = null }: SummaryPanelProps) {
   const { token } = useAuth();
   const [summary, setSummary] = useState<PaperSummaryResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -286,6 +289,16 @@ export default function SummaryPanel({ paperId, isPaperReady, lang, onLangChange
     window.clearTimeout(highlightTimerRef.current);
     highlightTimerRef.current = window.setTimeout(() => setHighlighted(null), 2000);
   }, [pendingJump, view]);
+
+  // Phase 23: a jump requested from outside (a chat citation), done once the
+  // summary — and so the section card — has loaded.
+  const handledFocusRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (!focusSection || handledFocusRef.current === focusSection.nonce) return;
+    if (!summary || summary.outline.length <= focusSection.index) return;
+    handledFocusRef.current = focusSection.nonce;
+    jumpToSection(focusSection.index);
+  }, [focusSection, summary]);
 
   async function load(refresh = false) {
     if (!token || !isPaperReady) return;

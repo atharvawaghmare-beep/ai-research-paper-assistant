@@ -12,7 +12,7 @@ from app.models.uploaded_paper import UploadedPaper
 from app.models.user import User
 from app.services.llm_service import LLMGenerationError
 from app.services.paper_service import get_user_paper_by_id
-from app.services.rag_service import answer_question
+from app.services import assistant_service
 
 
 def get_user_session(db: Session, current_user: User, paper_id: int, session_id: int) -> ChatSession:
@@ -119,8 +119,12 @@ def send_message(
     db.commit()
     db.refresh(user_message)
 
+    # Phase 23: chat turns go through the assistant orchestrator (question
+    # understanding, better retrieval, the paper's own summary facts, a number
+    # check). rag_service.answer_question is unchanged for any other caller.
     try:
-        answer_text, citations = answer_question(db, papers, message, history)
+        result = assistant_service.answer_chat(db, papers, message, history)
+        answer_text, citations = result.answer, result.citations
     except LLMGenerationError as error:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -133,6 +137,7 @@ def send_message(
         role="assistant",
         content=answer_text,
         citations=citations or None,
+        message_metadata={"assistant": result.metadata()},
     )
     db.add(assistant_message)
     session.last_message_at = datetime.now(timezone.utc)

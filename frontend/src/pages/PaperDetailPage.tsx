@@ -13,6 +13,7 @@ import {
   listChatSessionsApi,
   sendChatMessageApi,
   type ChatMessage,
+  type Citation,
 } from '../lib/chat';
 
 const TERMINAL_STATUSES = new Set(['ready', 'failed']);
@@ -33,6 +34,43 @@ const TABS = [
 ] as const;
 
 type Tab = (typeof TABS)[number]['value'];
+
+// Phase 23: shown on an empty chat, so a new user sees what the assistant can do.
+const STARTER_QUESTIONS = [
+  'Summarize this paper',
+  'What problem does it solve?',
+  'Explain the main equation simply',
+  'What are the key results?',
+  'What are the limitations?',
+];
+
+function SuggestionChips({
+  questions,
+  disabled,
+  onPick,
+  testId,
+}: {
+  questions: string[];
+  disabled: boolean;
+  onPick: (question: string) => void;
+  testId: string;
+}) {
+  return (
+    <div data-testid={testId} className="flex flex-wrap gap-2">
+      {questions.map((question) => (
+        <button
+          key={question}
+          type="button"
+          disabled={disabled}
+          onClick={() => onPick(question)}
+          className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {question}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 let tempMessageId = -1;
 
@@ -82,6 +120,15 @@ export default function PaperDetailPage() {
   const [sendError, setSendError] = useState('');
 
   const chatScrollRef = useRef<HTMLDivElement | null>(null);
+
+  // A "From the paper summary" citation opens the Summary tab at its section.
+  const [summaryFocus, setSummaryFocus] = useState<{ index: number; nonce: number } | null>(null);
+  function openSummaryCitation(citation: Citation) {
+    if (citation.section_index !== null && citation.section_index !== undefined) {
+      setSummaryFocus({ index: citation.section_index, nonce: Date.now() });
+    }
+    setActiveTab('summary');
+  }
 
   // Load paper details, and keep polling while it's still processing so the
   // user isn't stuck on a stale "queued" state if they opened this page early.
@@ -158,10 +205,14 @@ export default function PaperDetailPage() {
 
   async function handleSend(event: FormEvent) {
     event.preventDefault();
-    if (!canSend || !token || !paperId) return;
-
+    if (!canSend) return;
     const question = inputValue.trim();
     setInputValue('');
+    await sendQuestion(question);
+  }
+
+  async function sendQuestion(question: string) {
+    if (!isPaperReady || !token || !paperId || sending || !question) return;
     setSendError('');
 
     const optimisticMessage: ChatMessage = {
@@ -331,16 +382,25 @@ export default function PaperDetailPage() {
                 <div className="grid h-full place-items-center text-sm text-slate-500">Loading conversation...</div>
               ) : messages.length === 0 ? (
                 <div className="grid h-full place-items-center text-center">
-                  <div className="max-w-sm">
+                  <div className="max-w-md">
                     <p className="text-sm font-medium text-slate-800">Ask anything about this paper</p>
                     <p className="mt-2 text-sm text-slate-500">
-                      Answers are grounded in the paper's actual content, with page citations you can expand below each response.
+                      Summaries, sections, concepts explained simply, equations, results and limitations — every answer
+                      about the paper comes with page citations.
                     </p>
+                    <div className="mt-4 flex justify-center">
+                      <SuggestionChips
+                        questions={STARTER_QUESTIONS}
+                        disabled={sending}
+                        onPick={(question) => void sendQuestion(question)}
+                        testId="starter-questions"
+                      />
+                    </div>
                   </div>
                 </div>
               ) : (
                 <div className="space-y-4">
-                  {messages.map((message) => (
+                  {messages.map((message, position) => (
                     <div key={message.id} className={message.role === 'user' ? 'flex justify-end' : 'flex justify-start'}>
                       <div className={message.role === 'user' ? 'max-w-[75%]' : 'max-w-[85%]'}>
                         <div
@@ -355,9 +415,37 @@ export default function PaperDetailPage() {
                           {message.translated_content ?? message.content}
                         </div>
 
-                        {message.role === 'assistant' && (
-                          <CitationList citations={message.citations} idPrefix={String(message.id)} />
+                        {message.role === 'assistant' && message.used_general_knowledge && (
+                          <span
+                            data-testid="general-background-badge"
+                            title="Part of this answer is general background, not taken from the paper — it is marked in the text."
+                            className="mt-2 inline-flex rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700"
+                          >
+                            Includes general background
+                          </span>
                         )}
+
+                        {message.role === 'assistant' && (
+                          <CitationList
+                            citations={message.citations}
+                            idPrefix={String(message.id)}
+                            onSummaryCitation={openSummaryCitation}
+                          />
+                        )}
+
+                        {message.role === 'assistant' &&
+                          position === messages.length - 1 &&
+                          !sending &&
+                          (message.suggested_questions?.length ?? 0) > 0 && (
+                            <div className="mt-3">
+                              <SuggestionChips
+                                questions={message.suggested_questions ?? []}
+                                disabled={sending}
+                                onPick={(question) => void sendQuestion(question)}
+                                testId="suggested-questions"
+                              />
+                            </div>
+                          )}
                       </div>
                     </div>
                   ))}
@@ -416,6 +504,7 @@ export default function PaperDetailPage() {
             isPaperReady={Boolean(isPaperReady)}
             lang={lang}
             onLangChange={handleLangChange}
+            focusSection={summaryFocus}
           />
         )}
 
