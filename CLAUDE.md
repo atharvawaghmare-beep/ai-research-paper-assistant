@@ -318,6 +318,37 @@ This phase is about preparing to demo the app running locally to a live audience
 
 ---
 
+## Protected components — verified working, do not break (read before every change)
+Everything listed here was verified live end to end. New work **extends** it; it never rewrites, renames, removes or "cleans up" it. This applies to every phase and every prompt, even when the prompt doesn't repeat it.
+
+**Protected pipelines (by file):**
+- **Ingestion:** `paper_service.py` (upload/import, checksum dedupe), `processing_service.py`, `chunking_service.chunk_paper_text()` and its keyword `_is_heading`, `embedding_service.py`, `faiss_index_service.py` — chunk boundaries and offsets must not change (existing chunks, embeddings and FAISS vectors depend on them).
+- **Retrieval + grounded chat:** `retrieval_service.py`, `rag_service.py`, `chat_service.py`, `citation_utils.py`, `routers/chat.py`.
+- **Structured summary:** `paper_structure_service.py`, `summary_service.py`, `research_brief_service.py`, `equation_service.py`, `visual_map_service.py`, and their verified validators (result numbers must occur verbatim in the paper, symbol validation, diagram repair/fallback). `get_or_generate_summary()` must keep working for `/papers/compare`.
+- **Format review (teammate's):** `format_review_service.py`, `format_templates.py`, and the helpers it depends on — `chunking_service.extract_outline_and_pages` / `_is_outline_heading`, `format_review_service.slice_section_text`, `summary_service.find_equation_candidates`.
+- **Translation (teammate's):** `translation_service.py` — numeric placeholder masking, beam search, cache keys.
+- **Discovery/ML:** `external_paper_service._http_client()` (ALPN fix), `citation_graph_service.py`, `classification_service.py` + `backend/ml_models/*.joblib`, `recommendation_service.py`, `notification_service.py` + scheduler wiring in `main.py`.
+- **Auth/infra:** `auth/security.py` and the bcrypt pin, `llm_service.generate_chat_completion` signature (`json_mode`, `temperature`, `OLLAMA_NUM_CTX`), `127.0.0.1` defaults, model-load locks.
+- **Database:** existing Alembic migrations in `backend/alembic/versions/` — never edit or delete one; schema changes are always a **new** migration.
+- **Frontend:** `SummaryPanel.tsx`, `ResearchBriefCard.tsx`, `MermaidDiagram.tsx` (incl. full-screen view), `lib/diagrams.ts`, `ComparePage.tsx`, `AppLayout.tsx`, `FormatReviewPanel.tsx`, `LanguageSelector.tsx`, `CitationsPanel.tsx`, `RecommendationsPanel.tsx`, `NotificationBell.tsx`, `lib/paperTools.ts` types.
+
+**Rules for any change:**
+1. **Additive by default.** Add new functions/files/fields; don't change the behaviour of existing ones. API responses may gain optional fields but never lose or rename one.
+2. **Touching a protected file is allowed only to add to it** (a new function, a new optional parameter with the old default, a new field). Rewriting or deleting existing logic in one requires the user's explicit OK — **stop and ask first**, saying which file, what would change and why.
+3. **Before starting:** `git status` must be clean (commit or stash first) and work happens on a feature branch — never directly on `main`, never push/merge to `main` without the user.
+4. **Before finishing, run the regression checks** below on the real running stack (restart the backend first — no `--reload`) and report the results; a check that fails means the change isn't done, not that the check should be loosened.
+
+**Regression checks:**
+- `python backend/inspect_paper_structure.py <pdf>` on the test PDFs (ResNet, DenseNet, MatrixFormer, `eval/fixtures/solartrack.pdf`, the team report preview PDF, Coding Agents, Autoencoders, WorldMonitor) — same contents as recorded in the examiner-review entry above.
+- Upload a PDF → reaches `ready`; a chat question returns an answer with page citations.
+- ResNet structured summary (regenerate): research brief shows 3.57%; equation images show; `{Wi}`/`Ws` meanings correct; mind map / research flow / method flowchart render; Full screen opens and Esc closes.
+- `/compare` with two papers shows two full-height columns.
+- Format review on the same paper gives the same checklist and deterministic findings as before.
+- A Hindi summary still translates with numbers/citations intact.
+- `python backend/eval/run_eval.py` — no case that passed before now fails.
+
+---
+
 ## Coding Conventions
 - Keep the existing folder pattern: routers stay thin (validation + call service), services hold logic, models stay pure ORM.
 - Every new resource (chunks, embeddings, chat sessions) must scope queries to `current_user.id`, following the existing `get_user_paper_by_id` pattern — don't introduce an authorization gap while adding features.
