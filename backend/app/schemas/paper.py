@@ -104,12 +104,57 @@ class EquationExplanationSchema(BaseModel):
     )
 
 
+class DiagramNode(BaseModel):
+    id: str
+    label: str
+    kind: Literal["root", "branch", "leaf", "step"]
+    step: str | None = Field(default=None, description="Research-flow step name (Problem, Gap, ...).")
+    section_index: int | None = Field(
+        description="The section this node comes from; None for a mind map's root or a research-flow step the paper doesn't state (the whole paper)."
+    )
+    page_start: int
+    page_end: int
+
+
+class DiagramEdge(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    source: str = Field(alias="from")
+    target: str = Field(alias="to")
+    label: str | None = None
+
+
+class DiagramListItem(BaseModel):
+    label: str
+    section_index: int | None
+    page_start: int
+    page_end: int
+
+
+class Diagram(BaseModel):
+    type: Literal["mind_map", "research_flow", "method_flow"]
+    status: Literal["ok", "fallback"] = Field(
+        description="'fallback' = the model's diagram didn't validate twice; `items` holds a plain ordered list instead "
+        "(for a mind map: the section skeleton without key points)."
+    )
+    nodes: list[DiagramNode] = Field(default_factory=list)
+    edges: list[DiagramEdge] = Field(default_factory=list)
+    items: list[DiagramListItem] = Field(default_factory=list)
+    error: str | None = None
+
+
+class VisualMaps(BaseModel):
+    mind_map: Diagram | None = None
+    research_flow: Diagram | None = None
+    method_flow: Diagram | None = None
+
+
 class PaperSummaryResponse(BaseModel):
     status: Literal["pending", "generating", "ready", "failed"]
     cached: bool
     generated_at: datetime | None
     progress: SummaryProgress | None = Field(
-        default=None, description="Steps done / total for the current or last generation (sections, overview, equations, methods)."
+        default=None, description="Steps done / total for the current or last generation (sections, overview, equations, methods, diagrams)."
     )
     strategy: str | None = Field(default=None, description="How the sections were detected (outline, numbered_headings, ...).")
     outline: list[OutlineSectionSchema] = Field(default_factory=list)
@@ -118,6 +163,9 @@ class PaperSummaryResponse(BaseModel):
     equations: list[EquationExplanationSchema] = Field(default_factory=list)
     equations_error: str | None = None
     methods: list[str] = Field(default_factory=list)
+    visual_maps: VisualMaps | None = Field(
+        default=None, description="Mind map, research flow and method flowchart (Phase 20); drawn last, None until then."
+    )
     error: str | None = None
     # Phase 18: "language" is what's actually shown in the fields above right
     # now — "en" until a requested translation is actually ready, at which

@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.config.database import SessionLocal
 from app.models.uploaded_paper import UploadedPaper
-from app.services import equation_service
+from app.services import equation_service, visual_map_service
 from app.services.equation_service import DetectedEquation
 from app.services.llm_service import LLMGenerationError, generate_chat_completion
 from app.services.paper_structure_service import PaperSection, PaperStructure, extract_structure_with_text, section_text
@@ -25,7 +25,8 @@ logger = logging.getLogger("app.summary")
 # come from paper_structure_service (exact section text, not page-overlapping
 # chunks), with per-section progress written while the job runs, and equations
 # are cropped PDF images with validated JSON explanations (equation_service).
-SUMMARY_FORMAT_VERSION = 4
+# 5 = Phase 20: adds visual_maps (mind map, research flow, method flowchart).
+SUMMARY_FORMAT_VERSION = 5
 
 MAX_METHODS = 12
 
@@ -324,6 +325,60 @@ def _summarize_section(index: int, section: PaperSection, text: str) -> dict:
     return {**entry, "summary": summary_text or None, "summary_source": "llm" if summary_text else "failed"}
 
 
+DIAGRAM_KEYS = ("mind_map", "research_flow", "method_flow")
+_DIAGRAM_UNAVAILABLE = "This diagram couldn't be drawn because the AI model could not be reached, so the sections are listed in order instead."
+
+
+def _diagram_sections(payload: dict) -> list[dict]:
+    """The section dicts visual_map_service works on (its keys: title, summary,
+    kind, subsections), from the outline + finished section summaries."""
+    summaries = {s["index"]: s for s in payload["section_summaries"]}
+    return [
+        {
+            "index": item["index"],
+            "title": item["heading"],
+            "kind": item["kind"],
+            "page_start": item["page_start"],
+            "page_end": item["page_end"],
+            "subsections": item["subsections"],
+            "summary": summaries.get(item["index"], {}).get("summary"),
+            "summary_source": summaries.get(item["index"], {}).get("summary_source"),
+        }
+        for item in payload["outline"]
+    ]
+
+
+def _build_diagram(key: str, paper_title: str, page_count: int, sections: list[dict], texts: list[str]) -> dict:
+    """One diagram. visual_map_service already turns any unusable reply into a
+    fallback; this also covers the model being unreachable, so a diagram can
+    never fail the summary — the sections are listed instead."""
+
+    def call_json(messages: list[dict[str, str]]) -> str:
+        # Default temperature, as on the branch where the diagram reliability was measured.
+        return generate_chat_completion(messages, json_mode=True).strip()
+
+    try:
+        if key == "mind_map":
+            return visual_map_service.build_mind_map(paper_title, page_count, sections, call_json)
+        if key == "research_flow":
+            return visual_map_service.build_research_flow(paper_title, page_count, sections, call_json)
+        return visual_map_service.build_method_flow(paper_title, sections, dict(enumerate(texts)), call_json)
+    except LLMGenerationError as error:
+        logger.warning("diagram_failed type=%s error=%s", key, error)
+        usable = [s for s in sections if s.get("summary") and s.get("summary_source") != "empty"]
+        return {
+            "type": key,
+            "status": "fallback",
+            "nodes": [],
+            "edges": [],
+            "items": [
+                {"label": s["title"], "section_index": s["index"], "page_start": s["page_start"], "page_end": s["page_end"]}
+                for s in usable
+            ],
+            "error": _DIAGRAM_UNAVAILABLE,
+        }
+
+
 def is_summary_current(structured: dict | None) -> bool:
     """A cached summary is served only if it's in the current format and the
     job that wrote it finished — sections are written progressively, so a
@@ -357,8 +412,8 @@ def _generate_structured_summary(db: Session, paper: UploadedPaper, on_progress:
         "format_version": SUMMARY_FORMAT_VERSION,
         "complete": False,
         "strategy": structure.strategy,
-        # sections, overall summary, methods, one explanation per equation
-        "progress": {"done": 0, "total": len(structure.sections) + 2 + len(equations)},
+        # sections, overall summary, one explanation per equation, methods, three diagrams
+        "progress": {"done": 0, "total": len(structure.sections) + 2 + len(equations) + len(DIAGRAM_KEYS)},
         "outline": [
             {
                 "index": index,
@@ -375,6 +430,7 @@ def _generate_structured_summary(db: Session, paper: UploadedPaper, on_progress:
         "equations": equation_entries,
         "equations_error": equations_error,
         "methods": [],
+        "visual_maps": None,
     }
 
     def advance() -> None:
@@ -432,6 +488,13 @@ def _generate_structured_summary(db: Session, paper: UploadedPaper, on_progress:
 
     payload["methods"] = _extract_methods(paper.title, summarized)
     advance()
+
+    # Drawn last, from the finished section summaries; each one appears as soon as it's done.
+    payload["visual_maps"] = {}
+    diagram_sections = _diagram_sections(payload)
+    for key in DIAGRAM_KEYS:
+        payload["visual_maps"][key] = _build_diagram(key, paper.title, structure.page_count, diagram_sections, texts)
+        advance()
 
     payload["complete"] = True
     return payload

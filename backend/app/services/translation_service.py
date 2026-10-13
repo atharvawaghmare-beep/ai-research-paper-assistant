@@ -25,7 +25,8 @@ TRANSLATION_FORMAT_VERSION = 1  # format-review translations
 # {computes, symbols, why}) and section indexes now refer to
 # paper_structure_service sections — separate versions so only those two
 # caches are invalidated, not the format-review translations.
-SUMMARY_TRANSLATION_FORMAT_VERSION = 2
+# 3 = Phase 20: diagram labels (visual_maps) are translated too.
+SUMMARY_TRANSLATION_FORMAT_VERSION = 3
 SECTION_TRANSLATION_FORMAT_VERSION = 2
 
 # Phase 18 language whitelist — same pattern as ARXIV_CATEGORIES, exposed via
@@ -310,6 +311,58 @@ def _translate_explanation_parts(parts: dict | None, lang: str) -> dict | None:
     }
 
 
+def _translate_visual_maps(visual_maps: dict | None, lang: str) -> dict:
+    """Only the text of each diagram is translated — node labels, research-flow
+    step names, edge labels, fallback list items — stored positionally so the
+    structure (ids, edges, section/page refs) always comes from the English
+    diagram and can never change. Repeated strings are translated once."""
+    memo: dict[str, str] = {}
+
+    def tr(text: str | None) -> str | None:
+        if not text:
+            return text
+        if text not in memo:
+            memo[text] = translate_text(text, lang)
+        return memo[text]
+
+    translated: dict = {}
+    for key, diagram in (visual_maps or {}).items():
+        if not diagram:
+            continue
+        translated[key] = {
+            "nodes": [{"label": tr(node["label"]), "step": tr(node.get("step"))} for node in diagram.get("nodes", [])],
+            "edges": [tr(edge.get("label")) for edge in diagram.get("edges", [])],
+            "items": [tr(item["label"]) for item in diagram.get("items", [])],
+            "error": tr(diagram.get("error")),
+        }
+    return translated
+
+
+def _apply_visual_map_translation(visual_maps: dict | None, translated: dict) -> dict | None:
+    if not visual_maps:
+        return visual_maps
+    result: dict = {}
+    for key, diagram in visual_maps.items():
+        overlay = translated.get(key)
+        if not diagram or not overlay:
+            result[key] = diagram
+            continue
+        result[key] = {
+            **diagram,
+            "nodes": [
+                {**node, "label": text["label"] or node["label"], "step": text["step"] if node.get("step") else node.get("step")}
+                for node, text in zip(diagram.get("nodes", []), overlay["nodes"])
+            ],
+            "edges": [
+                {**edge, "label": label} if edge.get("label") and label else edge
+                for edge, label in zip(diagram.get("edges", []), overlay["edges"])
+            ],
+            "items": [{**item, "label": label or item["label"]} for item, label in zip(diagram.get("items", []), overlay["items"])],
+            "error": overlay.get("error") or diagram.get("error"),
+        }
+    return result
+
+
 def start_summary_translation(paper_id: int, lang: str) -> None:
     def build(_db: Session, paper: UploadedPaper) -> dict:
         structured = paper.structured_summary or {}
@@ -336,6 +389,7 @@ def start_summary_translation(paper_id: int, lang: str) -> None:
             "overall_summary": overall_summary,
             "section_summaries": section_summaries,
             "equation_parts": equation_parts,
+            "visual_maps": _translate_visual_maps(structured.get("visual_maps"), lang),
             "translated_at": datetime.now(timezone.utc).isoformat(),
         }
 
@@ -368,6 +422,7 @@ def apply_summary_translation(structured: dict, translation: dict) -> dict:
         "overall_summary": translation.get("overall_summary", structured.get("overall_summary")),
         "section_summaries": section_summaries,
         "equations": equations,
+        "visual_maps": _apply_visual_map_translation(structured.get("visual_maps"), translation.get("visual_maps") or {}),
     }
 
 
