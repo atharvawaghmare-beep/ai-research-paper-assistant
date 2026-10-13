@@ -1,6 +1,39 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { DiagramNode } from '../lib/paperTools';
 import { pageLabel } from '../lib/diagrams';
+
+// Four arrows pointing out to the corners — the usual "full screen" symbol —
+// and the same arrows pointing in, to leave it.
+function MaximizeIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M16 4h4v4" />
+      <path d="M14 10l6-6" />
+      <path d="M8 20H4v-4" />
+      <path d="M4 20l6-6" />
+      <path d="M16 20h4v-4" />
+      <path d="M14 14l6 6" />
+      <path d="M8 4H4v4" />
+      <path d="M4 4l6 6" />
+    </svg>
+  );
+}
+
+function MinimizeIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M5 9h4V5" />
+      <path d="M3 3l6 6" />
+      <path d="M5 15h4v4" />
+      <path d="M3 21l6-6" />
+      <path d="M19 9h-4V5" />
+      <path d="M15 9l6-6" />
+      <path d="M19 15h-4v4" />
+      <path d="M15 15l6 6" />
+    </svg>
+  );
+}
 
 type MermaidApi = typeof import('mermaid').default;
 
@@ -94,20 +127,181 @@ function standaloneSvg(svg: SVGSVGElement): { markup: string; width: number; hei
   return { markup: new XMLSerializer().serializeToString(clone), width, height };
 }
 
+type FitMode = 'width' | 'screen';
+const ZOOM_STEP = 0.25;
+const MIN_ZOOM = 0.5;
+const MAX_ZOOM = 4;
+
+// The diagram on the whole window: the same SVG (vector, so it stays sharp at
+// any size), fitted to the window's width (scroll down for a tall mind map) or
+// to the whole screen, with zoom. Rendered in a portal on <body> so the
+// summary panel's own scroll box can't clip it.
+function FullscreenDiagram({
+  svgMarkup,
+  title,
+  nodesById,
+  onNodeClick,
+  onClose,
+  onDownloadSvg,
+  onDownloadPng,
+}: {
+  svgMarkup: string;
+  title: string;
+  nodesById: Record<string, DiagramNode>;
+  onNodeClick: (node: DiagramNode) => void;
+  onClose: () => void;
+  onDownloadSvg: () => void;
+  onDownloadPng: () => void;
+}) {
+  const viewportRef = useRef<HTMLDivElement | null>(null);
+  const diagramRef = useRef<HTMLDivElement | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const [fit, setFit] = useState<FitMode>('width');
+  const [zoom, setZoom] = useState(1);
+
+  // Esc closes; the page behind doesn't scroll while this is open.
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    closeButtonRef.current?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [onClose]);
+
+  // A layout effect, declared before the sizing one below, so the SVG is in
+  // place before it is measured and sized.
+  useLayoutEffect(() => {
+    const container = diagramRef.current;
+    if (!container) return;
+    container.innerHTML = svgMarkup;
+    wireUpNodes(container, nodesById, (node) => {
+      onClose();
+      onNodeClick(node);
+    });
+  }, [svgMarkup, nodesById, onNodeClick, onClose]);
+
+  const applySize = useCallback(() => {
+    const viewport = viewportRef.current;
+    const svg = diagramRef.current?.querySelector('svg');
+    if (!viewport || !svg) return;
+    const box = svg.viewBox.baseVal;
+    const naturalWidth = box?.width || svg.getBoundingClientRect().width;
+    const naturalHeight = box?.height || svg.getBoundingClientRect().height;
+    if (!naturalWidth || !naturalHeight) return;
+    const padding = 64;
+    const availableWidth = Math.max(200, viewport.clientWidth - padding);
+    const availableHeight = Math.max(200, viewport.clientHeight - padding);
+    const base = fit === 'width' ? availableWidth / naturalWidth : Math.min(availableWidth / naturalWidth, availableHeight / naturalHeight);
+    const scale = base * zoom;
+    svg.style.maxWidth = 'none';
+    svg.style.width = `${Math.round(naturalWidth * scale)}px`;
+    svg.style.height = `${Math.round(naturalHeight * scale)}px`;
+  }, [fit, zoom]);
+
+  useLayoutEffect(() => {
+    applySize();
+    window.addEventListener('resize', applySize);
+    return () => window.removeEventListener('resize', applySize);
+  }, [applySize, svgMarkup, nodesById]);
+
+  const toolbarButton =
+    'rounded-full border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50';
+
+  return createPortal(
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${title} — full screen`}
+      data-testid="diagram-fullscreen"
+      className="fixed inset-0 z-50 flex flex-col bg-white"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-3">
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold text-slate-900">{title}</p>
+          <p className="text-xs text-slate-500">Click a box to jump to its section · Esc to close</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex overflow-hidden rounded-full border border-slate-200" role="group" aria-label="Fit">
+            {(['width', 'screen'] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => {
+                  setFit(mode);
+                  setZoom(1);
+                }}
+                aria-pressed={fit === mode && zoom === 1}
+                className={[
+                  'px-3 py-1.5 text-xs font-medium transition',
+                  fit === mode && zoom === 1 ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 hover:bg-slate-50',
+                ].join(' ')}
+              >
+                {mode === 'width' ? 'Fit width' : 'Fit screen'}
+              </button>
+            ))}
+          </div>
+          <button type="button" className={toolbarButton} aria-label="Zoom out" disabled={zoom <= MIN_ZOOM} onClick={() => setZoom((z) => Math.max(MIN_ZOOM, z - ZOOM_STEP))}>
+            −
+          </button>
+          <span className="w-12 text-center text-xs tabular-nums text-slate-500">{Math.round(zoom * 100)}%</span>
+          <button type="button" className={toolbarButton} aria-label="Zoom in" disabled={zoom >= MAX_ZOOM} onClick={() => setZoom((z) => Math.min(MAX_ZOOM, z + ZOOM_STEP))}>
+            +
+          </button>
+          <button type="button" className={toolbarButton} onClick={onDownloadSvg}>
+            Download SVG
+          </button>
+          <button type="button" className={toolbarButton} onClick={onDownloadPng}>
+            Download PNG
+          </button>
+          <button
+            ref={closeButtonRef}
+            type="button"
+            onClick={onClose}
+            aria-label="Exit full screen"
+            title="Exit full screen (Esc)"
+            className="grid h-9 w-9 place-items-center rounded-full border border-slate-200 text-slate-700 transition hover:bg-slate-50"
+          >
+            <MinimizeIcon />
+          </button>
+        </div>
+      </div>
+      <div ref={viewportRef} className="flex-1 overflow-auto bg-slate-50">
+        <div ref={diagramRef} className="flex min-h-full min-w-fit items-start justify-center p-8 [&_svg]:rounded-xl [&_svg]:bg-white" />
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
 type MermaidDiagramProps = {
   code: string;
   nodesById: Record<string, DiagramNode>;
   onNodeClick: (node: DiagramNode) => void;
   fileName: string;
+  title?: string;
 };
 
-export default function MermaidDiagram({ code, nodesById, onNodeClick, fileName }: MermaidDiagramProps) {
+export default function MermaidDiagram({ code, nodesById, onNodeClick, fileName, title = 'Diagram' }: MermaidDiagramProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const maximizeButtonRef = useRef<HTMLButtonElement | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [error, setError] = useState('');
   const [exportError, setExportError] = useState('');
+  const [svgMarkup, setSvgMarkup] = useState('');
+  const [fullscreen, setFullscreen] = useState(false);
   const clickRef = useRef(onNodeClick);
   clickRef.current = onNodeClick;
+  const forwardClick = useCallback((node: DiagramNode) => clickRef.current(node), []);
+  const closeFullscreen = useCallback(() => {
+    setFullscreen(false);
+    window.setTimeout(() => maximizeButtonRef.current?.focus(), 0);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -122,6 +316,7 @@ export default function MermaidDiagram({ code, nodesById, onNodeClick, fileName 
         if (cancelled || !containerRef.current) return;
         containerRef.current.innerHTML = svg;
         wireUpNodes(containerRef.current, nodesById, (node) => clickRef.current(node));
+        setSvgMarkup(svg);
         setStatus('ready');
       } catch (err) {
         if (cancelled) return;
@@ -184,6 +379,19 @@ export default function MermaidDiagram({ code, nodesById, onNodeClick, fileName 
             <p className="text-xs text-slate-500">Click a box to jump to the section it comes from.</p>
             <div className="flex gap-2">
               <button
+                ref={maximizeButtonRef}
+                type="button"
+                data-testid="diagram-maximize"
+                onClick={() => setFullscreen(true)}
+                disabled={status !== 'ready'}
+                aria-label="Open full screen"
+                title="Full screen"
+                className="flex items-center gap-1.5 rounded-full border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <MaximizeIcon />
+                Full screen
+              </button>
+              <button
                 type="button"
                 onClick={downloadSvg}
                 disabled={status !== 'ready'}
@@ -208,6 +416,17 @@ export default function MermaidDiagram({ code, nodesById, onNodeClick, fileName 
             data-testid="mermaid-diagram"
             className="overflow-x-auto rounded-xl border border-slate-200 bg-white p-4 [&_svg]:mx-auto"
           />
+          {fullscreen && svgMarkup && (
+            <FullscreenDiagram
+              svgMarkup={svgMarkup}
+              title={title}
+              nodesById={nodesById}
+              onNodeClick={forwardClick}
+              onClose={closeFullscreen}
+              onDownloadSvg={downloadSvg}
+              onDownloadPng={() => void downloadPng()}
+            />
+          )}
         </>
       )}
     </div>

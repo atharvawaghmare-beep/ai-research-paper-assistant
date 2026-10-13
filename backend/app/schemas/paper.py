@@ -54,6 +54,14 @@ class OutlineSectionSchema(BaseModel):
     subsections: list[str] = Field(default_factory=list)
 
 
+class SubsectionSummarySchema(BaseModel):
+    heading: str
+    page_start: int
+    page_end: int
+    summary: str | None = None
+    summary_source: Literal["llm", "failed"] | None = None
+
+
 class SectionSummarySchema(BaseModel):
     index: int | None = Field(default=None, description="Position of this section in `outline`.")
     heading: str
@@ -66,11 +74,51 @@ class SectionSummarySchema(BaseModel):
         "'empty' = no extractable text; 'failed' = the model call for this section failed.",
     )
     char_count: int | None = None
+    subsections: list[SubsectionSummarySchema] = Field(
+        default_factory=list, description="Per-subsection summaries, only for long sections with several subsections."
+    )
 
 
 class SummaryProgress(BaseModel):
     done: int = 0
     total: int = 0
+    label: str | None = Field(default=None, description="What the job is doing right now, e.g. 'Summarizing section 3 of 8: Method'.")
+
+
+class BriefSourceRef(BaseModel):
+    section_index: int | None = Field(description="Position in `outline` of the section this comes from; None = the whole paper.")
+    page_start: int
+    page_end: int
+
+
+class BriefStatement(BriefSourceRef):
+    text: str
+
+
+class BriefResult(BriefSourceRef):
+    value: str = Field(description="The number exactly as written in the paper (verified to occur in it).")
+    description: str
+
+
+class BriefLimitation(BriefStatement):
+    stated_by_authors: bool = Field(
+        description="True when the paper itself raises this limitation; False = inferred by the model from the paper."
+    )
+
+
+class ResearchBrief(BaseModel):
+    status: Literal["ok", "failed"]
+    tldr: str | None = None
+    problem: BriefStatement | None = None
+    gap: BriefStatement | None = None
+    method: BriefStatement | None = None
+    contributions: list[BriefStatement] = Field(default_factory=list)
+    datasets: list[str] = Field(default_factory=list, description="Only names that occur in the paper.")
+    metrics: list[str] = Field(default_factory=list, description="Only names that occur in the paper.")
+    key_results: list[BriefResult] = Field(default_factory=list)
+    limitations: list[BriefLimitation] = Field(default_factory=list)
+    dropped_results: int = Field(default=0, description="Results the model gave whose number isn't in the paper (discarded).")
+    error: str | None = None
 
 
 class EquationSymbol(BaseModel):
@@ -163,6 +211,9 @@ class PaperSummaryResponse(BaseModel):
     equations: list[EquationExplanationSchema] = Field(default_factory=list)
     equations_error: str | None = None
     methods: list[str] = Field(default_factory=list)
+    research_brief: ResearchBrief | None = Field(
+        default=None, description="TL;DR, problem, method, contributions, headline results and limitations, each with its source pages."
+    )
     visual_maps: VisualMaps | None = Field(
         default=None, description="Mind map, research flow and method flowchart (Phase 20); drawn last, None until then."
     )

@@ -37,6 +37,13 @@ _METHOD_TITLE_RE = re.compile(
     r"implementation|proposed|formulation|harness",
     re.IGNORECASE,
 )
+# Sections that are never "the method", even when one of their subsections
+# matches (e.g. an Experiments section with a "Training details" subsection).
+_NON_METHOD_TITLE_RE = re.compile(
+    r"abstract|introduction|related|background|prior work|literature|experiment|result|evaluation|"
+    r"benchmark|ablation|discussion|conclu|limitation|future|appendix",
+    re.IGNORECASE,
+)
 
 MIND_MAP_PROMPT = (
     "You are given the numbered sections of a research paper with a summary of each. "
@@ -46,11 +53,13 @@ MIND_MAP_PROMPT = (
 )
 
 RESEARCH_FLOW_PROMPT = (
-    "You are given the numbered sections of a research paper with a summary of each. "
-    "Describe the paper's research flow in six steps: problem (what it tackles), gap "
-    "(what existing work lacks), method (what it proposes), experiments (how it is "
-    "tested), results (what it finds), conclusion (the takeaway). For each step give a "
-    "short label (at most 10 words) taken only from the summaries, and the number of the "
+    "You are given the numbered sections of a research paper with a summary of each, and "
+    "possibly key facts checked against the paper. Describe the paper's research flow in "
+    "six steps: problem (what it tackles), gap (what existing work lacks), method (what it "
+    "proposes), experiments (how it is tested: data and setup), results (the paper's main "
+    "finding, with its key number when one is given — not the motivating observation, "
+    "which belongs to the problem), conclusion (the takeaway). For each step give a "
+    "short label (at most 10 words) taken only from the given text, and the number of the "
     "section it comes from. If the paper doesn't state a step, use the label "
     '"Not stated" and section null. Reply with JSON: {"problem": {"label": "...", '
     '"section": <number>}, "gap": {...}, "method": {...}, "experiments": {...}, '
@@ -59,10 +68,12 @@ RESEARCH_FLOW_PROMPT = (
 
 METHOD_FLOW_PROMPT = (
     "You are given the method section(s) of a research paper. Draw the paper's own "
-    "pipeline or algorithm as a flowchart: 3-10 steps in the order the method runs, each "
-    "a short label (at most 8 words) naming a concrete component or operation described "
-    "in the text, joined by edges showing what feeds into what. Use only what the text "
-    "describes. Every step must be connected to at least one other. Reply with JSON: "
+    "proposed pipeline, architecture or algorithm as a flowchart: 3-10 steps in the order "
+    "the method runs (from its input to its output), each a short label (at most 8 words) "
+    "naming a concrete component or operation described in the text, joined by edges "
+    "showing what feeds into what. Do not include related work, motivation or "
+    "experiments. Use only what the text describes. Every step must be connected to at "
+    "least one other. Reply with JSON: "
     '{"nodes": [{"id": "n1", "label": "...", "section": <section number>}], '
     '"edges": [{"from": "n1", "to": "n2", "label": "optional short label"}]}'
 )
@@ -219,8 +230,77 @@ def _best_matching_section(label: str, sections: list[dict]) -> int | None:
     return best if best is not None and scores[best] > 0 else None
 
 
+def _brief_facts(brief: dict | None) -> str:
+    """The research brief's checked facts, as extra input for the research flow."""
+    if not brief or brief.get("status") != "ok":
+        return ""
+    lines = []
+    for key in ("problem", "gap", "method"):
+        if brief.get(key):
+            lines.append(f"{key.capitalize()}: {brief[key]['text']}")
+    lines += [f"Result: {r['value']} {r['description']}" for r in brief.get("key_results", [])]
+    if brief.get("datasets"):
+        lines.append(f"Datasets: {', '.join(brief['datasets'])}")
+    return "\n\nKey facts checked against the paper:\n" + "\n".join(lines) if lines else ""
+
+
+def _apply_brief(nodes: list[dict], brief: dict | None) -> list[dict]:
+    """Where the research brief has a checked statement, it fills the step:
+    problem, gap and method from the brief's one-sentence statements (the
+    model's own short labels came out as cut-off fragments — "Increasing
+    network depth leads"), results from the top headline result (its number is
+    verified to occur in the paper), and an unstated conclusion from the main
+    contribution. Experiments, and any step the brief lacks, keep the model's label."""
+    if not brief or brief.get("status") != "ok":
+        return nodes
+
+    def step_from(text: str, ref: dict) -> dict:
+        return {
+            "label": _shorten(text, MAX_FLOW_STEP_WORDS),
+            "section_index": ref["section_index"],
+            "page_start": ref["page_start"],
+            "page_end": ref["page_end"],
+        }
+
+    replacements: dict[str, dict] = {}
+    for key in ("problem", "gap", "method"):
+        statement = brief.get(key)
+        if statement and statement.get("text"):
+            replacements[key] = step_from(statement["text"], statement)
+    if brief.get("key_results"):
+        top = brief["key_results"][0]
+        replacements["results"] = step_from(f"{top['value']} {top['description']}", top)
+    if brief.get("contributions"):
+        replacements["conclusion_if_unstated"] = step_from(brief["contributions"][0]["text"], brief["contributions"][0])
+    if brief.get("datasets") and brief.get("key_results"):
+        # The datasets are checked to be named in the paper; the step points
+        # at where the headline result is reported.
+        replacements["experiments_if_unstated"] = step_from(
+            f"Evaluated on {', '.join(brief['datasets'][:4])}", brief["key_results"][0]
+        )
+
+    updated = []
+    for node in nodes:
+        unstated = node["label"].lower().rstrip(".") == "not stated"
+        if node["id"] in replacements:
+            node = {**node, **replacements[node["id"]]}
+        elif unstated and f"{node['id']}_if_unstated" in replacements:
+            node = {**node, **replacements[f"{node['id']}_if_unstated"]}
+        updated.append(node)
+    return updated
+
+
+def _shorten(text: str, max_words: int) -> str:
+    words = " ".join(text.split()).split()
+    return " ".join(words) if len(words) <= max_words else " ".join(words[:max_words]).rstrip(",;:") + "…"
+
+
 def build_research_flow(
-    paper_title: str, page_count: int, sections: list[dict], call_llm: Callable[[list[dict[str, str]]], str]
+    paper_title: str,
+    page_count: int,
+    sections: list[dict],
+    call_llm: Callable[[list[dict[str, str]]], str],
+    brief: dict | None = None,
 ) -> dict:
     usable = _usable_sections(sections)
 
@@ -254,22 +334,38 @@ def build_research_flow(
     if not usable:
         return _fallback("research_flow", [], "no section summaries")
     diagram, error = _generate(
-        call_llm, RESEARCH_FLOW_PROMPT, f'Paper: "{paper_title}"\n\nSections:\n\n{_numbered_summaries(usable)}', build
+        call_llm,
+        RESEARCH_FLOW_PROMPT,
+        f'Paper: "{paper_title}"\n\nSections:\n\n{_numbered_summaries(usable)}{_brief_facts(brief)}',
+        build,
     )
     if diagram is not None:
-        return {"type": "research_flow", "status": "ok", **diagram, "items": [], "error": None}
+        return {"type": "research_flow", "status": "ok", "nodes": _apply_brief(diagram["nodes"], brief), "edges": diagram["edges"], "items": [], "error": None}
     return _fallback("research_flow", _section_items(usable), error)
 
 
-def method_sections(sections: list[dict]) -> list[dict]:
-    """Sections describing the method; for a paper without one (slide decks,
-    reports with unusual headings), the body sections between the first and last."""
+def method_sections(sections: list[dict], preferred_index: int | None = None) -> list[dict]:
+    """Sections describing the method: a method-like title ("Method",
+    "Architecture"…) or — for titles like "3. Deep Residual Learning" — a
+    method-like subsection ("3.3 Network Architectures"), never an
+    introduction/related-work/experiments/conclusion section. Otherwise the
+    section the research brief names as the method; otherwise the body sections
+    that aren't one of those (slide decks, reports with unusual headings)."""
     usable = _usable_sections(sections)
-    chosen = [s for s in usable if s["kind"] == "section" and _METHOD_TITLE_RE.search(s["title"])]
+    body = [s for s in usable if s["kind"] == "section"]
+    chosen = [
+        s
+        for s in body
+        if _METHOD_TITLE_RE.search(s["title"])
+        or (not _NON_METHOD_TITLE_RE.search(s["title"]) and any(_METHOD_TITLE_RE.search(sub) for sub in s["subsections"]))
+    ]
     if chosen:
         return chosen
-    body = [s for s in usable if s["kind"] == "section"]
-    return body[1:-1] or body
+    preferred = [s for s in body if s["index"] == preferred_index]
+    if preferred:
+        return preferred
+    neutral = [s for s in body if not _NON_METHOD_TITLE_RE.search(s["title"])]
+    return neutral or body[1:-1] or body
 
 
 def _method_section_position(value: object, chosen: list[dict]) -> int:
@@ -297,10 +393,11 @@ def build_method_flow(
     sections: list[dict],
     section_texts: dict[int, str],
     call_llm: Callable[[list[dict[str, str]]], str],
+    preferred_index: int | None = None,
 ) -> dict:
     """The paper's own pipeline as nodes + edges. Best effort: on invalid JSON
     twice, an ordered list of the method sections' subsections/titles."""
-    chosen = method_sections(sections)
+    chosen = method_sections(sections, preferred_index)
     if not chosen:
         return _fallback("method_flow", [], "no method section found")
 
@@ -329,21 +426,32 @@ def build_method_flow(
             ids.add(node_id)
             position = _method_section_position(raw.get("section"), chosen)
             nodes.append({"id": node_id, "label": _clean_label(raw.get("label"), MAX_LABEL_WORDS), "kind": "step", **_page_ref(chosen[position])})
+        # Every node above is already validated (label + section/page ref), so
+        # small slips in the edges are repaired rather than throwing the whole
+        # flowchart away (ResNet: 7 good steps and one edge to a missing "n8"):
+        # edges to missing nodes and self-loops are dropped; if no edge
+        # survives, the steps — asked for "in the order the method runs" — are
+        # chained in that order; steps still left unconnected are dropped.
         edges: list[dict] = []
         for raw in raw_edges:
             if not isinstance(raw, dict):
-                raise DiagramInvalid("each edge must be an object")
+                continue
             source, target = str(raw.get("from") or "").strip(), str(raw.get("to") or "").strip()
-            if source not in ids or target not in ids:
-                raise DiagramInvalid(f"edge {source!r} -> {target!r} joins a node that doesn't exist")
-            if source == target:
-                raise DiagramInvalid(f"edge {source!r} -> {target!r} loops to itself")
+            if source not in ids or target not in ids or source == target:
+                continue
+            if any(edge["from"] == source and edge["to"] == target for edge in edges):
+                continue
             label = " ".join(str(raw.get("label") or "").split())
             edges.append({"from": source, "to": target, **({"label": label[:40]} if label else {})})
         connected = {edge["from"] for edge in edges} | {edge["to"] for edge in edges}
-        orphans = sorted(ids - connected)
-        if orphans:
-            raise DiagramInvalid(f"nodes {orphans} aren't connected to anything")
+        if len(connected) < max(3, (len(nodes) + 1) // 2):
+            # Most steps lost their edges: keep every step, in the order given,
+            # rather than a two-box "Input -> Prediction" remnant (DenseNet).
+            edges = [{"from": a["id"], "to": b["id"]} for a, b in zip(nodes, nodes[1:])]
+        else:
+            nodes = [node for node in nodes if node["id"] in connected]
+        if len(nodes) < 3:
+            raise DiagramInvalid("fewer than three connected steps")
         return {"nodes": nodes, "edges": edges}
 
     diagram, error = _generate(call_llm, METHOD_FLOW_PROMPT, f'Paper: "{paper_title}"\n\n{listed}', build)

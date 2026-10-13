@@ -22,9 +22,43 @@ export type SectionSummary = {
   // extractable text; 'failed' = the model call for this section failed.
   summary_source: 'llm' | 'verbatim' | 'empty' | 'failed' | null;
   char_count: number | null;
+  // Per-subsection summaries, only for long sections with several subsections.
+  subsections?: SubsectionSummary[];
 };
 
-export type SummaryProgress = { done: number; total: number };
+export type SubsectionSummary = {
+  heading: string;
+  page_start: number;
+  page_end: number;
+  summary: string | null;
+  summary_source: 'llm' | 'failed' | null;
+};
+
+// `label` says what the job is doing right now ("Summarizing section 3 of 8: Method").
+export type SummaryProgress = { done: number; total: number; label?: string | null };
+
+// Every item points at the section (and pages) it comes from; section_index
+// null = the whole paper.
+export type BriefSourceRef = { section_index: number | null; page_start: number; page_end: number };
+export type BriefStatement = BriefSourceRef & { text: string };
+export type BriefResult = BriefSourceRef & { value: string; description: string };
+export type BriefLimitation = BriefStatement & { stated_by_authors: boolean };
+
+export type ResearchBrief = {
+  status: 'ok' | 'failed';
+  tldr: string | null;
+  problem: BriefStatement | null;
+  gap: BriefStatement | null;
+  method: BriefStatement | null;
+  contributions: BriefStatement[];
+  datasets: string[];
+  metrics: string[];
+  // Each value is verified to occur in the paper verbatim.
+  key_results: BriefResult[];
+  limitations: BriefLimitation[];
+  dropped_results: number;
+  error: string | null;
+};
 
 export type EquationSymbol = { symbol: string; meaning: string };
 
@@ -57,6 +91,7 @@ export type PaperSummaryResponse = {
   equations: EquationExplanation[];
   equations_error: string | null;
   methods: string[];
+  research_brief?: ResearchBrief | null;
   visual_maps: VisualMaps | null;
   error: string | null;
   language: string;

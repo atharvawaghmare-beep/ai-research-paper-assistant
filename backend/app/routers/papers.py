@@ -325,6 +325,7 @@ def get_paper_summary(
     output_section_summaries = structured.get("section_summaries", [])
     output_equations = structured.get("equations", [])
     output_visual_maps = structured.get("visual_maps")
+    output_research_brief = structured.get("research_brief")
     language = "en"
     translation_status: str | None = None
 
@@ -357,6 +358,7 @@ def get_paper_summary(
                 output_section_summaries = merged["section_summaries"]
                 output_equations = merged["equations"]
                 output_visual_maps = merged["visual_maps"]
+                output_research_brief = merged["research_brief"]
                 language = lang
 
     # While a job runs (or after one failed) `structured` is its partial
@@ -373,6 +375,7 @@ def get_paper_summary(
         equations=output_equations,
         equations_error=structured.get("equations_error"),
         methods=structured.get("methods", []),
+        research_brief=output_research_brief,
         visual_maps=output_visual_maps,
         error=paper.summary_error,
         language=language,

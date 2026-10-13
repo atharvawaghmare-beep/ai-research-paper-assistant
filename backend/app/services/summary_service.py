@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.config.database import SessionLocal
 from app.models.uploaded_paper import UploadedPaper
-from app.services import equation_service, visual_map_service
+from app.services import equation_service, research_brief_service, visual_map_service
 from app.services.equation_service import DetectedEquation
 from app.services.llm_service import LLMGenerationError, generate_chat_completion
 from app.services.paper_structure_service import PaperSection, PaperStructure, extract_structure_with_text, section_text
@@ -26,7 +26,10 @@ logger = logging.getLogger("app.summary")
 # chunks), with per-section progress written while the job runs, and equations
 # are cropped PDF images with validated JSON explanations (equation_service).
 # 5 = Phase 20: adds visual_maps (mind map, research flow, method flowchart).
-SUMMARY_FORMAT_VERSION = 5
+# 6 = adds research_brief (TL;DR, contributions, headline results checked
+# against the paper, limitations), per-subsection summaries of long sections,
+# and a human-readable progress label.
+SUMMARY_FORMAT_VERSION = 6
 
 MAX_METHODS = 12
 
@@ -42,12 +45,30 @@ VERBATIM_MAX_CHARS = 300
 _EMPTY_SECTION_CHARS = 40
 
 SECTION_SYSTEM_PROMPT = (
-    "You are a research paper assistant. Write a concise 2-4 sentence summary of "
+    "You are a research paper assistant. Write a concise 2-5 sentence summary of "
     "the following section of a research paper, covering only what this section "
     "itself says — do not reference other sections or guess at content you "
-    "haven't been shown. Do not use citation markers like [S1]. Start directly "
-    "with the content — no preamble such as 'Here is a summary'."
+    "haven't been shown. If the section reports quantitative results, state the "
+    "most important numbers exactly as written, with what they measure. Do not "
+    "use citation markers like [S1]. Start directly with the content — no "
+    "preamble such as 'Here is a summary' and no heading line."
 )
+
+SUBSECTION_SYSTEM_PROMPT = (
+    "You are a research paper assistant. Summarize the following subsection of a "
+    "research paper in 1-3 sentences, covering only what it says. If it reports "
+    "results, keep the key numbers exactly as written, with what they measure. Do "
+    "not use citation markers. Start directly with the content — no preamble and "
+    "no heading line."
+)
+
+# Long sections with several subsections (an Experiments section covering
+# three benchmarks) also get one short summary per subsection, so the most
+# important part of a paper isn't squeezed into the same 2-5 sentences as
+# Related Work. Capped per paper to bound the number of LLM calls.
+SUBSECTION_SPLIT_MIN_CHARS = 6_000
+SUBSECTION_MIN_CHARS = 250
+MAX_SUBSECTION_SUMMARIES = 16
 
 OVERALL_SYSTEM_PROMPT = (
     "You are a research paper assistant. Using only the section summaries provided "
@@ -69,10 +90,27 @@ METHODS_SYSTEM_PROMPT = (
 # Llama 3 often opens with "Here is a summary of the section:" even when told
 # not to; a leading line like that is dropped.
 _PREAMBLE_RE = re.compile(r"^\s*(?:here (?:is|are)|sure|certainly)\b[^\n]{0,120}?:\s*", re.IGNORECASE)
+# ...or with the section's title as a heading line ('"Deep Residual Learning":'
+# on ResNet), which reads as a stray fragment above the summary.
+_HEADING_LINE_RE = re.compile(r'^\s*(?:\*\*)?["“]?[^\n]{1,90}?["”]?(?:\*\*)?\s*:\s*\n+')
 
 
-def _strip_preamble(text: str) -> str:
-    return _PREAMBLE_RE.sub("", text.strip(), count=1).strip()
+def _title_key(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", re.sub(r"^\s*[\dIVXLC.]+\s+", "", text).lower()).strip()
+
+
+def _strip_preamble(text: str, title: str | None = None) -> str:
+    text = _PREAMBLE_RE.sub("", text.strip(), count=1).strip()
+    heading = _HEADING_LINE_RE.match(text)
+    # Only a heading line — quoted/bold, or the section's own title — never a
+    # sentence that merely ends in a colon ("The method has three parts:").
+    if heading and text[heading.end() :].strip():
+        line = heading.group(0).strip()
+        decorated = line[:1] in "\"“*"
+        is_title = bool(title) and _title_key(line.strip('"“”*: ')) == _title_key(title or "")
+        if decorated or is_title:
+            text = text[heading.end() :]
+    return text.strip()
 
 
 # --- Equation candidate detection --------------------------------------------
@@ -213,13 +251,16 @@ def _prepare_equations(
     return detected, entries, None
 
 
-def _explain_equation(paper_title: str, equation: DetectedEquation, entry: dict) -> None:
+def _explain_equation(paper_title: str, equation: DetectedEquation, entry: dict, section_body: str = "") -> None:
     """JSON explanation `{computes, symbols: [{symbol, meaning}], why}`, validated
     (symbols that don't occur in the equation's own text are dropped); one retry
-    if the reply is unusable. Never raises: if the model can't be reached or
-    never gives a usable answer, the entry carries `explanation_error` and the
-    image is still shown."""
-    messages = equation_service.explanation_messages(paper_title, entry["section_title"], equation)
+    if the reply is unusable. The sentences of its section that define its
+    symbols are passed along, so a symbol defined at an earlier equation keeps
+    its own meaning. Never raises: if the model can't be reached or never gives
+    a usable answer, the entry carries `explanation_error` and the image is
+    still shown."""
+    definitions = equation_service.symbol_definitions(equation.text, section_body) if section_body else ""
+    messages = equation_service.explanation_messages(paper_title, entry["section_title"], equation, definitions)
     try:
         for _ in range(2):
             raw = generate_chat_completion(messages, json_mode=True, temperature=0.1)
@@ -320,7 +361,44 @@ def _summarize_section(index: int, section: PaperSection, text: str) -> dict:
                     "content": f'Section: "{section.title}" ({_page_label(section.page_start, section.page_end)})\n\n{_sample_evenly(text)}',
                 },
             ]
-        )
+        ),
+        section.title,
+    )
+    return {**entry, "summary": summary_text or None, "summary_source": "llm" if summary_text else "failed"}
+
+
+def _subsection_plan(section: PaperSection, full_text: str) -> list[dict]:
+    """The subsections of a long section worth summarizing on their own:
+    [{heading, page_start, page_end, text}] from the subsection headings'
+    positions. Empty for short sections or when positions aren't known."""
+    spans = section.subsection_spans
+    if len(spans) < 2 or len(spans) != len(section.subsections):
+        return []
+    if section.char_end - section.char_start < SUBSECTION_SPLIT_MIN_CHARS:
+        return []
+    plan = []
+    for position, (title, (offset, page)) in enumerate(zip(section.subsections, spans)):
+        end = spans[position + 1][0] if position + 1 < len(spans) else section.char_end
+        page_end = spans[position + 1][1] if position + 1 < len(spans) else section.page_end
+        text = full_text[offset:end].strip()
+        if len(text) >= SUBSECTION_MIN_CHARS:
+            plan.append({"heading": title, "page_start": page, "page_end": max(page, page_end), "text": text})
+    return plan if len(plan) >= 2 else []
+
+
+def _summarize_subsection(item: dict) -> dict:
+    entry = {"heading": item["heading"], "page_start": item["page_start"], "page_end": item["page_end"]}
+    summary_text = _strip_preamble(
+        generate_chat_completion(
+            [
+                {"role": "system", "content": SUBSECTION_SYSTEM_PROMPT},
+                {
+                    "role": "user",
+                    "content": f'Subsection: "{item["heading"]}" ({_page_label(item["page_start"], item["page_end"])})\n\n{_sample_evenly(item["text"])}',
+                },
+            ]
+        ),
+        item["heading"],
     )
     return {**entry, "summary": summary_text or None, "summary_source": "llm" if summary_text else "failed"}
 
@@ -348,21 +426,29 @@ def _diagram_sections(payload: dict) -> list[dict]:
     ]
 
 
-def _build_diagram(key: str, paper_title: str, page_count: int, sections: list[dict], texts: list[str]) -> dict:
+def _call_json(messages: list[dict[str, str]]) -> str:
+    # Default temperature, as on the branch where the diagram reliability was measured.
+    return generate_chat_completion(messages, json_mode=True).strip()
+
+
+def _build_diagram(
+    key: str, paper_title: str, page_count: int, sections: list[dict], texts: list[str], brief: dict | None = None
+) -> dict:
     """One diagram. visual_map_service already turns any unusable reply into a
     fallback; this also covers the model being unreachable, so a diagram can
-    never fail the summary — the sections are listed instead."""
-
-    def call_json(messages: list[dict[str, str]]) -> str:
-        # Default temperature, as on the branch where the diagram reliability was measured.
-        return generate_chat_completion(messages, json_mode=True).strip()
-
+    never fail the summary — the sections are listed instead. The research
+    brief (headline results checked against the paper, the method's section)
+    feeds the research flow and picks the method flowchart's section."""
+    call_json = _call_json
+    method_index = (brief or {}).get("method", {}) or {}
     try:
         if key == "mind_map":
             return visual_map_service.build_mind_map(paper_title, page_count, sections, call_json)
         if key == "research_flow":
-            return visual_map_service.build_research_flow(paper_title, page_count, sections, call_json)
-        return visual_map_service.build_method_flow(paper_title, sections, dict(enumerate(texts)), call_json)
+            return visual_map_service.build_research_flow(paper_title, page_count, sections, call_json, brief)
+        return visual_map_service.build_method_flow(
+            paper_title, sections, dict(enumerate(texts)), call_json, method_index.get("section_index")
+        )
     except LLMGenerationError as error:
         logger.warning("diagram_failed type=%s error=%s", key, error)
         usable = [s for s in sections if s.get("summary") and s.get("summary_source") != "empty"]
@@ -408,12 +494,27 @@ def _generate_structured_summary(db: Session, paper: UploadedPaper, on_progress:
     equations, equation_entries, equations_error = _prepare_equations(paper, structure)
 
     texts = [section_text(full_text, section) for section in structure.sections]
+
+    # Which long sections also get per-subsection summaries (capped per paper).
+    subsection_plans: dict[int, list[dict]] = {}
+    planned = 0
+    for index, section in enumerate(structure.sections):
+        plan = _subsection_plan(section, full_text)
+        if plan and planned + len(plan) <= MAX_SUBSECTION_SUMMARIES:
+            subsection_plans[index] = plan
+            planned += len(plan)
+
     payload: dict = {
         "format_version": SUMMARY_FORMAT_VERSION,
         "complete": False,
         "strategy": structure.strategy,
-        # sections, overall summary, one explanation per equation, methods, three diagrams
-        "progress": {"done": 0, "total": len(structure.sections) + 2 + len(equations) + len(DIAGRAM_KEYS)},
+        # sections, subsections, overall summary, research brief, one explanation
+        # per equation, methods, three diagrams
+        "progress": {
+            "done": 0,
+            "total": len(structure.sections) + planned + 3 + len(equations) + len(DIAGRAM_KEYS),
+            "label": "Starting...",
+        },
         "outline": [
             {
                 "index": index,
@@ -430,8 +531,15 @@ def _generate_structured_summary(db: Session, paper: UploadedPaper, on_progress:
         "equations": equation_entries,
         "equations_error": equations_error,
         "methods": [],
+        "research_brief": None,
         "visual_maps": None,
     }
+
+    def label(text: str) -> None:
+        """What the job is doing next — shown above the progress bar."""
+        payload["progress"]["label"] = text
+        if on_progress:
+            on_progress(payload)
 
     def advance() -> None:
         payload["progress"]["done"] += 1
@@ -441,8 +549,10 @@ def _generate_structured_summary(db: Session, paper: UploadedPaper, on_progress:
     if on_progress:
         on_progress(payload)
 
+    section_count = len(structure.sections)
     last_llm_error: LLMGenerationError | None = None
     for index, (section, text) in enumerate(zip(structure.sections, texts)):
+        label(f"Summarizing section {index + 1} of {section_count}: {section.title}")
         try:
             entry = _summarize_section(index, section, text)
         except LLMGenerationError as error:
@@ -457,8 +567,27 @@ def _generate_structured_summary(db: Session, paper: UploadedPaper, on_progress:
                 "summary": None,
                 "summary_source": "failed",
             }
+        entry["subsections"] = []
         payload["section_summaries"].append(entry)
         advance()
+
+        for item in subsection_plans.get(index, []):
+            label(f"Summarizing {section.title} → {item['heading']}")
+            try:
+                entry["subsections"].append(_summarize_subsection(item))
+            except LLMGenerationError as error:
+                logger.warning("subsection_summary_failed heading=%r error=%s", item["heading"], error)
+                last_llm_error = error
+                entry["subsections"].append(
+                    {
+                        "heading": item["heading"],
+                        "page_start": item["page_start"],
+                        "page_end": item["page_end"],
+                        "summary": None,
+                        "summary_source": "failed",
+                    }
+                )
+            advance()
 
     summarized = [s for s in payload["section_summaries"] if s["summary"] and s["summary_source"] != "empty"]
     if not summarized:
@@ -469,6 +598,7 @@ def _generate_structured_summary(db: Session, paper: UploadedPaper, on_progress:
     combined = "\n\n".join(
         f'{s["heading"]} ({_page_label(s["page_start"], s["page_end"])}): {s["summary"]}' for s in summarized
     )
+    label("Writing the overall summary...")
     overall_summary = _strip_preamble(
         generate_chat_completion(
             [
@@ -482,19 +612,41 @@ def _generate_structured_summary(db: Session, paper: UploadedPaper, on_progress:
     payload["overall_summary"] = overall_summary
     advance()
 
-    for equation, entry in zip(equations, equation_entries):
-        _explain_equation(paper.title, equation, entry)
+    label("Writing the research brief (headline results, contributions, limitations)...")
+    section_summary_text = {
+        s["index"]: s["summary"] for s in payload["section_summaries"] if s.get("summary") and s.get("summary_source") != "empty"
+    }
+    try:
+        payload["research_brief"] = research_brief_service.generate_brief(
+            paper.title, structure.sections, texts, full_text, section_summary_text, _call_json
+        )
+    except LLMGenerationError as error:
+        logger.warning("research_brief_failed error=%s", error)
+        payload["research_brief"] = research_brief_service.failed_brief(
+            "The research brief couldn't be written because the AI model could not be reached."
+        )
+    advance()
+
+    for position, (equation, entry) in enumerate(zip(equations, equation_entries)):
+        label(f"Explaining equation {position + 1} of {len(equations)}...")
+        _explain_equation(paper.title, equation, entry, texts[entry["section_index"]])
         advance()
 
+    label("Listing methods and datasets...")
     payload["methods"] = _extract_methods(paper.title, summarized)
     advance()
 
     # Drawn last, from the finished section summaries; each one appears as soon as it's done.
     payload["visual_maps"] = {}
     diagram_sections = _diagram_sections(payload)
+    diagram_names = {"mind_map": "mind map", "research_flow": "research flow", "method_flow": "method flowchart"}
     for key in DIAGRAM_KEYS:
-        payload["visual_maps"][key] = _build_diagram(key, paper.title, structure.page_count, diagram_sections, texts)
+        label(f"Drawing the {diagram_names[key]}...")
+        payload["visual_maps"][key] = _build_diagram(
+            key, paper.title, structure.page_count, diagram_sections, texts, payload["research_brief"]
+        )
         advance()
+    payload["progress"]["label"] = "Done"
 
     payload["complete"] = True
     return payload

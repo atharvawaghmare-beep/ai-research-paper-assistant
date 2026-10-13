@@ -26,7 +26,8 @@ TRANSLATION_FORMAT_VERSION = 1  # format-review translations
 # paper_structure_service sections — separate versions so only those two
 # caches are invalidated, not the format-review translations.
 # 3 = Phase 20: diagram labels (visual_maps) are translated too.
-SUMMARY_TRANSLATION_FORMAT_VERSION = 3
+# 4 = the research brief and per-subsection summaries are translated too.
+SUMMARY_TRANSLATION_FORMAT_VERSION = 4
 SECTION_TRANSLATION_FORMAT_VERSION = 2
 
 # Phase 18 language whitelist — same pattern as ARXIV_CATEGORIES, exposed via
@@ -363,6 +364,53 @@ def _apply_visual_map_translation(visual_maps: dict | None, translated: dict) ->
     return result
 
 
+def _translate_brief(brief: dict | None, lang: str) -> dict | None:
+    """The research brief's prose — TL;DR, problem/gap/method, contributions,
+    what each result measures, limitations. Result values (the paper's numbers),
+    dataset and metric names, and every section/page reference stay as they are."""
+    if not brief or brief.get("status") != "ok":
+        return None
+
+    def statement(item: dict | None) -> dict | None:
+        return {"text": translate_text(item["text"], lang)} if item else None
+
+    return {
+        "tldr": translate_text(brief.get("tldr") or "", lang),
+        "problem": statement(brief.get("problem")),
+        "gap": statement(brief.get("gap")),
+        "method": statement(brief.get("method")),
+        "contributions": [translate_text(item["text"], lang) for item in brief.get("contributions", [])],
+        "key_results": [translate_text(item["description"], lang) for item in brief.get("key_results", [])],
+        "limitations": [translate_text(item["text"], lang) for item in brief.get("limitations", [])],
+    }
+
+
+def _apply_brief_translation(brief: dict | None, translated: dict | None) -> dict | None:
+    if not brief or not translated:
+        return brief
+
+    def statement(original: dict | None, overlay: dict | None) -> dict | None:
+        return {**original, "text": overlay["text"] or original["text"]} if original and overlay else original
+
+    return {
+        **brief,
+        "tldr": translated.get("tldr") or brief.get("tldr"),
+        "problem": statement(brief.get("problem"), translated.get("problem")),
+        "gap": statement(brief.get("gap"), translated.get("gap")),
+        "method": statement(brief.get("method"), translated.get("method")),
+        "contributions": [
+            {**item, "text": text or item["text"]} for item, text in zip(brief.get("contributions", []), translated.get("contributions", []))
+        ],
+        "key_results": [
+            {**item, "description": text or item["description"]}
+            for item, text in zip(brief.get("key_results", []), translated.get("key_results", []))
+        ],
+        "limitations": [
+            {**item, "text": text or item["text"]} for item, text in zip(brief.get("limitations", []), translated.get("limitations", []))
+        ],
+    }
+
+
 def start_summary_translation(paper_id: int, lang: str) -> None:
     def build(_db: Session, paper: UploadedPaper) -> dict:
         structured = paper.structured_summary or {}
@@ -373,6 +421,13 @@ def start_summary_translation(paper_id: int, lang: str) -> None:
                 "page_start": section["page_start"],
                 "page_end": section["page_end"],
                 "summary": translate_text(section["summary"], lang) if section.get("summary") else section.get("summary"),
+                "subsections": [
+                    {
+                        "heading": translate_text(sub["heading"], lang),
+                        "summary": translate_text(sub["summary"], lang) if sub.get("summary") else sub.get("summary"),
+                    }
+                    for sub in section.get("subsections", [])
+                ],
             }
             for section in structured.get("section_summaries", [])
         ]
@@ -390,6 +445,7 @@ def start_summary_translation(paper_id: int, lang: str) -> None:
             "section_summaries": section_summaries,
             "equation_parts": equation_parts,
             "visual_maps": _translate_visual_maps(structured.get("visual_maps"), lang),
+            "research_brief": _translate_brief(structured.get("research_brief"), lang),
             "translated_at": datetime.now(timezone.utc).isoformat(),
         }
 
@@ -407,7 +463,16 @@ def apply_summary_translation(structured: dict, translation: dict) -> dict:
     """
     translated_sections = translation.get("section_summaries", [])
     section_summaries = [
-        {**section, "heading": translated.get("heading", section["heading"]), "summary": translated.get("summary", section["summary"])}
+        {
+            **section,
+            "heading": translated.get("heading", section["heading"]),
+            "summary": translated.get("summary", section["summary"]),
+            "subsections": [
+                {**sub, "heading": overlay.get("heading") or sub["heading"], "summary": overlay.get("summary", sub.get("summary"))}
+                for sub, overlay in zip(section.get("subsections", []), translated.get("subsections", []))
+            ]
+            or section.get("subsections", []),
+        }
         for section, translated in zip(structured.get("section_summaries", []), translated_sections)
     ]
     translated_parts = translation.get("equation_parts", [])
@@ -423,6 +488,7 @@ def apply_summary_translation(structured: dict, translation: dict) -> dict:
         "section_summaries": section_summaries,
         "equations": equations,
         "visual_maps": _apply_visual_map_translation(structured.get("visual_maps"), translation.get("visual_maps") or {}),
+        "research_brief": _apply_brief_translation(structured.get("research_brief"), translation.get("research_brief")),
     }
 
 

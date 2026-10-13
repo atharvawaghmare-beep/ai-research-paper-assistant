@@ -14,6 +14,7 @@ import {
   type PaperSummaryResponse,
 } from '../lib/paperTools';
 import MermaidDiagram from './MermaidDiagram';
+import ResearchBriefCard from './ResearchBriefCard';
 
 // Generation is a multi-minute background task (many LLM calls per paper), not
 // a quick status flip like paper processing — 8s keeps well under the
@@ -51,6 +52,9 @@ function progressMessage(summary: PaperSummaryResponse): string {
   // Right after Regenerate the previous run's finished progress is still
   // stored until the new job writes its first step.
   if (!progress || progress.total === 0 || progress.done >= progress.total) return 'Starting...';
+  // The backend says what it's doing; the step-count fallback below is for
+  // summaries written before it did.
+  if (progress.label) return progress.label;
   const sections = summary.outline.length;
   const equations = summary.equations.length;
   const done = progress.done;
@@ -85,7 +89,13 @@ function DiagramView({
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">{diagram.error}</div>
       )}
       {source ? (
-        <MermaidDiagram code={source.code} nodesById={source.nodesById} onNodeClick={onNodeClick} fileName={fileName} />
+        <MermaidDiagram
+          code={source.code}
+          nodesById={source.nodesById}
+          onNodeClick={onNodeClick}
+          fileName={fileName}
+          title={DIAGRAM_TABS.find((tab) => tab.key === diagram.type)?.label ?? 'Diagram'}
+        />
       ) : diagram.items.length > 0 ? (
         <ol data-testid="diagram-fallback-list" className="list-decimal space-y-2 pl-5 text-sm text-slate-700">
           {diagram.items.map((item, position) => (
@@ -508,6 +518,20 @@ export default function SummaryPanel({ paperId, isPaperReady, lang, onLangChange
             </section>
           ) : (
             <>
+          {summary.research_brief ? (
+            <ResearchBriefCard
+              brief={summary.research_brief}
+              translatedTextClass={translatedTextClass}
+              onSectionClick={jumpToSection}
+            />
+          ) : (
+            isGenerating && (
+              <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-500">
+                The research brief (headline results, contributions, limitations) is written after the section summaries.
+              </p>
+            )
+          )}
+
           {summary.outline.length > 0 && (
             <section>
               <h3 className="mb-2 text-sm font-semibold text-slate-900">Contents</h3>
@@ -595,6 +619,21 @@ export default function SummaryPanel({ paperId, isPaperReady, lang, onLangChange
                             <span className="mb-1 block text-xs text-slate-400">Short section — shown as written</span>
                           )}
                           <p className={translatedTextClass}>{entry.summary}</p>
+                          {entry.subsections && entry.subsections.length > 0 && (
+                            <ul data-testid="subsection-summaries" className="mt-3 space-y-2 border-l-2 border-brand-100 pl-4">
+                              {entry.subsections.map((sub) => (
+                                <li key={`${sub.heading}-${sub.page_start}`}>
+                                  <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                                    <p className={`font-medium text-slate-800 ${translatedTextClass}`}>{sub.heading}</p>
+                                    <span className="text-xs text-slate-400">{pageLabel(sub.page_start, sub.page_end)}</span>
+                                  </div>
+                                  <p className={`text-slate-600 ${translatedTextClass}`}>
+                                    {sub.summary ?? "This subsection couldn't be summarized."}
+                                  </p>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
                         </>
                       ) : entry?.summary_source === 'failed' ? (
                         <p className="text-slate-400">This section couldn't be summarized.</p>

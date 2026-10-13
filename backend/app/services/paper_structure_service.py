@@ -84,6 +84,9 @@ class PaperSection:
     char_start: int
     char_end: int
     subsections: list[str] = field(default_factory=list)
+    # (char offset, page) of each subsection heading, aligned with `subsections`
+    # when known (headings found in the text); empty when not (slide titles).
+    subsection_spans: list[tuple[int, int]] = field(default_factory=list)
 
 
 @dataclass
@@ -132,6 +135,79 @@ def _dedupe_preserving_order(items: list[str]) -> list[str]:
             seen.add(key)
             result.append(item)
     return result
+
+
+def _dedupe_subsections(section: PaperSection) -> None:
+    """Drop repeated subsection titles, keeping `subsection_spans` aligned (or
+    clearing it when it never was)."""
+    aligned = len(section.subsection_spans) == len(section.subsections)
+    seen: set[str] = set()
+    titles: list[str] = []
+    spans: list[tuple[int, int]] = []
+    for position, title in enumerate(section.subsections):
+        key = re.sub(r"\s+", " ", title).strip().lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        titles.append(title)
+        if aligned:
+            spans.append(section.subsection_spans[position])
+    section.subsections = titles
+    section.subsection_spans = spans if aligned else []
+
+
+_MAX_SECTION_NUMBER = 30
+
+
+def _plausible_numbered_heading(number: str, title: str, line: str) -> bool:
+    """A bold line that merely starts with a number isn't a heading: a year
+    ("2015 classification competition. The extremely deep rep-"), a decimal
+    ("0.01 to warm up the training…"), a line broken mid-word, or one whose
+    text continues in lowercase are all body text (seen on ResNet)."""
+    token = number.rstrip(".")
+    if token.replace(".", "").isdigit():
+        parts = token.split(".")
+        if any(len(part) > 2 or (len(part) > 1 and part.startswith("0")) for part in parts):
+            return False
+        if not 1 <= int(parts[0]) <= _MAX_SECTION_NUMBER:
+            return False
+    if line.rstrip().endswith("-") or title[:1].islower():
+        return False
+    # A heading doesn't end on a function word; a wrapped line of a bold
+    # numbered list does ("1. All layers spread their weights over many inputs within").
+    last_word = re.sub(r"[^a-z]", "", title.split()[-1].lower()) if title.split() else ""
+    if last_word in _DANGLING_WORDS:
+        return False
+    return True
+
+
+_DANGLING_WORDS = {
+    "a", "an", "the", "of", "on", "in", "within", "to", "for", "and", "or", "with", "by", "from", "at", "as",
+    "is", "are", "was", "were", "be", "that", "which", "their", "its", "our", "this", "these", "than", "into",
+}
+
+
+def _drop_out_of_sequence(headings: list[_Heading]) -> list[_Heading]:
+    """Arabic-numbered headings run forward: a top-level number lower than or
+    equal to the previous one, or a subsection whose first number isn't the
+    current section's, is a numbered list inside the text (DenseNet's
+    Discussion restarts "1. … 4." after "5. Discussion"), not a heading."""
+    kept: list[_Heading] = []
+    current_top = 0
+    for heading in headings:
+        token = heading.number.rstrip(".")
+        if not token.replace(".", "").isdigit():
+            kept.append(heading)
+            continue
+        parts = [int(part) for part in token.split(".")]
+        if len(parts) == 1:
+            if parts[0] <= current_top:
+                continue
+            current_top = parts[0]
+        elif current_top and parts[0] != current_top:
+            continue
+        kept.append(heading)
+    return kept
 
 
 def _page_lines(page: "pymupdf.Page") -> list[dict]:
@@ -261,7 +337,11 @@ def _line_headings(
             heading = _Heading(title=text, level=1, page_number=page_number, offset=page_starts[page_number] + local)
 
             match = _NUMBERED_HEADING_RE.match(text)
-            if match and not text.endswith(_SENTENCE_END):
+            if (
+                match
+                and not text.endswith(_SENTENCE_END)
+                and _plausible_numbered_heading(match.group("num"), match.group("title"), text)
+            ):
                 heading.number = match.group("num")
                 numbered.append(heading)
             elif _HEADING_RE.match(text):
@@ -282,7 +362,7 @@ def _line_headings(
     font = [h for size, h in large if heading_sizes and size == max(heading_sizes)]
 
     return (
-        _assign_numbered_levels(_dedupe_keep_last(numbered)),
+        _assign_numbered_levels(_drop_out_of_sequence(_dedupe_keep_last(numbered))),
         _dedupe_keep_last(font),
         _dedupe_keep_last(keyword),
     )
@@ -350,6 +430,7 @@ def _sections_from_headings(
     for heading in headings:
         if heading.level > top_level and sections and sections[-1].kind == "section":
             sections[-1].subsections.append(heading.title)
+            sections[-1].subsection_spans.append((heading.offset, heading.page_number))
             continue
         sections.append(PaperSection(heading.title, "section", 1, 1, heading.offset, heading.offset))
 
@@ -358,7 +439,7 @@ def _sections_from_headings(
     for index, section in enumerate(sections):
         section.char_end = sections[index + 1].char_start if index + 1 < len(sections) else end
         section.page_start, section.page_end = _page_range(section.char_start, section.char_end, page_offsets)
-        section.subsections = _dedupe_preserving_order(section.subsections)
+        _dedupe_subsections(section)
 
     return [section for section in sections if section.char_end > section.char_start]
 
@@ -373,9 +454,16 @@ def _cap_sections(sections: list[PaperSection]) -> list[PaperSection]:
             break
         index = min(candidates, key=lambda i: sections[i].char_end - sections[i].char_start)
         previous, merged = sections[index - 1], sections.pop(index)
+        aligned = len(previous.subsection_spans) == len(previous.subsections) and len(merged.subsection_spans) == len(
+            merged.subsections
+        )
         previous.char_end = merged.char_end
         previous.page_end = merged.page_end
-        previous.subsections = _dedupe_preserving_order([*previous.subsections, merged.title, *merged.subsections])
+        previous.subsections = [*previous.subsections, merged.title, *merged.subsections]
+        previous.subsection_spans = (
+            [*previous.subsection_spans, (merged.char_start, merged.page_start), *merged.subsection_spans] if aligned else []
+        )
+        _dedupe_subsections(previous)
     return sections
 
 

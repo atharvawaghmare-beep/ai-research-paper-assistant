@@ -50,7 +50,9 @@ EXPLAIN_SYSTEM_PROMPT = (
     'from the surrounding text, or: not defined nearby"}], '
     '"why": "one sentence on its role in the paper"}\n'
     "List at most 6 symbols, only ones that appear in the equation itself, copied as they "
-    "appear in the extracted equation text."
+    "appear in the extracted equation text. When sentences defining the symbols are given, "
+    "take each symbol's meaning from the sentence that names that exact symbol — never give "
+    "one symbol the meaning of another (e.g. a weight on the shortcut vs. weights inside a block)."
 )
 MAX_SYMBOLS = 6
 
@@ -324,7 +326,57 @@ def render_equation_image(pdf_path: Path, equation: DetectedEquation, destinatio
         document.close()
 
 
-def explanation_messages(paper_title: str, section_title: str, equation: DetectedEquation) -> list[dict[str, str]]:
+_SYMBOL_TOKEN_RE = re.compile(r"[A-Za-zα-ωΑ-Ωϵℓ][A-Za-z0-9α-ωΑ-Ωϵℓ]{0,3}")
+_NOT_SYMBOLS = {"and", "for", "the", "exp", "log", "max", "min", "sum", "arg", "with", "where", "if", "of", "to", "in", "is"}
+_DEFINITION_CUE_RE = re.compile(
+    r"\b(?:is|are|denotes?|represents?|refers? to|means?|defined|stands? for|where|here|let|we use|called|"
+    r"projection|weights?|parameters?|matrix|vector|function|input|output)\b",
+    re.IGNORECASE,
+)
+_MAX_DEFINITIONS = 6
+_MAX_DEFINITION_CHARS = 1_400
+
+
+def symbol_definitions(equation_text: str, section_text: str) -> str:
+    """Sentences of the equation's section that mention its symbols — so a
+    symbol defined next to an earlier equation (ResNet's {Wi}, defined at
+    eq. 1 but reused in eq. 2) is explained from its own definition, not
+    guessed from whatever text happens to sit around this equation.
+    Multi-character symbols (Wi, Ws) match any sentence naming them; single
+    letters only sentences that read like a definition."""
+    tokens = []
+    for token in _SYMBOL_TOKEN_RE.findall(equation_text):
+        if token.lower() not in _NOT_SYMBOLS and token not in tokens:
+            tokens.append(token)
+    if not tokens:
+        return ""
+    flat = " ".join(section_text.split())
+    sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+(?=[A-Z(])", flat) if 20 <= len(s.strip()) <= 400]
+    chosen: list[int] = []
+    for token in tokens:
+        pattern = re.compile(rf"(?<![A-Za-z0-9]){re.escape(token)}(?![A-Za-z0-9])")
+        # The first mentions of a symbol are where it's defined; a named symbol
+        # (Wi) gets two, since its first mention is often the equation itself.
+        wanted = 1 if len(token) == 1 else 2
+        for position, sentence in enumerate(sentences):
+            if wanted == 0 or len(chosen) >= _MAX_DEFINITIONS:
+                break
+            if position in chosen or not pattern.search(sentence):
+                continue
+            if len(token) == 1 and not _DEFINITION_CUE_RE.search(sentence):
+                continue
+            chosen.append(position)
+            wanted -= 1
+        if len(chosen) >= _MAX_DEFINITIONS:
+            break
+    text = "\n".join(f"- {sentences[position]}" for position in sorted(chosen))
+    return text[:_MAX_DEFINITION_CHARS]
+
+
+def explanation_messages(
+    paper_title: str, section_title: str, equation: DetectedEquation, definitions: str = ""
+) -> list[dict[str, str]]:
+    definitions_block = f"\n\nSentences in this section that mention its symbols:\n{definitions}" if definitions else ""
     return [
         {"role": "system", "content": EXPLAIN_SYSTEM_PROMPT},
         {
@@ -334,6 +386,7 @@ def explanation_messages(paper_title: str, section_title: str, equation: Detecte
                 f"Text just before the equation:\n{equation.context_before or '(none)'}\n\n"
                 f"Equation ({equation.number}), as extracted:\n{equation.text}\n\n"
                 f"Text just after the equation:\n{equation.context_after or '(none)'}"
+                f"{definitions_block}"
             ),
         },
     ]
