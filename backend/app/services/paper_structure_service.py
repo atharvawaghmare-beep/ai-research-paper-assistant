@@ -22,9 +22,6 @@ from app.services.chunking_service import _HEADING_RE, _build_full_text, page_pl
 #   4. the chunker's keyword headings ("Abstract", "Introduction", ...)
 #   5. fixed page groups ("Pages 1-3") — or slide groups for slide decks, each
 #      labelled with its most prominent line ("Slides 8-11: Bilinear Interpolation")
-# References/Bibliography/Acknowledgements/Appendix and everything after the
-# first of them are kept as `back_matter` sections: listed in the contents, but
-# skipped by the summary, equations and diagrams.
 # Section offsets use the same full-text coordinates as chunking_service, so
 # DocumentChunk.character_start places each existing chunk in its section with
 # no migration and no reprocessing.
@@ -32,10 +29,9 @@ from app.services.chunking_service import _HEADING_RE, _build_full_text, page_pl
 Strategy = Literal[
     "outline", "numbered_headings", "font_headings", "keyword_headings", "slide_groups", "page_groups"
 ]
-SectionKind = Literal["front_matter", "section", "back_matter"]
+SectionKind = Literal["front_matter", "section"]
 
-MAX_SECTIONS = 12  # front matter + body sections (each costs one LLM call)
-MAX_BACK_MATTER_SECTIONS = 6
+MAX_SECTIONS = 12
 MIN_FRONT_MATTER_CHARS = 300
 MIN_NUMBERED_TOP_LEVEL_HEADINGS = 3
 MIN_FONT_HEADINGS = 3
@@ -331,12 +327,10 @@ def _sections_from_headings(
     """Turn headings into contiguous top-level sections. Subsections are folded
     into their parent (their titles kept for the contents list); text before the
     first heading becomes a front-matter section (or joins the first section if
-    it is just a title line); everything from the first tail heading on becomes
-    back-matter sections."""
-    all_headings = sorted(headings, key=lambda h: h.offset)
-    doc_end = len(full_text.rstrip())
-    end = _main_text_end(all_headings, tail_candidates, doc_end)
-    headings = [h for h in all_headings if h.offset < end]
+    it is just a title line); everything from the first tail heading on is cut."""
+    headings = sorted(headings, key=lambda h: h.offset)
+    end = _main_text_end(headings, tail_candidates, len(full_text.rstrip()))
+    headings = [h for h in headings if h.offset < end]
     if not headings:
         return []
     top_level = min(h.level for h in headings)
@@ -361,50 +355,19 @@ def _sections_from_headings(
 
     if sections[0].kind == "section":
         sections[0].char_start = 0  # a short title line before the first heading belongs to it
-    sections += _back_matter_sections(all_headings, tail_candidates, top_level, end, doc_end)
     for index, section in enumerate(sections):
-        section.char_end = sections[index + 1].char_start if index + 1 < len(sections) else doc_end
-        if section.kind != "back_matter" and section.char_end > end:
-            section.char_end = end
+        section.char_end = sections[index + 1].char_start if index + 1 < len(sections) else end
         section.page_start, section.page_end = _page_range(section.char_start, section.char_end, page_offsets)
         section.subsections = _dedupe_preserving_order(section.subsections)
 
     return [section for section in sections if section.char_end > section.char_start]
 
 
-def _back_matter_sections(
-    headings: list[_Heading], tail_candidates: list[_Heading], top_level: int, end: int, doc_end: int
-) -> list[PaperSection]:
-    """Sections from the first tail heading to the end of the document: each
-    tail heading (References, Appendix, ...) or top-level heading starts one,
-    deeper headings fold in as subsections. Offsets only; ranges are filled in
-    by the caller."""
-    if end >= doc_end:
-        return []
-    pool = {h.offset: h for h in headings if h.offset >= end}
-    pool.update({h.offset: h for h in tail_candidates if h.offset >= end and _is_tail(h.title)})
-    sections: list[PaperSection] = []
-    for heading in sorted(pool.values(), key=lambda h: h.offset):
-        same_as_previous = sections and _normalize_title(sections[-1].title) == _normalize_title(heading.title)
-        starts_new = (_is_tail(heading.title) or heading.level <= top_level) and not same_as_previous
-        if starts_new or not sections:
-            sections.append(PaperSection(heading.title, "back_matter", 1, 1, heading.offset, heading.offset))
-        else:
-            sections[-1].subsections.append(heading.title)
-    if sections and sections[0].char_start > end:
-        sections[0].char_start = end
-    # Keep the contents readable: fold anything past the cap into the last kept one.
-    for extra in sections[MAX_BACK_MATTER_SECTIONS:]:
-        sections[MAX_BACK_MATTER_SECTIONS - 1].subsections += [extra.title, *extra.subsections]
-    return sections[:MAX_BACK_MATTER_SECTIONS]
-
-
 def _cap_sections(sections: list[PaperSection]) -> list[PaperSection]:
     """Bound the number of LLM calls: merge the shortest body section into its
-    previous neighbour until at most MAX_SECTIONS front-matter + body sections
-    remain (back matter isn't summarized, so it doesn't count)."""
+    previous neighbour until at most MAX_SECTIONS remain."""
     sections = list(sections)
-    while sum(1 for s in sections if s.kind != "back_matter") > MAX_SECTIONS:
+    while len(sections) > MAX_SECTIONS:
         candidates = [i for i, s in enumerate(sections) if s.kind == "section" and i > 0]
         if not candidates:
             break
@@ -539,8 +502,8 @@ def extract_structure_with_text(pdf_path: Path) -> tuple[PaperStructure, str]:
 
 def section_index_for_offset(structure: PaperStructure, offset: int) -> int | None:
     """Index of the section containing a character offset (e.g. a chunk's
-    character_start), or None if it falls outside every section. Back-matter
-    sections count too — callers that only want the main text check `kind`."""
+    character_start), or None if it falls after the main text (references,
+    appendices)."""
     for index, section in enumerate(structure.sections):
         if section.char_start <= offset < section.char_end:
             return index
