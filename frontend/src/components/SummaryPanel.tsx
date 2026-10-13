@@ -1,15 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { pageLabel, toMermaid } from '../lib/diagrams';
 import {
   getEquationImageApi,
   getPaperSummaryApi,
   getSectionTranslationApi,
   listLanguagesApi,
   runSectionTranslationApi,
+  type Diagram,
+  type DiagramNode,
   type EquationExplanation,
   type PaperSectionTranslationResponse,
   type PaperSummaryResponse,
 } from '../lib/paperTools';
+import MermaidDiagram from './MermaidDiagram';
 
 // Generation is a multi-minute background task (many LLM calls per paper), not
 // a quick status flip like paper processing — 8s keeps well under the
@@ -28,17 +32,20 @@ function timeAgo(iso: string): string {
   return `${days} day${days === 1 ? '' : 's'} ago`;
 }
 
-function pageLabel(start: number, end: number): string {
-  return start === end ? `p. ${start}` : `pp. ${start}-${end}`;
-}
-
 function sectionAnchorId(index: number): string {
   return `summary-section-${index}`;
 }
 
 // What the background job is doing right now, from its step count — the job
 // runs sections, then the overall summary, then one step per equation, then
-// the methods list.
+// the methods list, then the three diagrams.
+type DiagramKey = 'mind_map' | 'research_flow' | 'method_flow';
+const DIAGRAM_TABS: { key: DiagramKey; label: string }[] = [
+  { key: 'mind_map', label: 'Mind map' },
+  { key: 'research_flow', label: 'Research flow' },
+  { key: 'method_flow', label: 'Method flowchart' },
+];
+
 function progressMessage(summary: PaperSummaryResponse): string {
   const progress = summary.progress;
   // Right after Regenerate the previous run's finished progress is still
@@ -50,7 +57,58 @@ function progressMessage(summary: PaperSummaryResponse): string {
   if (done < sections) return `Summarizing section ${done + 1} of ${sections}: ${summary.outline[done].heading}`;
   if (done === sections) return 'Writing the overall summary...';
   if (done < sections + 1 + equations) return `Explaining equation ${done - sections} of ${equations}...`;
-  return 'Listing methods and datasets...';
+  if (done === sections + 1 + equations) return 'Listing methods and datasets...';
+  const diagram = DIAGRAM_TABS[done - sections - 2 - equations];
+  return diagram ? `Drawing the ${diagram.label.toLowerCase()}...` : 'Finishing...';
+}
+
+// One diagram: Mermaid when the model's diagram validated, otherwise the plain
+// ordered list the backend fell back to — every entry still links to its section.
+function DiagramView({
+  diagram,
+  fileName,
+  translatedTextClass,
+  onNodeClick,
+  onSectionClick,
+}: {
+  diagram: Diagram;
+  fileName: string;
+  translatedTextClass: string;
+  onNodeClick: (node: DiagramNode) => void;
+  onSectionClick: (index: number) => void;
+}) {
+  const source = useMemo(() => (diagram.nodes.length > 0 ? toMermaid(diagram) : null), [diagram]);
+
+  return (
+    <div className={`space-y-3 ${translatedTextClass}`}>
+      {diagram.status === 'fallback' && diagram.error && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">{diagram.error}</div>
+      )}
+      {source ? (
+        <MermaidDiagram code={source.code} nodesById={source.nodesById} onNodeClick={onNodeClick} fileName={fileName} />
+      ) : diagram.items.length > 0 ? (
+        <ol data-testid="diagram-fallback-list" className="list-decimal space-y-2 pl-5 text-sm text-slate-700">
+          {diagram.items.map((item, position) => (
+            <li key={`${item.label}-${position}`}>
+              {item.section_index !== null ? (
+                <button
+                  type="button"
+                  onClick={() => onSectionClick(item.section_index as number)}
+                  className="text-left hover:text-brand-700"
+                >
+                  {item.label} <span className="text-xs text-slate-400">({pageLabel(item.page_start, item.page_end)})</span>
+                </button>
+              ) : (
+                item.label
+              )}
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="text-sm text-slate-500">Nothing to show for this diagram.</p>
+      )}
+    </div>
+  );
 }
 
 // One key equation: a crop of the PDF itself (owner-only, fetched as a blob),
@@ -189,18 +247,35 @@ export default function SummaryPanel({ paperId, isPaperReady, lang, onLangChange
   // Contents links and equation cards jump to a section: scroll this panel
   // (not the window — the page around it shouldn't move), open the section
   // and highlight it briefly.
+  // A diagram node jumps the same way, switching back to the summary view first.
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const [highlighted, setHighlighted] = useState<number | null>(null);
+  const highlightTimerRef = useRef<number | undefined>(undefined);
+  const [view, setView] = useState<'summary' | 'diagrams'>('summary');
+  const [diagramKey, setDiagramKey] = useState<DiagramKey>('mind_map');
+  const [pendingJump, setPendingJump] = useState<number | null>(null);
 
   function jumpToSection(index: number) {
+    setView('summary');
+    setPendingJump(index);
+  }
+
+  // Runs once the summary view (and so the section card) is on screen.
+  useEffect(() => {
+    if (pendingJump === null || view !== 'summary') return;
+    const index = pendingJump;
+    setPendingJump(null);
     const container = scrollRef.current;
     const target = document.getElementById(sectionAnchorId(index)) as HTMLDetailsElement | null;
     if (!container || !target) return;
     target.open = true;
     container.scrollTo({ top: target.offsetTop - 12, behavior: 'smooth' });
     setHighlighted(index);
-    window.setTimeout(() => setHighlighted((current) => (current === index ? null : current)), 2000);
-  }
+    // A newer jump restarts the 2 s highlight — otherwise an older timer for the
+    // same section would clear the new highlight early.
+    window.clearTimeout(highlightTimerRef.current);
+    highlightTimerRef.current = window.setTimeout(() => setHighlighted(null), 2000);
+  }, [pendingJump, view]);
 
   async function load(refresh = false) {
     if (!token || !isPaperReady) return;
@@ -378,6 +453,61 @@ export default function SummaryPanel({ paperId, isPaperReady, lang, onLangChange
             </div>
           )}
 
+          <div className="flex gap-2">
+            {(['summary', 'diagrams'] as const).map((value) => (
+              <button
+                key={value}
+                type="button"
+                data-testid={`view-${value}`}
+                onClick={() => setView(value)}
+                className={[
+                  'rounded-full px-3.5 py-1.5 text-xs font-medium transition',
+                  view === value ? 'bg-slate-900 text-white' : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50',
+                ].join(' ')}
+              >
+                {value === 'summary' ? 'Contents & summaries' : 'Mind map & flowcharts'}
+              </button>
+            ))}
+          </div>
+
+          {view === 'diagrams' ? (
+            <section className="space-y-4">
+              <div className="flex flex-wrap gap-2">
+                {DIAGRAM_TABS.map((tab) => (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => setDiagramKey(tab.key)}
+                    className={[
+                      'rounded-full px-3 py-1 text-xs font-medium transition',
+                      diagramKey === tab.key
+                        ? 'bg-brand-600 text-white'
+                        : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50',
+                    ].join(' ')}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+              {summary.visual_maps?.[diagramKey] ? (
+                <DiagramView
+                  key={`${diagramKey}-${summary.language}`}
+                  diagram={summary.visual_maps[diagramKey] as Diagram}
+                  fileName={`paper-${paperId}-${diagramKey.replace('_', '-')}`}
+                  translatedTextClass={translatedTextClass}
+                  onNodeClick={(node) => node.section_index !== null && jumpToSection(node.section_index)}
+                  onSectionClick={jumpToSection}
+                />
+              ) : (
+                <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">
+                  {isGenerating
+                    ? 'The diagrams are drawn last, after the summaries and equations.'
+                    : 'No diagrams yet — regenerate the summary to draw them.'}
+                </p>
+              )}
+            </section>
+          ) : (
+            <>
           {summary.outline.length > 0 && (
             <section>
               <h3 className="mb-2 text-sm font-semibold text-slate-900">Contents</h3>
@@ -535,6 +665,8 @@ export default function SummaryPanel({ paperId, isPaperReady, lang, onLangChange
                 />
               ))}
             </section>
+          )}
+            </>
           )}
         </>
       ) : null}

@@ -57,9 +57,42 @@ export type PaperSummaryResponse = {
   equations: EquationExplanation[];
   equations_error: string | null;
   methods: string[];
+  visual_maps: VisualMaps | null;
   error: string | null;
   language: string;
   translation_status: TranslationStatus | null;
+};
+
+// Phase 20 diagrams — validated nodes/edges from the API; lib/diagrams.ts turns
+// them into Mermaid. Every node carries the section and pages it comes from
+// (section_index null = the whole paper).
+export type DiagramNode = {
+  id: string;
+  label: string;
+  kind: 'root' | 'branch' | 'leaf' | 'step';
+  step: string | null;
+  section_index: number | null;
+  page_start: number;
+  page_end: number;
+};
+
+export type DiagramEdge = { from: string; to: string; label: string | null };
+
+export type DiagramListItem = { label: string; section_index: number | null; page_start: number; page_end: number };
+
+export type Diagram = {
+  type: 'mind_map' | 'research_flow' | 'method_flow';
+  status: 'ok' | 'fallback';
+  nodes: DiagramNode[];
+  edges: DiagramEdge[];
+  items: DiagramListItem[];
+  error: string | null;
+};
+
+export type VisualMaps = {
+  mind_map: Diagram | null;
+  research_flow: Diagram | null;
+  method_flow: Diagram | null;
 };
 
 export type FormatTemplateInfo = {
