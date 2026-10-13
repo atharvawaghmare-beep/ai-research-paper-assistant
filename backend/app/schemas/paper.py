@@ -197,6 +197,12 @@ class VisualMaps(BaseModel):
     method_flow: Diagram | None = None
 
 
+class SummaryTranslationProgress(BaseModel):
+    done: int
+    total: int
+    label: str | None = None
+
+
 class PaperSummaryResponse(BaseModel):
     status: Literal["pending", "generating", "ready", "failed"]
     cached: bool
@@ -225,6 +231,10 @@ class PaperSummaryResponse(BaseModel):
     # translation job's own status, polled the same way summary_status is.
     language: str = "en"
     translation_status: Literal["pending", "generating", "ready", "failed"] | None = None
+    # Phase 24: while a summary translation runs, which groups are done
+    # ({done, total, label of the group in progress}); the finished groups are
+    # already shown translated in the fields above.
+    translation_progress: SummaryTranslationProgress | None = None
 
 
 class ConceptExplanationRequest(BaseModel):

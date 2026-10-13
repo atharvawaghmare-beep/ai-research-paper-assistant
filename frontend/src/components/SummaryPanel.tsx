@@ -47,6 +47,14 @@ const DIAGRAM_TABS: { key: DiagramKey; label: string }[] = [
   { key: 'method_flow', label: 'Method flowchart' },
 ];
 
+// Phase 24: "Translating... 2/4 (equation explanations)" — the summary
+// translation fills in group by group, most-read parts first.
+function translatingLabel(summary: PaperSummaryResponse): string {
+  const progress = summary.translation_progress;
+  if (!progress) return 'Translating...';
+  return `Translating... ${progress.done}/${progress.total}${progress.label ? ` (${progress.label})` : ''}`;
+}
+
 function progressMessage(summary: PaperSummaryResponse): string {
   const progress = summary.progress;
   // Right after Regenerate the previous run's finished progress is still
@@ -424,7 +432,7 @@ export default function SummaryPanel({ paperId, isPaperReady, lang, onLangChange
               {summary.status === 'pending' && 'Queued...'}
               {summary.status === 'failed' && 'Generation failed'}
               {summary.generated_at && summary.status === 'ready' ? ` · ${timeAgo(summary.generated_at)}` : ''}
-              {summary.translation_status === 'generating' && ' · Translating...'}
+              {summary.translation_status === 'generating' && ` · ${translatingLabel(summary)}`}
               {summary.translation_status === 'failed' && ' · translation failed, showing English'}
             </p>
             <button
@@ -679,7 +687,9 @@ export default function SummaryPanel({ paperId, isPaperReady, lang, onLangChange
                 )}
               </div>
               {summary.translation_status === 'generating' && (
-                <p className="mb-2 text-xs text-slate-500">Translating...</p>
+                <p data-testid="translation-progress" className="mb-2 text-xs text-slate-500">
+                  {translatingLabel(summary)}
+                </p>
               )}
               <div
                 className={`whitespace-pre-wrap rounded-xl border border-slate-200 bg-slate-50 px-5 py-4 text-sm leading-6 text-slate-700 ${translatedTextClass}`}

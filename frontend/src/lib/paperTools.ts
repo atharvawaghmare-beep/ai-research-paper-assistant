@@ -96,6 +96,9 @@ export type PaperSummaryResponse = {
   error: string | null;
   language: string;
   translation_status: TranslationStatus | null;
+  // Phase 24: while a summary translation runs — groups done / total and the
+  // one in progress; the finished groups are already translated above.
+  translation_progress?: { done: number; total: number; label: string | null } | null;
 };
 
 // Phase 20 diagrams — validated nodes/edges from the API; lib/diagrams.ts turns

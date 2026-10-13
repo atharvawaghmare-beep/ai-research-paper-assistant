@@ -208,6 +208,199 @@ def translate_text(text: str, target_lang: str) -> str:
     return "\n\n".join(translated_paragraphs)
 
 
+# --- Phase 24: batched translation ------------------------------------------
+# translate_text() above stays exactly as it is for chat answers, concept
+# explanations and format-review findings. translate_texts() does the same
+# work — same paragraph/sentence chunking, same numeric-placeholder masking,
+# same beam search and max_length — for many strings at once: every distinct
+# chunk is translated once, and chunks of similar length go through
+# generate() together in padded batches, which is what makes a whole summary
+# several times faster on the CPU.
+# Measured on the 30-string sample (8-core CPU): batch 8 = 2.2x, batch 16 = 2.5x faster
+# than one chunk at a time; 16 threads instead of the default 8 was slower (1.6x).
+TRANSLATION_BATCH_SIZE = 16
+
+
+_shortlist_cache: dict[str, list[int]] = {}
+
+
+def _base_shortlist(tokenizer, nllb_code: str) -> list[int]:
+    """Vocabulary ids a translation into the target script can use besides the
+    source's own tokens: pieces made only of that script's letters (Devanagari
+    for Hindi), pieces with no letters at all (digits, punctuation, symbols),
+    special tokens and the language code — ~13k of NLLB's 256k."""
+    if nllb_code not in _shortlist_cache:
+        script_ranges = {"hin_Deva": ((0x900, 0x980), (0xA8E0, 0xA900))}[nllb_code]
+
+        def usable(token: str | None) -> bool:
+            if token is None:
+                return False
+            body = token.replace("▁", "")
+            return not body or all(any(lo <= ord(c) < hi for lo, hi in script_ranges) for c in body) or not any(c.isalpha() for c in body)
+
+        tokens = tokenizer.convert_ids_to_tokens(list(range(len(tokenizer))))
+        ids = {i for i, token in enumerate(tokens) if usable(token)}
+        ids |= set(tokenizer.all_special_ids) | {tokenizer.convert_tokens_to_ids(nllb_code)}
+        _shortlist_cache[nllb_code] = sorted(ids)
+    return _shortlist_cache[nllb_code]
+
+
+def _shortlist_generate(inputs, nllb_code: str, tokenizer, model):
+    """Beam search (same settings) that scores only the shortlist plus the
+    batch's own source tokens instead of all 256k vocabulary entries.
+
+    Measured on this CPU, NLLB's output layer was ~90% of every decoding step
+    (it reads a 1 GB weight matrix per step); scoring ~14k candidates makes the
+    batched summary translation ~2.7x faster. The words chosen are almost
+    always the same — on the 30-string sample 30/34 chunks were identical and
+    the rest used an equally valid synonym. The shared model is not modified:
+    a shallow copy reuses every weight and swaps only the output layer and the
+    decoder's input embedding (which reads shortlist ids)."""
+    import copy
+
+    import torch
+    from torch import nn
+
+    keep = sorted(set(_base_shortlist(tokenizer, nllb_code)) | set(inputs["input_ids"].flatten().tolist()))
+    original_ids = torch.tensor(keep)
+    index = {original: new for new, original in enumerate(keep)}
+
+    class _ShortlistEmbedding(nn.Module):
+        def __init__(self, embedding: nn.Module):
+            super().__init__()
+            self.embedding = embedding
+
+        def forward(self, ids):
+            return self.embedding(original_ids[ids])
+
+    restricted = copy.copy(model)
+    restricted._modules = dict(model._modules)
+    inner = copy.copy(model.model)
+    inner._modules = dict(model.model._modules)
+    decoder = copy.copy(model.model.decoder)
+    decoder._modules = dict(model.model.decoder._modules)
+    decoder._modules["embed_tokens"] = _ShortlistEmbedding(model.model.decoder.embed_tokens)
+    inner._modules["decoder"] = decoder
+    restricted._modules["model"] = inner
+    head = nn.Linear(model.lm_head.in_features, len(keep), bias=False)
+    head.weight = nn.Parameter(model.lm_head.weight[original_ids].contiguous(), requires_grad=False)
+    restricted._modules["lm_head"] = head
+    restricted.config = copy.copy(model.config)
+    restricted.config.vocab_size = len(keep)
+    restricted.generation_config = copy.deepcopy(model.generation_config)
+    for config in (restricted.config, restricted.generation_config):
+        for attr in ("decoder_start_token_id", "eos_token_id", "pad_token_id", "bos_token_id"):
+            value = getattr(config, attr, None)
+            if isinstance(value, int):
+                setattr(config, attr, index[value])
+    with torch.inference_mode():
+        generated = restricted.generate(
+            **inputs, forced_bos_token_id=index[tokenizer.convert_tokens_to_ids(nllb_code)], max_length=512, num_beams=4
+        )
+    return original_ids[generated]
+
+
+def _translate_chunks_batched(chunks: list[str], nllb_code: str, tokenizer, model, batch_size: int) -> dict[str, str]:
+    import torch
+
+    masked = {chunk: _mask_protected_spans(chunk) for chunk in chunks}
+    order = sorted(chunks, key=lambda c: len(masked[c][0]))  # similar lengths together, so little padding
+    result: dict[str, str] = {}
+    forced_bos = tokenizer.convert_tokens_to_ids(nllb_code)
+    for start in range(0, len(order), batch_size):
+        batch = order[start : start + batch_size]
+        try:
+            inputs = tokenizer([masked[c][0] for c in batch], return_tensors="pt", padding=True, truncation=True, max_length=512)
+            try:
+                generated = _shortlist_generate(inputs, nllb_code, tokenizer, model)
+            except Exception as error:  # the full vocabulary always works
+                logger.warning("translate_shortlist_failed error=%s", error)
+                with torch.inference_mode():
+                    generated = model.generate(**inputs, forced_bos_token_id=forced_bos, max_length=512, num_beams=4)
+            for chunk, text in zip(batch, tokenizer.batch_decode(generated, skip_special_tokens=True)):
+                result[chunk] = _unmask_protected_spans(text, masked[chunk][1])
+        except Exception as error:  # a failed batch falls back to the one-chunk path
+            logger.warning("translate_batch_failed size=%s error=%s", len(batch), error)
+            for chunk in batch:
+                result[chunk] = _translate_chunk(chunk, nllb_code, tokenizer, model)
+    for chunk in chunks:
+        if not _keeps_protected_spans(chunk, result[chunk]):
+            result[chunk] = _retranslate_unmasked(chunk, nllb_code, tokenizer, model)
+    return result
+
+
+def _keeps_protected_spans(source: str, translated: str) -> bool:
+    """Every number / citation marker / URL of the source occurs in the
+    translation at least as often. NLLB occasionally rewrites a placeholder
+    (9000000 -> 90000, 152 coming back as 90000000) or drops one."""
+    from collections import Counter
+
+    needed = Counter(_PROTECTED_SPAN_RE.findall(source))
+    found = Counter(_PROTECTED_SPAN_RE.findall(translated))
+    return all(found[span] >= count for span, count in needed.items())
+
+
+def _retranslate_unmasked(chunk: str, nllb_code: str, tokenizer, model) -> str:
+    """Second try for a chunk whose numbers didn't survive: translated alone
+    without placeholders (NLLB keeps plain numbers in most cases); if that
+    still loses one, the English chunk is kept — a correct number matters more
+    than a fully translated sentence."""
+    try:
+        import torch
+
+        inputs = tokenizer(chunk, return_tensors="pt", truncation=True, max_length=512)
+        with torch.inference_mode():
+            generated = model.generate(
+                **inputs, forced_bos_token_id=tokenizer.convert_tokens_to_ids(nllb_code), max_length=512, num_beams=4
+            )
+        text = tokenizer.batch_decode(generated, skip_special_tokens=True)[0]
+        if _keeps_protected_spans(chunk, text):
+            logger.info("translate_chunk_retry_unmasked_ok")
+            return text
+    except Exception as error:
+        logger.warning("translate_chunk_retry_failed error=%s", error)
+    logger.info("translate_chunk_kept_english chunk=%r", chunk[:80])
+    return chunk
+
+
+def translate_texts(texts: list[str], target_lang: str, batch_size: int = TRANSLATION_BATCH_SIZE) -> list[str]:
+    """Translates many strings at once; returns them in the same order. Each
+    result is built exactly like translate_text() builds it (blank-line
+    paragraphs kept, sentence chunks joined with a space, empty strings
+    returned unchanged); only the generate() calls are batched and shared."""
+    if target_lang not in SUPPORTED_LANGUAGES:
+        raise ValueError(f"Unsupported translation language: {target_lang!r}")
+    layouts: list[list[str | list[str]] | None] = []
+    unique: dict[str, None] = {}
+    for text in texts:
+        if not text or not text.strip():
+            layouts.append(None)
+            continue
+        paragraphs: list[str | list[str]] = []
+        for paragraph in text.split("\n\n"):
+            if not paragraph.strip():
+                paragraphs.append(paragraph)
+                continue
+            pieces = _split_into_sentence_chunks(paragraph)
+            unique.update(dict.fromkeys(pieces))
+            paragraphs.append(pieces)
+        layouts.append(paragraphs)
+    if not unique:
+        return list(texts)
+
+    tokenizer, model = _get_translation_model()
+    translated = _translate_chunks_batched(list(unique), _NLLB_LANGUAGE_CODES[target_lang], tokenizer, model, batch_size)
+    results = []
+    for text, layout in zip(texts, layouts):
+        if layout is None:
+            results.append(text)
+            continue
+        results.append(
+            "\n\n".join(part if isinstance(part, str) else " ".join(translated[c] for c in part) for part in layout)
+        )
+    return results
+
+
 # --- Generic nested paper_metadata cache helpers ------------------------------
 # Translations are cached several levels deep (paper_metadata -> translations
 # -> lang -> summary/sections/{index}, or format_review -> {template} ->
@@ -490,6 +683,242 @@ def apply_summary_translation(structured: dict, translation: dict) -> dict:
         "visual_maps": _apply_visual_map_translation(structured.get("visual_maps"), translation.get("visual_maps") or {}),
         "research_brief": _apply_brief_translation(structured.get("research_brief"), translation.get("research_brief")),
     }
+
+
+# --- Phase 24: progressive, batched summary translation -----------------------
+# Same cached entry and shape as start_summary_translation() (which is kept
+# unchanged above), but every group's strings go through translate_texts()
+# in one call, and groups are written as they finish, in priority order —
+# what the reader sees first is translated first. The entry carries
+# progress {done, total, label} while it runs; the summary endpoint shows the
+# finished groups in Hindi and the rest in English until it is ready.
+SUMMARY_TRANSLATION_GROUPS = (
+    ("brief", "research brief and overview"),
+    ("sections", "section summaries"),
+    ("equations", "equation explanations"),
+    ("diagrams", "diagram labels"),
+)
+
+
+class _Strings:
+    """Collects strings for one translate_texts() call; `take()` hands the
+    translations back in the order they were added."""
+
+    def __init__(self) -> None:
+        self.items: list[str] = []
+        self.results: list[str] = []
+        self.position = 0
+
+    def add(self, text: str | None) -> None:
+        self.items.append(text or "")
+
+    def run(self, lang: str) -> None:
+        self.results = translate_texts(self.items, lang)
+
+    def take(self) -> str:
+        value = self.results[self.position]
+        self.position += 1
+        return value
+
+
+def _brief_group(structured: dict, lang: str) -> dict:
+    brief = structured.get("research_brief")
+    ok = bool(brief) and brief.get("status") == "ok"
+    strings = _Strings()
+    strings.add(structured.get("overall_summary"))
+    if ok:
+        strings.add(brief.get("tldr"))
+        for key in ("problem", "gap", "method"):
+            strings.add((brief.get(key) or {}).get("text"))
+        for item in brief.get("contributions", []):
+            strings.add(item["text"])
+        for item in brief.get("key_results", []):
+            strings.add(item["description"])
+        for item in brief.get("limitations", []):
+            strings.add(item["text"])
+    strings.run(lang)
+    overall = strings.take()
+    translated_brief = None
+    if ok:
+        translated_brief = {"tldr": strings.take()}
+        for key in ("problem", "gap", "method"):
+            text = strings.take()
+            translated_brief[key] = {"text": text} if brief.get(key) else None
+        translated_brief["contributions"] = [strings.take() for _ in brief.get("contributions", [])]
+        translated_brief["key_results"] = [strings.take() for _ in brief.get("key_results", [])]
+        translated_brief["limitations"] = [strings.take() for _ in brief.get("limitations", [])]
+    return {"overall_summary": overall, "research_brief": translated_brief}
+
+
+def _sections_group(structured: dict, lang: str) -> dict:
+    sections = structured.get("section_summaries", [])
+    strings = _Strings()
+    for section in sections:
+        strings.add(section["heading"])
+        strings.add(section.get("summary"))
+        for sub in section.get("subsections", []):
+            strings.add(sub["heading"])
+            strings.add(sub.get("summary"))
+    strings.run(lang)
+    translated = []
+    for section in sections:
+        heading, summary = strings.take(), strings.take()
+        subsections = []
+        for sub in section.get("subsections", []):
+            sub_heading, sub_summary = strings.take(), strings.take()
+            subsections.append({"heading": sub_heading, "summary": sub_summary if sub.get("summary") else sub.get("summary")})
+        translated.append(
+            {
+                "heading": heading,
+                "page_start": section["page_start"],
+                "page_end": section["page_end"],
+                "summary": summary if section.get("summary") else section.get("summary"),
+                "subsections": subsections,
+            }
+        )
+    return {"section_summaries": translated}
+
+
+def _equations_group(structured: dict, lang: str) -> dict:
+    equations = structured.get("equations", [])
+    strings = _Strings()
+    for equation in equations:
+        parts = equation.get("explanation_parts")
+        if parts:
+            strings.add(parts.get("computes"))
+            for item in parts.get("symbols", []):
+                strings.add(item.get("meaning"))
+            strings.add(parts.get("why"))
+    strings.run(lang)
+    translated: list[dict | None] = []
+    for equation in equations:
+        parts = equation.get("explanation_parts")
+        if not parts:
+            translated.append(None)
+            continue
+        computes = strings.take()
+        symbols = [{"symbol": item["symbol"], "meaning": strings.take()} for item in parts.get("symbols", [])]
+        translated.append({**parts, "computes": computes, "symbols": symbols, "why": strings.take()})
+    return {"equation_parts": translated}
+
+
+def _diagrams_group(structured: dict, lang: str) -> dict:
+    visual_maps = structured.get("visual_maps") or {}
+    texts: dict[str, None] = {}
+    for diagram in visual_maps.values():
+        if not diagram:
+            continue
+        for node in diagram.get("nodes", []):
+            texts.update(dict.fromkeys(t for t in (node.get("label"), node.get("step")) if t))
+        texts.update(dict.fromkeys(e["label"] for e in diagram.get("edges", []) if e.get("label")))
+        texts.update(dict.fromkeys(i["label"] for i in diagram.get("items", []) if i.get("label")))
+        if diagram.get("error"):
+            texts[diagram["error"]] = None
+    unique = list(texts)
+    memo = dict(zip(unique, translate_texts(unique, lang)))
+
+    def tr(text: str | None) -> str | None:
+        return memo.get(text, text) if text else text
+
+    translated: dict = {}
+    for key, diagram in visual_maps.items():
+        if not diagram:
+            continue
+        translated[key] = {
+            "nodes": [{"label": tr(node["label"]), "step": tr(node.get("step"))} for node in diagram.get("nodes", [])],
+            "edges": [tr(edge.get("label")) for edge in diagram.get("edges", [])],
+            "items": [tr(item["label"]) for item in diagram.get("items", [])],
+            "error": tr(diagram.get("error")),
+        }
+    return {"visual_maps": translated}
+
+
+_GROUP_BUILDERS = {
+    "brief": _brief_group,
+    "sections": _sections_group,
+    "equations": _equations_group,
+    "diagrams": _diagrams_group,
+}
+
+
+def start_summary_translation_progressive(paper_id: int, lang: str) -> None:
+    """Background job: translate the structured summary group by group,
+    writing each finished group (and progress) into the cached entry."""
+    path = summary_translation_path(lang)
+    db = SessionLocal()
+    try:
+        paper = db.get(UploadedPaper, paper_id)
+        if paper is None:
+            logger.warning("translation job: paper %s not found", paper_id)
+            return
+        structured = paper.structured_summary or {}
+        entry = {
+            "format_version": SUMMARY_TRANSLATION_FORMAT_VERSION,
+            "status": "generating",
+            "error": None,
+            "source_version": paper.summary_generated_at.isoformat() if paper.summary_generated_at else None,
+            "progress": {"done": 0, "total": len(SUMMARY_TRANSLATION_GROUPS), "label": SUMMARY_TRANSLATION_GROUPS[0][1]},
+        }
+        paper.paper_metadata = _set_nested(paper.paper_metadata or {}, path, entry)
+        db.commit()
+        started = datetime.now(timezone.utc)
+        try:
+            for done, (group, _label) in enumerate(SUMMARY_TRANSLATION_GROUPS, start=1):
+                entry = {**entry, **_GROUP_BUILDERS[group](structured, lang)}
+                following = SUMMARY_TRANSLATION_GROUPS[done][1] if done < len(SUMMARY_TRANSLATION_GROUPS) else None
+                entry["progress"] = {"done": done, "total": len(SUMMARY_TRANSLATION_GROUPS), "label": following}
+                if done == len(SUMMARY_TRANSLATION_GROUPS):
+                    # No progress on a finished entry, so a later re-translation
+                    # doesn't briefly report the old "4/4".
+                    entry.update(status="ready", progress=None, translated_at=datetime.now(timezone.utc).isoformat())
+                paper.paper_metadata = _set_nested(paper.paper_metadata or {}, path, entry)
+                db.commit()
+            logger.info(
+                "summary_translation_ready paper_id=%s lang=%s seconds=%.0f",
+                paper_id, lang, (datetime.now(timezone.utc) - started).total_seconds(),
+            )
+        except Exception as error:
+            logger.exception("translation_job_failed paper_id=%s path=%s", paper_id, path)
+            db.rollback()
+            failed_paper = db.get(UploadedPaper, paper_id)
+            if failed_paper is not None:
+                value = {**_get_nested(failed_paper.paper_metadata or {}, path), "status": "failed", "error": str(error)}
+                failed_paper.paper_metadata = _set_nested(failed_paper.paper_metadata or {}, path, value)
+                db.commit()
+    finally:
+        db.close()
+
+
+def apply_partial_summary_translation(paper: UploadedPaper, structured: dict, entry: dict) -> dict | None:
+    """While a progressive translation runs: the summary with the groups
+    finished so far translated and everything else in English — or None if
+    the entry belongs to an older summary or has nothing finished yet. Fills
+    the missing groups with the English text and reuses
+    apply_summary_translation unchanged."""
+    source_version = paper.summary_generated_at.isoformat() if paper.summary_generated_at else None
+    if (
+        entry.get("format_version") != SUMMARY_TRANSLATION_FORMAT_VERSION
+        or entry.get("source_version") != source_version
+        or not (entry.get("progress") or {}).get("done")
+    ):
+        return None
+    filled = dict(entry)
+    filled.setdefault("overall_summary", structured.get("overall_summary"))
+    filled.setdefault(
+        "section_summaries",
+        [
+            {
+                "heading": s["heading"],
+                "summary": s.get("summary"),
+                "subsections": [{"heading": sub["heading"], "summary": sub.get("summary")} for sub in s.get("subsections", [])],
+            }
+            for s in structured.get("section_summaries", [])
+        ],
+    )
+    filled.setdefault("equation_parts", [None] * len(structured.get("equations", [])))
+    filled.setdefault("visual_maps", {})
+    filled.setdefault("research_brief", None)
+    return apply_summary_translation(structured, filled)
 
 
 # --- Format-review translation (Phase 17 content) -----------------------------

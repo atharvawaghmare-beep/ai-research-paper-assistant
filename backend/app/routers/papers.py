@@ -328,6 +328,7 @@ def get_paper_summary(
     output_research_brief = structured.get("research_brief")
     language = "en"
     translation_status: str | None = None
+    translation_progress: dict | None = None
 
     if lang:
         if lang not in translation_service.SUPPORTED_LANGUAGES:
@@ -348,12 +349,20 @@ def get_paper_summary(
 
             if translation_should_trigger:
                 translation_service.mark_translation_generating(db, paper, translation_service.summary_translation_path(lang))
-                background_tasks.add_task(translation_service.start_summary_translation, paper.id, lang)
+                # Phase 24: batched, and written group by group as it goes.
+                background_tasks.add_task(translation_service.start_summary_translation_progressive, paper.id, lang)
                 translation_entry = translation_service.get_summary_translation_entry(paper, lang)
 
             translation_status = translation_entry.get("status", "pending")
+            merged = None
             if translation_status == "ready":
                 merged = translation_service.apply_summary_translation(structured, translation_entry)
+            elif translation_status == "generating":
+                # The groups finished so far (brief + overview first) are shown
+                # translated; the rest stays English until the job is ready.
+                translation_progress = translation_entry.get("progress")
+                merged = translation_service.apply_partial_summary_translation(paper, structured, translation_entry)
+            if merged is not None:
                 output_overall_summary = merged["overall_summary"]
                 output_section_summaries = merged["section_summaries"]
                 output_equations = merged["equations"]
@@ -380,6 +389,7 @@ def get_paper_summary(
         error=paper.summary_error,
         language=language,
         translation_status=translation_status,
+        translation_progress=translation_progress,
     )
 
 
