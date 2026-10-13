@@ -11,7 +11,8 @@ from sqlalchemy.orm import Session
 from app.config.database import SessionLocal
 from app.config.settings import get_settings
 from app.models.uploaded_paper import UploadedPaper
-from app.services import chunking_service, format_review_service
+from app.services import equation_service, format_review_service
+from app.services.paper_structure_service import extract_structure_with_text, section_text
 
 logger = logging.getLogger("app.translation")
 settings = get_settings()
@@ -19,7 +20,13 @@ settings = get_settings()
 # Bumped whenever a cached translation entry's shape changes — same role as
 # SUMMARY_FORMAT_VERSION / FORMAT_REVIEW_VERSION: a cached entry whose version
 # doesn't match is treated as a cache miss and regenerated.
-TRANSLATION_FORMAT_VERSION = 1
+TRANSLATION_FORMAT_VERSION = 1  # format-review translations
+# Phase 19: the summary payload changed shape (equation explanations are now
+# {computes, symbols, why}) and section indexes now refer to
+# paper_structure_service sections — separate versions so only those two
+# caches are invalidated, not the format-review translations.
+SUMMARY_TRANSLATION_FORMAT_VERSION = 2
+SECTION_TRANSLATION_FORMAT_VERSION = 2
 
 # Phase 18 language whitelist — same pattern as ARXIV_CATEGORIES, exposed via
 # an endpoint so the frontend doesn't hardcode a second copy. Only Hindi has
@@ -280,10 +287,27 @@ def is_summary_translation_current(paper: UploadedPaper, entry: dict) -> bool:
     source_version = paper.summary_generated_at.isoformat() if paper.summary_generated_at else None
     return (
         bool(entry)
-        and entry.get("format_version") == TRANSLATION_FORMAT_VERSION
+        and entry.get("format_version") == SUMMARY_TRANSLATION_FORMAT_VERSION
         and entry.get("status") == "ready"
         and entry.get("source_version") == source_version
     )
+
+
+def _translate_explanation_parts(parts: dict | None, lang: str) -> dict | None:
+    """Only the prose of an equation explanation is translated — what it
+    computes, each symbol's meaning, why it matters. The symbols themselves
+    (and the equation image) are the paper's notation and are never touched."""
+    if not parts:
+        return None
+    return {
+        **parts,
+        "computes": translate_text(parts.get("computes") or "", lang),
+        "symbols": [
+            {"symbol": item["symbol"], "meaning": translate_text(item.get("meaning") or "", lang)}
+            for item in parts.get("symbols", [])
+        ],
+        "why": translate_text(parts.get("why") or "", lang),
+    }
 
 
 def start_summary_translation(paper_id: int, lang: str) -> None:
@@ -295,24 +319,23 @@ def start_summary_translation(paper_id: int, lang: str) -> None:
                 "heading": translate_text(section["heading"], lang),
                 "page_start": section["page_start"],
                 "page_end": section["page_end"],
-                "summary": translate_text(section["summary"], lang),
+                "summary": translate_text(section["summary"], lang) if section.get("summary") else section.get("summary"),
             }
             for section in structured.get("section_summaries", [])
         ]
-        # Positional list matching structured["equations"] order — only the
-        # explanation is ever translated; raw_text/latex are never touched at
-        # all (not even passed to the translator), since they're the equation
-        # itself, not prose about it.
-        equation_explanations = [translate_text(eq.get("explanation") or "", lang) for eq in structured.get("equations", [])]
+        # Positional list matching structured["equations"] order.
+        equation_parts = [
+            _translate_explanation_parts(eq.get("explanation_parts"), lang) for eq in structured.get("equations", [])
+        ]
 
         return {
-            "format_version": TRANSLATION_FORMAT_VERSION,
+            "format_version": SUMMARY_TRANSLATION_FORMAT_VERSION,
             "status": "ready",
             "error": None,
             "source_version": paper.summary_generated_at.isoformat() if paper.summary_generated_at else None,
             "overall_summary": overall_summary,
             "section_summaries": section_summaries,
-            "equation_explanations": equation_explanations,
+            "equation_parts": equation_parts,
             "translated_at": datetime.now(timezone.utc).isoformat(),
         }
 
@@ -321,21 +344,24 @@ def start_summary_translation(paper_id: int, lang: str) -> None:
 
 def apply_summary_translation(structured: dict, translation: dict) -> dict:
     """Overlays a ready translation entry onto the English structured summary:
-    swaps overall_summary/section headings+summaries/equation explanations for
-    their translated text, while every other field (page ranges, raw_text,
-    latex, confidence, and the methods list — proper nouns like "Transformer"
-    or "Adam optimizer" that mostly have no meaningful Hindi equivalent, so
-    deliberately left as-is) passes through unchanged.
+    swaps overall_summary, section headings+summaries and the prose of each
+    equation explanation for their translated text, while every other field
+    (page ranges, equation numbers/symbols/images, the extracted equation
+    text, and the methods list — proper nouns like "Transformer" or "Adam
+    optimizer" that mostly have no meaningful Hindi equivalent, so deliberately
+    left as-is) passes through unchanged.
     """
     translated_sections = translation.get("section_summaries", [])
     section_summaries = [
         {**section, "heading": translated.get("heading", section["heading"]), "summary": translated.get("summary", section["summary"])}
         for section, translated in zip(structured.get("section_summaries", []), translated_sections)
     ]
-    translated_explanations = translation.get("equation_explanations", [])
+    translated_parts = translation.get("equation_parts", [])
     equations = [
-        {**equation, "explanation": explanation}
-        for equation, explanation in zip(structured.get("equations", []), translated_explanations)
+        {**equation, "explanation_parts": parts, "explanation": equation_service.format_explanation(parts)}
+        if parts
+        else equation
+        for equation, parts in zip(structured.get("equations", []), translated_parts)
     ]
     return {
         **structured,
@@ -421,7 +447,7 @@ def _paper_source_version(paper: UploadedPaper) -> str | None:
 def is_section_translation_current(paper: UploadedPaper, entry: dict) -> bool:
     return (
         bool(entry)
-        and entry.get("format_version") == TRANSLATION_FORMAT_VERSION
+        and entry.get("format_version") == SECTION_TRANSLATION_FORMAT_VERSION
         and entry.get("status") == "ready"
         and entry.get("source_version") == _paper_source_version(paper)
     )
@@ -433,32 +459,25 @@ def start_section_translation(paper_id: int, lang: str, section_index: int) -> N
         if not pdf_path.exists():
             raise FileNotFoundError(f"Stored PDF not found for paper {paper.id}: {pdf_path}")
 
-        outline, pages = chunking_service.extract_outline_and_pages(pdf_path)
-        if section_index < 0 or section_index >= len(outline):
-            raise ValueError(f"Section index {section_index} is out of range (paper has {len(outline)} sections)")
+        # The summary's Contents lists paper_structure_service sections, so the
+        # index the user clicked refers to those — resolve it the same way.
+        structure, full_text = extract_structure_with_text(pdf_path)
+        if section_index < 0 or section_index >= len(structure.sections):
+            raise ValueError(f"Section index {section_index} is out of range (paper has {len(structure.sections)} sections)")
 
-        section = outline[section_index]
-        next_section = outline[section_index + 1] if section_index + 1 < len(outline) else None
-        pages_by_number = {page["page_number"]: page["text"] for page in pages}
-
-        match = {"heading": section.heading, "page_start": section.page_start, "page_end": section.page_end}
-        next_match = (
-            {"heading": next_section.heading, "page_start": next_section.page_start, "page_end": next_section.page_end}
-            if next_section
-            else None
-        )
-        section_text = format_review_service.slice_section_text(pages_by_number, match, next_match)
-        if not section_text.strip():
-            raise ValueError(f'Section {section_index} ("{section.heading}") has no extractable text')
+        section = structure.sections[section_index]
+        text = section_text(full_text, section)
+        if not text.strip():
+            raise ValueError(f'Section {section_index} ("{section.title}") has no extractable text')
 
         return {
-            "format_version": TRANSLATION_FORMAT_VERSION,
+            "format_version": SECTION_TRANSLATION_FORMAT_VERSION,
             "status": "ready",
             "error": None,
             "source_version": _paper_source_version(paper),
-            "heading": section.heading,
-            "translated_heading": translate_text(section.heading, lang),
-            "translated_text": translate_text(section_text, lang),
+            "heading": section.title,
+            "translated_heading": translate_text(section.title, lang),
+            "translated_text": translate_text(text, lang),
             "page_start": section.page_start,
             "page_end": section.page_end,
             "translated_at": datetime.now(timezone.utc).isoformat(),
