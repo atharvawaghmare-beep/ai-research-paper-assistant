@@ -9,6 +9,8 @@ Portfolio project for backend/AI-engineering internship applications. Users uplo
 
 **Bug found and fixed (during Phase 11 verification): `UploadedPaper.chat_sessions` (`app/models/uploaded_paper.py`) was declared with `cascade="all, delete-orphan"`. Deleting a paper that anchors a chat session cascade-deleted that session (and all its messages) at the ORM level — even a multi-paper (Phase 4) session with other papers still very much alive in the library — directly contradicting `delete_uploaded_paper`'s own docstring, which claims the anchor is set to NULL by the FK's `ondelete="SET NULL"` and the session survives. The ORM-level cascade was pre-empting that FK before it ever got a chance to apply. Fixed by dropping the cascade from that one relationship. Verified live with the exact failure scenario: created a session anchored on Paper A but also linked to Paper B (Phase 4 multi-paper), deleted Paper A, confirmed via direct DB query and the actual `GET /papers/{B}/chat/{session_id}` API call that the session survived with its anchor nulled, its link to Paper B intact, and both messages preserved.**
 
+**Integration in progress (Phases 19-21, decided 2026-10-13).** Two teammates built the structured summary independently: Phase 16 below (on `main`, together with format review + translation) and a second implementation on the local branch `phase-17-structured-summary` (section detection from the PDF outline, exact section text, cropped equation images, mind map/flowcharts, three infrastructure bug fixes). The team decided to keep **one** pipeline that takes the best of both — see "Phase 19 — Final structured-summary architecture" under Build Phases. Until Phase 19 is done, the Phase 16-18 entries below describe the code as it is on `main`, not the target design.
+
 ---
 
 ## Already Implemented (Phases 0-18 complete — do not rebuild, extend/harden instead)
@@ -67,7 +69,7 @@ Portfolio project for backend/AI-engineering internship applications. Users uplo
 
 ## Build Phases
 
-**Phases 0-18 are complete (see "Already Implemented" above). Starting point for new work is Phase 19 (live demo readiness) — any future feature phase goes before it, and Phase 19 is renumbered accordingly.**
+**Phases 0-18 are complete (see "Already Implemented" above). Starting point for new work is Phase 19 (final structured-summary architecture), then Phase 20 (visual maps) and Phase 21 (extended evaluation). Live demo readiness is always the final phase — now Phase 22.**
 
 ### Phase 7 — Paper search integration ✅ complete
 - ~~New service `external_paper_service.py`...~~ Done — see "Already Implemented" above for what was built and how it was verified (live arXiv + Semantic Scholar calls, full search→import→ready run against real Postgres). DoD met.
@@ -125,12 +127,88 @@ Two targets are translated synchronously instead (no background task): concept e
 
 **Known residual limitations, not chased further given scope**: a markdown-style bullet list inside a chat answer (lines separated by single `\n`, not `\n\n`) gets flattened onto one line by translation, since chunking only splits on paragraph breaks — numbers/citations inside it are still exactly correct, only the line-break layout is lost. A translated paper section can occasionally pull in a trailing bare-digit footnote marker the same way the pre-fix equation extractor once did for ∗/†/‡ markers (not yet extended to plain-digit footnotes).
 
-### Phase 19 — Live demo readiness (single-user, scheduled demo) — always the final phase
+### Phase 19 — Final structured-summary architecture (integration: best of both implementations)
+Work on branch `integrate-final-architecture` (created from `origin/main` at `a316a81`). The second implementation lives on local branch `phase-17-structured-summary` (commit `1774a1b`); port files from it with `git checkout phase-17-structured-summary -- <path>` or read them with `git show phase-17-structured-summary:<path>`. That branch's `CLAUDE.md` ("Future Implementations → Phase 17 → Progress") is the design record for everything ported from it — read it before porting: it explains each decision and the bugs already found.
+
+**Why one pipeline, measured (2026-10-13, both contents detectors run on the same 6 PDFs):**
+| PDF | Phase 16 `extract_outline_and_pages` (main) | `paper_structure_service` (branch) |
+|---|---|---|
+| MatrixFormer (arXiv) | correct, but "References p12-17" listed as a section | correct, references cut |
+| `eval/fixtures/solartrack.pdf` | correct (5) | correct (5) |
+| Team report preview PDF (Word/IEEE, numbered bold headings) | **wrong** — 7 entries, chapters II, III, V, VI missing, "A. Motivation" as a chapter | correct — Abstract + chapters I-VI, A-K as subsections |
+| Coding Agents (arXiv) | **wrong** — 19 entries, mostly figure labels ("Obstacle", "TSR", "CAR") | correct — 6 real sections (uses the PDF's own outline) |
+| Autoencoders (slides) | **better** — real topic titles ("Bilinear Interpolation", "Transpose Convolution") | only "Slides 1-4", "Slides 5-8"… |
+| WorldMonitor (slides) | noisy — 20 entries from the title page | "Slide 1-6" with slide titles |
+
+Other measured differences: Phase 16 builds a section's text from chunks whose *page range overlaps* the section, capped at the first 6 chunks (neighbouring sections on a shared page leak in; the end of a long section is never read), and `main` never sets Ollama's `num_ctx` — on this machine Ollama's default context silently truncated prompts at ~2,060 tokens (measured), while 6 chunks are ~2,900 tokens, so Phase 16 section summaries are likely truncated. Phase 16's equations ask the LLM to reconstruct LaTeX from garbled PDF text; with a small model (`llama3.2:3b`) that comes back empty/`null`, which is why equations didn't show for the teammate. The branch shows a crop of the real equation from the PDF, which never depends on the model.
+
+**Decision — keep from `main` (Phase 16-18):**
+- The product surface: the structured summary *is* the summary (`GET /papers/{id}/summary` with `?refresh=`/`?lang=`, one `SummaryPanel.tsx`, no second "structured" view/toggle), the `UploadedPaper.structured_summary` JSONB + `summary_status` + `summary_error` columns (already migrated — no new storage), `SUMMARY_FORMAT_VERSION` cache invalidation, the background job + polling, the 429/poll-interval fix and the orphaned-`generating` refresh fix, the synchronous `get_or_generate_summary()` shim that `/papers/compare` relies on.
+- The methods/algorithms/datasets list.
+- `llm_service.generate_chat_completion(..., json_mode=, temperature=)` signature.
+- Format review (Phase 17) in full: templates, all deterministic + LLM checks, `is_user_authored`, endpoints, `FormatReviewPanel.tsx`.
+- Translation (Phase 18) in full: NLLB service, numeric-placeholder masking, beam search, all targets, `LanguageSelector.tsx`.
+- The idea that slide decks get real topic titles (see A below).
+
+**Decision — take from `phase-17-structured-summary`:**
+- `paper_structure_service.py` as the **single** source of sections for summary, equations, diagrams, format review and translation (+ `backend/inspect_paper_structure.py`, + `chunking_service.page_plain_text()`).
+- Section text = the exact character range (`section_text()`), not page-overlapping chunks.
+- `equation_service.py`: cropped equation images + JSON explanations `{computes, symbols: [{symbol, meaning}], why}` with code-side symbol validation, owner-only image endpoint, image cleanup on regenerate/delete.
+- Per-section progress (`done/total`, sections appear as they finish) and the short-section rule (<300 chars shown verbatim, `summary_source: "verbatim"`), stripping "Here is a summary…:" openers.
+- Infrastructure fixes: `OLLAMA_NUM_CTX` (8192, sent on every call — one fixed value, changing it reloads the model), a lock around the first `SentenceTransformer`/cross-encoder load (concurrent uploads after a restart failed with "Cannot copy out of meta tensor"), and `127.0.0.1` instead of `localhost` for `DATABASE_URL`/`OLLAMA_BASE_URL` (IPv6 connects hung >30 s on this machine).
+- Visual maps — Phase 20.
+
+**Final architecture:**
+```
+PDF ──► paper_structure_service  (sections: front_matter | section | back_matter, exact char ranges)
+           ├─► summary_service        map: one call per body section over section_text()  ─► reduce: overview
+           │                          + methods list (JSON)                     ── progress written per section
+           ├─► equation_service       numbered-equation crops (PNG) + validated JSON explanations
+           ├─► visual_map_service     mind map · research flow · method flowchart (Phase 20)
+           ├─► format_review_service  template matching + rule checks + LLM checks (uses back_matter: References)
+           └─► translation_service    overview, section summaries, equation explanations, findings, section text
+All results for one paper live in UploadedPaper.structured_summary (+ format_review/translations in paper_metadata, as on main).
+```
+
+**Work items:**
+- **A. Section detection.** Port `paper_structure_service.py` + `inspect_paper_structure.py` (+ `page_plain_text()` in `chunking_service.py`). Two changes while porting: (1) **keep back matter instead of cutting it** — References/Bibliography/Acknowledgements/Appendix and everything after the first of them become sections with `kind="back_matter"`; summary, equations and diagrams skip them, format review uses them (its citation cross-check needs the reference list, its missing-section check needs to see References/Conclusion); (2) **slide-deck titles (from Phase 16's behaviour)** — label each slide group with its most prominent line (largest font, ≤8 words, not a "Slide N" / page-number line), e.g. "Slides 8-11: Bilinear Interpolation", falling back to the current label. Then delete `extract_outline_and_pages` / `_is_outline_heading` once nothing calls them; leave chunking's keyword `_is_heading` and chunk boundaries untouched.
+- **B. Summary engine.** Rewrite `summary_service._generate_structured_summary` on top of A: map over body sections using `section_text()` (sample evenly above ~14k chars ≈ 3.8k tokens), keep Phase 16's prompts/reduce/methods steps, add the verbatim short-section rule and opener stripping, write `progress {done, total}` + finished sections into `structured_summary` after every section. Keep status/refresh/compare-shim logic exactly. Bump `SUMMARY_FORMAT_VERSION` so old cached summaries regenerate.
+- **C. Infrastructure fixes.** Port `OLLAMA_NUM_CTX` (settings + `.env.example` + sent in `llm_service`, merged into `main`'s `json_mode`/`temperature` signature), the model-load locks in `embedding_service`/`retrieval_service`, and the `127.0.0.1` defaults.
+- **D. Equations.** Replace Phase 16's text/LaTeX-reconstruction equations with `equation_service.py` + `GET /papers/{id}/equations/{n}/image`. Drop the LLM LaTeX reconstruction and the KaTeX rendering (remove the dependency if nothing else uses it). If an explanation call fails, still show the image with "explanation unavailable" — the image must never depend on the LLM. Point format review's equation-numbering check at `equation_service`'s detection and delete `find_equation_candidates` / `_find_candidate_equations` once unused (one detector, not two).
+- **E. Format review on the new sections.** Switch `_run_review` from `extract_outline_and_pages` + page slicing to `extract_structure_with_text` + `section_text()`; match template aliases against `_normalize_title()`d titles (strips "IV."/"3.2" numbering); keep the footnote-marker trim only where word counts need it; the references check uses the `back_matter` References section. Must not regress `main`'s verified cases (well-formed paper → no false "missing"; copy without Conclusion/References → both flagged; abstract ≈170 words not 394) and must fix the team report (no false "missing" for chapters II/III/V/VI).
+- **F. Translation on the new payload.** Translate the overview, section summaries and the prose fields of each equation explanation (`computes`, each symbol's `meaning`, `why` — never the symbols, never the image); "translate this section" uses `section_text()`. Same cache keys/invalidation pattern as `main`.
+- **G. Frontend.** Keep `SummaryPanel.tsx` as the only summary UI and port into it from the branch's `StructuredSummaryPanel.tsx`: progress bar with sections appearing live, contents that scroll the panel and highlight the section, equation cards (owner-only image fetched as a blob + computes/symbol table/why), "shown as written" note for verbatim sections, error banner that keeps finished sections. Keep `LanguageSelector` working throughout. Do not port `StructuredSummaryPanel.tsx` as a second panel.
+- **H. Docs.** Rewrite the Phase 16/17/18 "Already Implemented" entries and the Working Notes that mention `_is_outline_heading`, `slice_section_text` and `find_equation_candidates` so they describe the merged code; move this phase into "Already Implemented" when done.
+
+**Done when (verify on the real running stack, restart the backend after every change):**
+- `python inspect_paper_structure.py` on the 6 test PDFs gives the "branch" column above, with References etc. listed as back matter, and the Autoencoders groups carrying topic titles.
+- Fresh account, upload MatrixFormer + the team report + Coding Agents + Autoencoders: summaries complete with live progress; every number in every section summary occurs in that section's text; a repeat request is served from cache; `/papers/compare` still works.
+- Equation images show for MatrixFormer and the team report **with both `llama3.2:3b` and `llama3:latest`** (the teammate's failure was model-dependent — test both by switching `OLLAMA_MODEL` and restarting); with Ollama stopped, images still show and explanations say unavailable.
+- Format review: `main`'s three verified cases still pass, and the team report gets no false "missing section" findings.
+- Hindi: summary (incl. equation explanation prose), a format-review finding and a section translation each translate, keep numbers/citations intact, and hit cache on repeat; English (no `lang`) unchanged.
+- Owner-only everywhere: another user gets 404 on summary, equation images, format review and translations; no token → 401.
+- `alembic upgrade head` is clean on a database that already has `main`'s migrations; no new migration unless truly needed.
+
+### Phase 20 — Visual maps: mind map + flowcharts
+Port `visual_map_service.py`, `frontend/src/components/MermaidDiagram.tsx` and `frontend/src/lib/diagrams.ts` from `phase-17-structured-summary` (design + verified behaviour: that branch's CLAUDE.md, steps 3b and 4). Three diagrams generated after the section summaries, one JSON-mode call each, validated in code with one retry and a fallback (mind map skeleton = detected sections, so always correct; research flow = fixed Problem → Gap → Method → Experiments → Results → Conclusion; method flowchart = nodes/edges from method sections, falling back to an ordered list). Stored inside `structured_summary` as `visual_maps`; every node carries a section/page reference. Frontend: a "Mind map & flowcharts" view inside `SummaryPanel.tsx`, Mermaid loaded on demand, clickable nodes jump to their section, SVG/PNG export. Translation: when a `lang` is selected, translate node labels with `translate_text()` (cached with the summary translation; the diagram structure is never translated). Out of scope (owner's decision): extracting/displaying the authors' original figures.
+- Done when: on the 4 uploaded test papers, mind map + research flow render on all four and the method flowchart renders or cleanly falls back (Autoencoders is expected to fall back); every node with a section jumps to it; SVG and PNG export download valid files; a Hindi view shows translated labels with the same structure; the branch's 18 offline validator cases still pass.
+
+### Phase 21 — Extended evaluation (from the mid-sem "plan of action")
+Grow `eval/` so the final report has measured numbers, not only spot checks:
+- Chat Q&A: extend `eval/dataset.json` from 9 to ≥25 cases, adding 3-4 real arXiv papers and the team report alongside the two synthetic fixtures (keyword coverage, citation page accuracy, honest refusal, multi-paper attribution — same scoring as today).
+- Structured summary: expected contents for the 6 test PDFs (contents accuracy), an automatic faithfulness check (every number in a section summary must occur in that section's text; every equation symbol must occur in its equation), and per-paper generation time.
+- Format review: expected findings on well-formed vs. deliberately broken copies (missing sections, out-of-order, overlong abstract) → precision/recall of findings.
+- Translation: automatic check that every number and citation marker survives Hindi translation, on all summary sections of the test papers.
+- Write all scores to `eval/results/` (committed) and summarize them in a short `eval/RESULTS.md` for the course report.
+- Hardening found during the integration review (fix here if not earlier): upload dedupe is global — `get_existing_paper_by_checksum` isn't scoped to the user, and its 409 message names another user's file, while the team report says duplicates are removed per user.
+- Done when: one command runs the whole suite against the running backend and writes the results files; the numbers are in `eval/RESULTS.md`.
+
+### Phase 22 — Live demo readiness (single-user, scheduled demo) — always the final phase
 This phase is about preparing to demo the app running locally to a live audience via a tunnel — not deploying to a public host. Do this shortly before the actual scheduled demo, and re-verify close to demo day since local environment state can drift.
 - Install a tunneling tool (ngrok or Cloudflare Tunnel) ahead of time, not on demo day.
 - Update backend CORS settings to allow the tunnel's public URL (in addition to `localhost`) — temporarily allowing `*` is acceptable for a one-off demo, but should not be left that way if the app is ever exposed beyond a single demo.
 - Confirm the frontend's API base URL is configurable (not hardcoded to `localhost`) so it still works when accessed through the tunnel.
-- Verify the full flow once end-to-end before the demo: start Postgres (Docker), backend, frontend, and Ollama (with model loaded) locally, start the tunnel, and walk through upload → chat → citations → structured summary (Phase 16) → format review (Phase 17) → Hindi translation (Phase 18) from a separate device or browser profile (not just localhost) to confirm the public URL actually works.
+- Verify the full flow once end-to-end before the demo: start Postgres (Docker), backend, frontend, and Ollama (with model loaded) locally, start the tunnel, and walk through upload → chat → citations → structured summary with equations (Phases 16/19) → mind map & flowcharts (Phase 20) → format review (Phase 17) → Hindi translation (Phase 18) from a separate device or browser profile (not just localhost) to confirm the public URL actually works.
 - Record a short screen-capture backup of the working demo in case of live network/tunnel/Ollama issues during the actual presentation.
 - DoD: a person on a different device/network can access the app via the tunnel URL and complete the full upload-to-chat flow; a backup recording exists.
 
@@ -143,8 +221,13 @@ This phase is about preparing to demo the app running locally to a live audience
 - Long-running work triggered from a request handler must update a status field the frontend can poll — no silent background failures.
 
 ## Working Notes for Claude Code
-- **Phases 0-18 are complete.** Read the "Already Implemented" section above as ground truth. If actual code contradicts it, flag the specific mismatch to the user rather than silently rebuilding or assuming the file is wrong.
-- Read this file plus the actual current code before starting Phase 19 — get familiar with the existing chunking/embedding/retrieval/chat/summary/format-review/translation/discover/recommendation/notification services before adding new features on top of them.
+- **Phases 0-18 are complete; 19-21 are the integration + evaluation work, 22 is the demo checklist.** Read the "Already Implemented" section above as ground truth for what is on `main`. If actual code contradicts it, flag the specific mismatch to the user rather than silently rebuilding or assuming the file is wrong.
+- Read this file plus the actual current code before starting Phase 19 — get familiar with the existing chunking/embedding/retrieval/chat/summary/format-review/translation/discover/recommendation/notification services, and read `git show phase-17-structured-summary:CLAUDE.md` (its Phase 17 Progress notes) before porting anything from that branch.
+- Work on branch `integrate-final-architecture`, commit after each finished work item, and never push to or merge into `main` without the user's go-ahead — `main` is shared with a teammate.
+- **`uvicorn --reload` does not work on this machine** (Python 3.14 + Windows): it logs "Reloading..." but never replaces the worker, so old code keeps serving and orphaned workers can survive a parent kill. Run the backend from `backend/` with `python -m uvicorn app.main:app --port 8000` (no `--reload`), restart it after every code change, and check `Get-NetTCPConnection -LocalPort 8000 -State Listen` shows exactly one owner — otherwise a "verified" fix may be running old code.
+- **Python on this machine:** the virtualenv is `..\.venv` (in the folder *above* the repo). Windows Smart App Control blocks its unsigned `.venv\Scripts\python.exe`; run the signed base interpreter `C:\Users\anilm\AppData\Roaming\uv\python\cpython-3.14-windows-x86_64-none\python.exe` with the venv's site-packages added (`site.addsitedir(<repo>\..\.venv\Lib\site-packages)`, then `runpy`). Never change Windows security settings.
+- **Use `127.0.0.1`, not `localhost`, for Postgres, Ollama and test clients:** `localhost` resolves to `::1` first here; Ollama has no IPv6 listener and port 5432 on `::1` belongs to WSL's relay, so IPv6 connects hang instead of failing (requests stalled >30 s until this was found).
+- **Starting the local stack:** Docker Desktop (Postgres container `fullstack_postgres`), `ollama serve` with the model named by `OLLAMA_MODEL` in `backend/.env` pulled (`llama3:latest` locally; the code default is `llama3.2:3b` — Phase 19 must be verified with both), backend as above, frontend from `frontend/` with `npm run dev` → http://localhost:5173. The GPU (RTX 5060 Laptop, 8 GB) runs Llama 3 8B at ~65-70 tokens/s with an 8,192-token context.
 - After each phase, report exact manual verification steps/commands, and don't proceed to the next phase until those are confirmed working.
 - **arXiv returns 406 to TLS connections that negotiate ALPN `http/1.1` on cache-miss requests** (proved with raw sockets — identical bytes, ALPN on → 406, off → 200). `external_paper_service._http_client()` supplies an SSL context whose `set_alpn_protocols` is a no-op — don't construct bare `httpx.Client`s for external calls, use `_http_client(settings)`. Cache hits mask this, so it looks intermittent when testing.
 - `bcrypt` is pinned `<4.1` in `pyproject.toml`: passlib 1.7.4 breaks on bcrypt ≥5 (every hash/verify raises the 72-byte error) and logs a noisy warning on 4.1+.
@@ -153,4 +236,5 @@ This phase is about preparing to demo the app running locally to a live audience
 - **A matched section's raw page text is not its actual text** — a page's `get_text("text")` includes whatever else shares that page (title/author/affiliation block before a page-1 Abstract, footnote markers after it, the next section's heading if it starts on the same last page). `format_review_service._slice_section_text()` trims to the heading's own position and the next matched section's heading / a footnote-marker line (∗/†/‡); skipping this trim is what let the Abstract word-count check overcount by more than 2x in testing. Any future feature that needs "just this section's text" from Phase 16's outline should reuse this helper, not re-slice page text from scratch.
 - **`summary_service.find_equation_candidates()`** is a thin public wrapper around the private `_find_candidate_equations` purely so Phase 17's equation-numbering-consistency check could reuse the exact same detection logic without a cross-module underscore-prefixed import. Add new equation-detection logic there, not a second copy in `format_review_service.py`.
 - **`translation_service.translate_text()` protects citation markers/URLs/numbers with reserved numeric placeholders (9000000+index), not letters.** A letter-based placeholder was tried first and failed under NLLB's generation in 2 of 3 test sentences (one got an extra character appended, one got a character silently dropped — which broke the restore regex entirely, since translation is generative, not a literal passthrough). If a future language is added to the whitelist, verify this masking still holds for that language too before trusting it — it was only empirically verified for Hindi/NLLB-200.
-- Phase 19 (live demo readiness) is a pre-demo checklist to run through shortly before an actual scheduled demo, not a feature to build once and forget — re-verify it close to demo day.
+- The three notes above about `_is_outline_heading`, `slice_section_text()` and `find_equation_candidates()` describe `main` before Phase 19; Phase 19 replaces those helpers (work items A, D, E) — update or delete these notes as part of Phase 19's docs step.
+- Phase 22 (live demo readiness) is a pre-demo checklist to run through shortly before an actual scheduled demo, not a feature to build once and forget — re-verify it close to demo day.
