@@ -7,11 +7,14 @@ import re
 import threading
 from collections import Counter
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.models.chat_message import ChatMessage
+from app.models.chat_session import ChatSession
 from app.models.document_chunk import DocumentChunk
 from app.models.uploaded_paper import UploadedPaper
 from app.services.citation_utils import extract_citations, format_context_excerpts
@@ -157,6 +160,72 @@ class AssistantResult:
             "used_general_knowledge": self.used_general_knowledge,
             "suggested_questions": self.suggested_questions,
         }
+
+
+# --- Per-user answer memory ------------------------------------------------------
+# A user who asks a question they already asked about the same paper(s) gets
+# their own earlier answer back instantly instead of a new model run. The
+# memory is simply that user's chat history (no separate store): an earlier
+# assistant message is reused only if it belongs to the same user, was written
+# for the same papers in the same state (processing and summary timestamps),
+# by the same assistant version, within MEMORY_MAX_AGE. Nothing is shared
+# between users, and a first question always gets a fresh answer. Bump
+# ASSISTANT_VERSION whenever prompts or checks change, so remembered answers
+# are regenerated.
+ASSISTANT_VERSION = "23.2"
+MEMORY_MAX_AGE = timedelta(days=7)
+_FOLLOW_UP_MAX_WORDS = 8
+
+
+def _normalize_question(text: str) -> str:
+    return " ".join(re.sub(r"[^\w\s]", " ", text.lower()).split())
+
+
+def memory_key(question: str, history: list[tuple[str, str]]) -> str:
+    """The question in normalised form; a short follow-up ("and its
+    limitations?") is keyed together with the user question before it, so it is
+    only reused in the same context."""
+    key = _normalize_question(question)
+    if history and len(question.split()) <= _FOLLOW_UP_MAX_WORDS:
+        previous = next((content for role, content in reversed(history) if role == "user"), "")
+        if previous:
+            key = f"{_normalize_question(previous)} -> {key}"
+    return key
+
+
+def papers_fingerprint(papers: list[UploadedPaper]) -> str:
+    """Changes whenever a paper is re-processed or its summary regenerated —
+    both change what an answer can say."""
+    parts = []
+    for paper in sorted(papers, key=lambda p: p.id):
+        processed = paper.processed_at.isoformat() if paper.processed_at else "-"
+        summarized = paper.summary_generated_at.isoformat() if paper.summary_generated_at else "-"
+        parts.append(f"{paper.id}:{processed}:{summarized}")
+    return "|".join(parts)
+
+
+def recall_answer(db: Session, user_id: int, papers: list[UploadedPaper], key: str) -> ChatMessage | None:
+    """This user's most recent still-valid answer to the same question, if any."""
+    meta = ChatMessage.message_metadata["assistant"]
+    statement = (
+        select(ChatMessage)
+        .join(ChatSession, ChatMessage.session_id == ChatSession.id)
+        .where(
+            ChatSession.user_id == user_id,
+            ChatMessage.role == "assistant",
+            meta["memory_key"].astext == key,
+            meta["fingerprint"].astext == papers_fingerprint(papers),
+            meta["version"].astext == ASSISTANT_VERSION,
+            ChatMessage.created_at >= datetime.now(timezone.utc) - MEMORY_MAX_AGE,
+        )
+        .order_by(ChatMessage.created_at.desc())
+        .limit(1)
+    )
+    return db.scalar(statement)
+
+
+def memory_metadata(papers: list[UploadedPaper], key: str) -> dict:
+    return {"memory_key": key, "fingerprint": papers_fingerprint(papers), "version": ASSISTANT_VERSION}
 
 
 # --- Paper knowledge (no LLM) -------------------------------------------------

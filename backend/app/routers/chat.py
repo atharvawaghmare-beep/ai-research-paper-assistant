@@ -25,7 +25,7 @@ def send_chat_message(
     current_user: User = Depends(get_current_user),
 ) -> ChatTurnResponse:
     session, user_message, assistant_message = chat_service.send_message(
-        db, current_user, paper_id, payload.message, payload.session_id, payload.additional_paper_ids
+        db, current_user, paper_id, payload.message, payload.session_id, payload.additional_paper_ids, payload.fresh
     )
 
     assistant_read = ChatMessageRead.model_validate(assistant_message)

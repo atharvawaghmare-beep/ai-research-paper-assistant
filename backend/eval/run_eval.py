@@ -142,7 +142,9 @@ class EvalClient:
         response = self.client.post(
             f"{self.base_url}/papers/{anchor_paper_id}/chat",
             headers=self._headers(),
-            json={"message": question, "session_id": session_id, "additional_paper_ids": additional_paper_ids},
+            # fresh: every run measures newly generated answers, never the
+            # eval account's remembered ones (per-user answer memory).
+            json={"message": question, "session_id": session_id, "additional_paper_ids": additional_paper_ids, "fresh": True},
         )
         response.raise_for_status()
         return response.json()

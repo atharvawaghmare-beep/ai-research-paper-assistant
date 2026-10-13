@@ -20,6 +20,9 @@ class ChatMessageCreate(BaseModel):
     # on demand (not persisted; the same question asked again without `lang`
     # shows the original English answer untouched).
     lang: str | None = None
+    # Per-user answer memory: True skips the user's remembered answer to the
+    # same question and always generates a new one.
+    fresh: bool = False
 
 
 class ChatMessageRead(BaseModel):
@@ -43,6 +46,9 @@ class ChatMessageRead(BaseModel):
     intent: str | None = None
     used_general_knowledge: bool | None = None
     suggested_questions: list[str] | None = None
+    # True when this answer is the user's own earlier answer to the same
+    # question (same papers, unchanged since), returned without a model run.
+    from_memory: bool | None = None
 
     @model_validator(mode="before")
     @classmethod
