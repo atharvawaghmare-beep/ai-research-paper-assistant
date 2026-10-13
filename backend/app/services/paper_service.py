@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import shutil
 from hashlib import sha256
 from pathlib import Path
 from uuid import uuid4
@@ -15,6 +16,7 @@ from app.models.document_chunk import DocumentChunk
 from app.models.uploaded_paper import UploadedPaper
 from app.models.user import User
 from app.services import faiss_index_service
+from app.services.equation_service import equation_image_dir
 from app.utils.time import utc_now
 
 ALLOWED_PDF_MIME_TYPES = {"application/pdf", "application/x-pdf"}
@@ -130,6 +132,7 @@ def delete_uploaded_paper(db: Session, current_user: User, paper_id: int) -> Non
 
     chunk_ids = [row.id for row in db.query(DocumentChunk.id).filter(DocumentChunk.paper_id == paper.id)]
     storage_path = Path(paper.storage_path)
+    equation_images = equation_image_dir(paper)  # read before the row is deleted
 
     db.delete(paper)
     db.commit()
@@ -139,6 +142,9 @@ def delete_uploaded_paper(db: Session, current_user: User, paper_id: int) -> Non
 
     if storage_path.exists():
         storage_path.unlink()
+
+    # Cropped equation images from the structured summary.
+    shutil.rmtree(equation_images, ignore_errors=True)
 
 
 def _sanitize_filename_component(value: str, fallback: str = "paper") -> str:

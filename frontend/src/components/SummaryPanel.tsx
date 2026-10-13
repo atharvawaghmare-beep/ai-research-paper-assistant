@@ -1,12 +1,12 @@
-import katex from 'katex';
-import 'katex/dist/katex.min.css';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import {
+  getEquationImageApi,
   getPaperSummaryApi,
   getSectionTranslationApi,
   listLanguagesApi,
   runSectionTranslationApi,
+  type EquationExplanation,
   type PaperSectionTranslationResponse,
   type PaperSummaryResponse,
 } from '../lib/paperTools';
@@ -36,22 +36,103 @@ function sectionAnchorId(index: number): string {
   return `summary-section-${index}`;
 }
 
-// Renders an AI-reconstructed LaTeX equation via KaTeX — always alongside the
-// raw extracted text and a "reconstruction" label, never in place of it (PDF
-// text extraction of math is lossy; this is a best-effort re-rendering, not
-// the paper's exact original formatting).
-function RenderedEquation({ latex }: { latex: string }) {
-  const html = useMemo(() => {
-    try {
-      return katex.renderToString(latex, { throwOnError: false, displayMode: true });
-    } catch {
-      return null;
-    }
-  }, [latex]);
+// One key equation: a crop of the PDF itself (owner-only, fetched as a blob),
+// so the equation never depends on the model — then the model's explanation,
+// or a plain note when none could be written.
+function EquationCard({
+  paperId,
+  equation,
+  isGenerating,
+  translatedTextClass,
+  onSectionClick,
+}: {
+  paperId: string;
+  equation: EquationExplanation;
+  isGenerating: boolean;
+  translatedTextClass: string;
+  onSectionClick: (index: number) => void;
+}) {
+  const { token } = useAuth();
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [imageFailed, setImageFailed] = useState(false);
 
-  if (!html) return null;
-  // eslint-disable-next-line react/no-danger
-  return <div className="overflow-x-auto py-1" dangerouslySetInnerHTML={{ __html: html }} />;
+  useEffect(() => {
+    if (!token || !equation.image_available) return;
+    let url: string | null = null;
+    let cancelled = false;
+    getEquationImageApi(token, paperId, equation.number)
+      .then((blob) => {
+        if (cancelled) return;
+        url = URL.createObjectURL(blob);
+        setImageUrl(url);
+      })
+      .catch(() => !cancelled && setImageFailed(true));
+    return () => {
+      cancelled = true;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [token, paperId, equation.number, equation.image_available]);
+
+  const parts = equation.explanation_parts;
+
+  return (
+    <article data-testid="equation-card" className="rounded-xl border border-slate-200 bg-white p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="text-sm font-semibold text-slate-900">Equation ({equation.number})</p>
+        <button
+          type="button"
+          onClick={() => onSectionClick(equation.section_index)}
+          className="text-xs font-medium text-brand-600 hover:text-brand-700"
+        >
+          {equation.section_title} · p. {equation.page}
+        </button>
+      </div>
+
+      <div className="mt-3 overflow-x-auto rounded-lg border border-slate-100 bg-slate-50 p-3">
+        {imageUrl ? (
+          <img src={imageUrl} alt={`Equation ${equation.number}: ${equation.extracted_text}`} className="mx-auto max-w-full" />
+        ) : (
+          <p className="text-center text-xs text-slate-500">
+            {imageFailed || !equation.image_available ? 'The equation image is not available.' : 'Loading equation image...'}
+          </p>
+        )}
+      </div>
+
+      <div className={`mt-3 space-y-2 text-sm leading-6 text-slate-700 ${translatedTextClass}`}>
+        {parts ? (
+          <>
+            <p>
+              <span className="font-medium text-slate-900">What it computes: </span>
+              {parts.computes}
+            </p>
+            {parts.symbols.length > 0 && (
+              <div>
+                <p className="font-medium text-slate-900">Symbols</p>
+                <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+                  {parts.symbols.map((item) => (
+                    <div key={item.symbol} className="contents">
+                      <dt className="font-mono text-xs leading-6 text-slate-900">{item.symbol}</dt>
+                      <dd>{item.meaning}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            )}
+            <p>
+              <span className="font-medium text-slate-900">Why it matters: </span>
+              {parts.why}
+            </p>
+          </>
+        ) : equation.explanation_error ? (
+          <p className="text-slate-500">{equation.explanation_error}</p>
+        ) : isGenerating ? (
+          <p className="text-slate-500">Explaining this equation...</p>
+        ) : (
+          <p className="text-slate-500">Explanation unavailable.</p>
+        )}
+      </div>
+    </article>
+  );
 }
 
 type SummaryPanelProps = {
@@ -360,44 +441,17 @@ export default function SummaryPanel({ paperId, isPaperReady, lang, onLangChange
                 </div>
               )}
 
-              {summary.equations.map((equation, index) => (
-                <article key={index} className="rounded-xl border border-slate-200 bg-white p-4">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-medium text-slate-500">
-                      page {equation.page}
-                    </span>
-                    <span
-                      className={
-                        equation.confidence === 'numbered'
-                          ? 'rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700'
-                          : 'rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700'
-                      }
-                      title={
-                        equation.confidence === 'numbered'
-                          ? 'A standalone equation number (e.g. "(3)") was found — high confidence'
-                          : 'Flagged by a dense cluster of math symbols, not a numbered marker — lower confidence'
-                      }
-                    >
-                      {equation.confidence === 'numbered' ? 'Numbered equation' : 'Possible equation'}
-                    </span>
-                  </div>
-
-                  <p className="mt-2 text-xs font-medium uppercase tracking-wide text-slate-400">As extracted from the PDF</p>
-                  <pre className="mt-1 overflow-x-auto whitespace-pre-wrap rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
-                    {equation.raw_text}
-                  </pre>
-
-                  {equation.latex && (
-                    <>
-                      <p className="mt-3 text-xs font-medium uppercase tracking-wide text-slate-400">
-                        AI-reconstructed (not the paper's exact formatting)
-                      </p>
-                      <RenderedEquation latex={equation.latex} />
-                    </>
-                  )}
-
-                  <p className={`mt-3 text-sm leading-6 text-slate-700 ${translatedTextClass}`}>{equation.explanation}</p>
-                </article>
+              {summary.equations.map((equation) => (
+                <EquationCard
+                  key={equation.number}
+                  paperId={paperId}
+                  equation={equation}
+                  isGenerating={isGenerating}
+                  translatedTextClass={translatedTextClass}
+                  onSectionClick={(index) =>
+                    document.getElementById(sectionAnchorId(index))?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                  }
+                />
               ))}
             </section>
           )}

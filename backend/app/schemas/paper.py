@@ -73,19 +73,34 @@ class SummaryProgress(BaseModel):
     total: int = 0
 
 
-class EquationExplanationSchema(BaseModel):
-    page: int
-    raw_text: str = Field(description="The equation as extracted from the PDF, verbatim — PDF text extraction of math is lossy, so this may not render cleanly, but it is never altered.")
-    confidence: Literal["numbered", "heuristic"] = Field(
-        description="'numbered' when a standalone equation-number marker like '(3)' was found "
-        "(the standard LaTeX-compiled convention, high confidence); 'heuristic' when it was "
-        "flagged only by a dense cluster of math symbols/Greek letters (lower confidence)."
+class EquationSymbol(BaseModel):
+    symbol: str
+    meaning: str
+
+
+class EquationExplanationParts(BaseModel):
+    computes: str
+    symbols: list[EquationSymbol] = Field(
+        default_factory=list, description="Only symbols verified to occur in the equation's extracted text."
     )
-    explanation: str
-    latex: str | None = Field(
-        default=None,
-        description="An LLM best-effort LaTeX reconstruction for display (e.g. via KaTeX) — "
-        "never the paper's verbatim text, and the frontend must label it as a reconstruction.",
+    why: str
+    dropped_symbols: int = Field(default=0, description="Symbols the model listed that aren't in this equation (discarded).")
+
+
+class EquationExplanationSchema(BaseModel):
+    number: int = Field(description="The equation's own number in the paper, e.g. 3 for '(3)'.")
+    page: int
+    section_index: int = Field(description="Position in `outline` of the section the equation is in.")
+    section_title: str
+    extracted_text: str = Field(
+        description="The equation as extracted from the PDF — often garbled; the image "
+        "(GET /papers/{id}/equations/{number}/image) is the faithful version."
+    )
+    image_available: bool
+    explanation: str | None = None
+    explanation_parts: EquationExplanationParts | None = None
+    explanation_error: str | None = Field(
+        default=None, description="Set when no explanation could be written (model unreachable or unusable reply); the image still shows."
     )
 
 
@@ -101,6 +116,7 @@ class PaperSummaryResponse(BaseModel):
     section_summaries: list[SectionSummarySchema] = Field(default_factory=list)
     overall_summary: str | None = None
     equations: list[EquationExplanationSchema] = Field(default_factory=list)
+    equations_error: str | None = None
     methods: list[str] = Field(default_factory=list)
     error: str | None = None
     # Phase 18: "language" is what's actually shown in the fields above right

@@ -16,12 +16,21 @@ export type SectionSummary = {
   summary: string;
 };
 
+export type EquationSymbol = { symbol: string; meaning: string };
+
+// A key numbered equation: shown as a crop of the PDF itself (fetched from
+// /papers/{id}/equations/{number}/image), with the model's explanation next to
+// it — or `explanation_error` when no explanation could be written.
 export type EquationExplanation = {
+  number: number;
   page: number;
-  raw_text: string;
-  confidence: 'numbered' | 'heuristic';
-  explanation: string;
-  latex: string | null;
+  section_index: number;
+  section_title: string;
+  extracted_text: string;
+  image_available: boolean;
+  explanation: string | null;
+  explanation_parts: { computes: string; symbols: EquationSymbol[]; why: string; dropped_symbols: number } | null;
+  explanation_error: string | null;
 };
 
 export type TranslationStatus = 'pending' | 'generating' | 'ready' | 'failed';
@@ -34,6 +43,7 @@ export type PaperSummaryResponse = {
   section_summaries: SectionSummary[];
   overall_summary: string | null;
   equations: EquationExplanation[];
+  equations_error: string | null;
   methods: string[];
   error: string | null;
   language: string;
@@ -143,6 +153,18 @@ export async function getPaperSummaryApi(
   const query = new URLSearchParams({ ...(refresh ? { refresh: 'true' } : {}), ...(lang ? { lang } : {}) });
   const queryString = query.toString();
   return requestJson<PaperSummaryResponse>(`/papers/${paperId}/summary${queryString ? `?${queryString}` : ''}`, token);
+}
+
+// Equation images are owner-only, so they're fetched with the auth header and
+// shown through an object URL rather than a plain <img src>.
+export async function getEquationImageApi(token: string, paperId: number | string, number: number): Promise<Blob> {
+  const response = await fetch(`${apiBaseUrl}/papers/${paperId}/equations/${number}/image`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) {
+    throw new Error(`Equation image unavailable (status ${response.status})`);
+  }
+  return response.blob();
 }
 
 export async function explainConceptApi(

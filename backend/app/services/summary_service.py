@@ -7,28 +7,26 @@ from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
 
-import pymupdf
 from fastapi import HTTPException, status
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config.database import SessionLocal
-from app.models.document_chunk import DocumentChunk
 from app.models.uploaded_paper import UploadedPaper
-from app.services.chunking_service import page_plain_text
+from app.services import equation_service
+from app.services.equation_service import DetectedEquation
 from app.services.llm_service import LLMGenerationError, generate_chat_completion
-from app.services.paper_structure_service import PaperSection, extract_structure_with_text, section_text
+from app.services.paper_structure_service import PaperSection, PaperStructure, extract_structure_with_text, section_text
 
 logger = logging.getLogger("app.summary")
 
 # Bumped whenever the structured_summary JSON shape changes. A cached summary
 # whose format_version doesn't match this is treated as a cache miss and
-# regenerated in the new shape rather than served stale. 3 = Phase 19: sections
+# regenerated in the new shape rather than served stale. 4 = Phase 19: sections
 # come from paper_structure_service (exact section text, not page-overlapping
-# chunks), with per-section progress written while the job runs.
-SUMMARY_FORMAT_VERSION = 3
+# chunks), with per-section progress written while the job runs, and equations
+# are cropped PDF images with validated JSON explanations (equation_service).
+SUMMARY_FORMAT_VERSION = 4
 
-MAX_EQUATIONS = 8
 MAX_METHODS = 12
 
 # A section longer than this is sampled evenly (start, middle and end) so one
@@ -57,25 +55,6 @@ OVERALL_SYSTEM_PROMPT = (
     "problem it addresses, its core approach, and its key result or contribution. "
     "Do not use citation markers like [S1]. Start directly with the content — no "
     "preamble such as 'Here is a summary'."
-)
-
-EQUATION_SYSTEM_PROMPT = (
-    "You are a research paper assistant explaining one equation extracted from a "
-    "PDF. The raw extracted text may be garbled or incomplete — PDF text "
-    "extraction of mathematical notation is unreliable — so use the surrounding "
-    "paragraph to infer what the equation actually says and means. "
-    "Only describe variables, operators, and functions that actually appear in "
-    "the raw text or are explicitly named in the surrounding context — never "
-    "add a term (e.g. a sigmoid, softmax, or tanh) just because it would be "
-    "plausible or typical for this kind of equation. If the raw text is too "
-    "garbled to reconstruct with real confidence, it is better to say so and "
-    'return "latex": null than to guess. '
-    'Respond with JSON only: {"explanation": "plain-language explanation of what '
-    'this equation computes and what its variables mean, grounded only in the '
-    'surrounding text", "latex": "a best-effort LaTeX reconstruction of the '
-    'equation, or null if you cannot confidently reconstruct it"}. '
-    "Never imply the LaTeX is the paper's exact original formatting — it is your "
-    "reconstruction, and the UI will label it as such."
 )
 
 METHODS_SYSTEM_PROMPT = (
@@ -184,50 +163,74 @@ def find_equation_candidates(pages: list[dict]) -> list[tuple[int, str, str]]:
     return _find_candidate_equations(pages)
 
 
-def _select_equations(candidates: list[tuple[int, str, str]], limit: int = MAX_EQUATIONS) -> list[tuple[int, str, str]]:
-    numbered = [c for c in candidates if c[2] == "numbered"]
-    heuristic = [c for c in candidates if c[2] == "heuristic"]
-    return (numbered + heuristic)[:limit]
+# --- Key equations (equation_service) ----------------------------------------
+# The summary shows each key numbered equation as a crop of the PDF itself, so
+# the equation never depends on the model; the model only writes the
+# explanation next to it, and a failed explanation just says so.
+_EXPLANATION_UNAVAILABLE = "Explanation unavailable — the AI model could not be reached. The equation image above is from the PDF itself."
 
 
-def _context_for_page(chunks: list[DocumentChunk], page_number: int) -> str:
-    for chunk in chunks:
-        if chunk.page_start is not None and chunk.page_end is not None and chunk.page_start <= page_number <= chunk.page_end:
-            return chunk.content
-    return ""
-
-
-def _explain_equation(page_number: int, raw_text: str, confidence: str, context: str) -> dict | None:
+def _prepare_equations(
+    paper: UploadedPaper, structure: PaperStructure
+) -> tuple[list[DetectedEquation], list[dict], str | None]:
+    """Detect, choose and crop the key equations (no LLM). Best-effort: a
+    detection failure leaves the rest of the summary intact and is reported in
+    `equations_error` instead of failing the job."""
+    equation_service.remove_equation_images(paper)  # a regenerate starts clean
+    pdf_path = Path(paper.storage_path)
     try:
-        raw_response = generate_chat_completion(
-            [
-                {"role": "system", "content": EQUATION_SYSTEM_PROMPT},
-                {
-                    "role": "user",
-                    "content": f'Raw extracted text (page {page_number}): "{raw_text}"\n\nSurrounding context:\n\n{context}',
-                },
-            ],
-            json_mode=True,
-            temperature=0.1,
+        chosen = equation_service.select_key_equations(equation_service.detect_equations(pdf_path), structure)
+    except Exception as error:
+        logger.exception("equation_detection_failed paper_id=%s", paper.id)
+        return [], [], f"Equation detection failed: {error}"
+
+    detected: list[DetectedEquation] = []
+    entries: list[dict] = []
+    for equation, section_index in chosen:
+        image_available = True
+        try:
+            equation_service.render_equation_image(
+                pdf_path, equation, equation_service.equation_image_path(paper, equation.number)
+            )
+        except Exception:
+            logger.exception("equation_render_failed paper_id=%s number=%s", paper.id, equation.number)
+            image_available = False
+        detected.append(equation)
+        entries.append(
+            {
+                "number": equation.number,
+                "page": equation.page,
+                "section_index": section_index,
+                "section_title": structure.sections[section_index].title,
+                "extracted_text": equation.text,
+                "image_available": image_available,
+                "explanation": None,
+                "explanation_parts": None,
+                "explanation_error": None,
+            }
         )
-        parsed = json.loads(raw_response)
-        explanation = str(parsed.get("explanation") or "").strip()
-        latex = parsed.get("latex")
-        latex = str(latex).strip() if latex else None
-    except (LLMGenerationError, ValueError, TypeError) as error:
-        logger.warning("equation_explanation_failed page=%s error=%s", page_number, error)
-        return None
+    return detected, entries, None
 
-    if not explanation:
-        return None
 
-    return {
-        "page": page_number,
-        "raw_text": raw_text,
-        "confidence": confidence,
-        "explanation": explanation,
-        "latex": latex,
-    }
+def _explain_equation(paper_title: str, equation: DetectedEquation, entry: dict) -> None:
+    """JSON explanation `{computes, symbols: [{symbol, meaning}], why}`, validated
+    (symbols that don't occur in the equation's own text are dropped); one retry
+    if the reply is unusable. Never raises: if the model can't be reached or
+    never gives a usable answer, the entry carries `explanation_error` and the
+    image is still shown."""
+    messages = equation_service.explanation_messages(paper_title, entry["section_title"], equation)
+    try:
+        for _ in range(2):
+            raw = generate_chat_completion(messages, json_mode=True, temperature=0.1)
+            parts = equation_service.parse_explanation(raw.strip(), equation.text)
+            if parts is not None:
+                entry["explanation_parts"] = parts
+                entry["explanation"] = equation_service.format_explanation(parts)
+                return
+        entry["explanation_error"] = "The model's explanation for this equation couldn't be read — try Regenerate."
+    except LLMGenerationError as error:
+        logger.warning("equation_explanation_failed number=%s error=%s", entry["number"], error)
+        entry["explanation_error"] = _EXPLANATION_UNAVAILABLE
 
 
 def _extract_methods(paper_title: str, section_summaries: list[dict]) -> list[str]:
@@ -321,14 +324,6 @@ def _summarize_section(index: int, section: PaperSection, text: str) -> dict:
     return {**entry, "summary": summary_text or None, "summary_source": "llm" if summary_text else "failed"}
 
 
-def _page_texts(pdf_path: Path) -> list[dict]:
-    document = pymupdf.open(pdf_path)
-    try:
-        return [{"page_number": page.number + 1, "text": page_plain_text(page)} for page in document]
-    finally:
-        document.close()
-
-
 def is_summary_current(structured: dict | None) -> bool:
     """A cached summary is served only if it's in the current format and the
     job that wrote it finished — sections are written progressively, so a
@@ -353,9 +348,9 @@ def _generate_structured_summary(db: Session, paper: UploadedPaper, on_progress:
     if not structure.sections:
         raise ValueError(f"Paper {paper.id} has no extractable text")
 
-    statement = select(DocumentChunk).where(DocumentChunk.paper_id == paper.id).order_by(DocumentChunk.chunk_index)
-    all_chunks = list(db.scalars(statement))
-    selected_equations = _select_equations(_find_candidate_equations(_page_texts(pdf_path)))
+    # Cropped before any LLM call, so the first progress write already has the
+    # equation images — they show even if the model then turns out to be down.
+    equations, equation_entries, equations_error = _prepare_equations(paper, structure)
 
     texts = [section_text(full_text, section) for section in structure.sections]
     payload: dict = {
@@ -363,7 +358,7 @@ def _generate_structured_summary(db: Session, paper: UploadedPaper, on_progress:
         "complete": False,
         "strategy": structure.strategy,
         # sections, overall summary, methods, one explanation per equation
-        "progress": {"done": 0, "total": len(structure.sections) + 2 + len(selected_equations)},
+        "progress": {"done": 0, "total": len(structure.sections) + 2 + len(equations)},
         "outline": [
             {
                 "index": index,
@@ -377,7 +372,8 @@ def _generate_structured_summary(db: Session, paper: UploadedPaper, on_progress:
         ],
         "section_summaries": [],
         "overall_summary": None,
-        "equations": [],
+        "equations": equation_entries,
+        "equations_error": equations_error,
         "methods": [],
     }
 
@@ -430,10 +426,8 @@ def _generate_structured_summary(db: Session, paper: UploadedPaper, on_progress:
     payload["overall_summary"] = overall_summary
     advance()
 
-    for page_number, raw_text, confidence in selected_equations:
-        explained = _explain_equation(page_number, raw_text, confidence, _context_for_page(all_chunks, page_number))
-        if explained:
-            payload["equations"].append(explained)
+    for equation, entry in zip(equations, equation_entries):
+        _explain_equation(paper.title, equation, entry)
         advance()
 
     payload["methods"] = _extract_methods(paper.title, summarized)
@@ -485,6 +479,19 @@ def start_summary_generation(paper_id: int) -> None:
                     if isinstance(error, LLMGenerationError)
                     else str(error)
                 )
+                # The partial payload keeps the equation images; say plainly that
+                # their explanations weren't written rather than leave them blank.
+                partial = failed_paper.structured_summary or {}
+                if partial.get("equations"):
+                    failed_paper.structured_summary = {
+                        **partial,
+                        "equations": [
+                            entry
+                            if entry.get("explanation_parts") or entry.get("explanation_error")
+                            else {**entry, "explanation_error": _EXPLANATION_UNAVAILABLE}
+                            for entry in partial["equations"]
+                        ],
+                    }
                 db.commit()
     finally:
         db.close()

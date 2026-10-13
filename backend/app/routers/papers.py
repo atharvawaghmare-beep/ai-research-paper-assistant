@@ -2,6 +2,7 @@ import logging
 from typing import Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Query, Request, UploadFile, status
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import get_current_user
@@ -29,6 +30,7 @@ from app.schemas.paper import (
 from app.services import (
     citation_graph_service,
     concept_service,
+    equation_service,
     external_paper_service,
     format_review_service,
     recommendation_service,
@@ -294,6 +296,10 @@ def get_paper_summary(
         )
 
     structured = paper.structured_summary or {}
+    if structured.get("format_version") != summary_service.SUMMARY_FORMAT_VERSION:
+        # An older shape (e.g. a Phase 16 v2 summary) is regenerated, never
+        # shown — its fields don't fit the current response schema.
+        structured = {}
     is_current = summary_service.is_summary_current(paper.structured_summary)
 
     if refresh:
@@ -357,17 +363,37 @@ def get_paper_summary(
         status=paper.summary_status,
         cached=is_current and not refresh,
         generated_at=paper.summary_generated_at,
-        progress=structured.get("progress") if structured.get("format_version") == summary_service.SUMMARY_FORMAT_VERSION else None,
+        progress=structured.get("progress"),
         strategy=structured.get("strategy"),
         outline=structured.get("outline", []),
         section_summaries=output_section_summaries,
         overall_summary=output_overall_summary,
         equations=output_equations,
+        equations_error=structured.get("equations_error"),
         methods=structured.get("methods", []),
         error=paper.summary_error,
         language=language,
         translation_status=translation_status,
     )
+
+
+@router.get("/{paper_id}/equations/{number}/image", response_class=FileResponse)
+def get_equation_image(
+    paper_id: int,
+    number: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> FileResponse:
+    """PNG crop of one key equation from the structured summary — owner-only,
+    so the frontend fetches it with the auth header rather than a public
+    <img src>."""
+    paper = get_user_paper_by_id(db, current_user, paper_id)
+    equations = (paper.structured_summary or {}).get("equations") or []
+    known = any(entry.get("number") == number and entry.get("image_available") for entry in equations)
+    image_path = equation_service.equation_image_path(paper, number)
+    if not known or not image_path.exists():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Equation image not found")
+    return FileResponse(image_path, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"})
 
 
 def _handle_format_review_request(
