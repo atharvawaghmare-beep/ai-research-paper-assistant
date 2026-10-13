@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import {
   getEquationImageApi,
@@ -34,6 +34,23 @@ function pageLabel(start: number, end: number): string {
 
 function sectionAnchorId(index: number): string {
   return `summary-section-${index}`;
+}
+
+// What the background job is doing right now, from its step count — the job
+// runs sections, then the overall summary, then one step per equation, then
+// the methods list.
+function progressMessage(summary: PaperSummaryResponse): string {
+  const progress = summary.progress;
+  // Right after Regenerate the previous run's finished progress is still
+  // stored until the new job writes its first step.
+  if (!progress || progress.total === 0 || progress.done >= progress.total) return 'Starting...';
+  const sections = summary.outline.length;
+  const equations = summary.equations.length;
+  const done = progress.done;
+  if (done < sections) return `Summarizing section ${done + 1} of ${sections}: ${summary.outline[done].heading}`;
+  if (done === sections) return 'Writing the overall summary...';
+  if (done < sections + 1 + equations) return `Explaining equation ${done - sections} of ${equations}...`;
+  return 'Listing methods and datasets...';
 }
 
 // One key equation: a crop of the PDF itself (owner-only, fetched as a blob),
@@ -169,6 +186,22 @@ export default function SummaryPanel({ paperId, isPaperReady, lang, onLangChange
   const [sectionTranslations, setSectionTranslations] = useState<Record<number, PaperSectionTranslationResponse>>({});
   const [expandedSection, setExpandedSection] = useState<number | null>(null);
 
+  // Contents links and equation cards jump to a section: scroll this panel
+  // (not the window — the page around it shouldn't move), open the section
+  // and highlight it briefly.
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [highlighted, setHighlighted] = useState<number | null>(null);
+
+  function jumpToSection(index: number) {
+    const container = scrollRef.current;
+    const target = document.getElementById(sectionAnchorId(index)) as HTMLDetailsElement | null;
+    if (!container || !target) return;
+    target.open = true;
+    container.scrollTo({ top: target.offsetTop - 12, behavior: 'smooth' });
+    setHighlighted(index);
+    window.setTimeout(() => setHighlighted((current) => (current === index ? null : current)), 2000);
+  }
+
   async function load(refresh = false) {
     if (!token || !isPaperReady) return;
     if (refresh) {
@@ -269,7 +302,7 @@ export default function SummaryPanel({ paperId, isPaperReady, lang, onLangChange
   const translatedTextClass = isTranslated ? 'translated-text' : '';
 
   return (
-    <div className="flex h-full flex-col gap-6 overflow-y-auto px-5 py-6">
+    <div ref={scrollRef} className="relative flex h-full flex-col gap-6 overflow-y-auto px-5 py-6">
       {loading && !summary ? (
         <div className="grid flex-1 place-items-center">
           <div className="flex items-center gap-2 text-sm text-slate-500">
@@ -307,20 +340,41 @@ export default function SummaryPanel({ paperId, isPaperReady, lang, onLangChange
           </div>
 
           {summary.status === 'failed' && (
-            <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-              {summary.error || 'Something went wrong generating the summary.'}
+            <div
+              data-testid="summary-error"
+              className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"
+            >
+              {(summary.error || 'Something went wrong generating the summary.').replace(/([^.!?])\s*$/, '$1.')}
+              {(summary.section_summaries.some((section) => section.summary) || summary.equations.length > 0) &&
+                ' What finished before the failure is shown below.'}
             </div>
           )}
 
           {isGenerating && (
-            <div className="flex items-center gap-2 rounded-xl border border-brand-100 bg-brand-50 px-4 py-3 text-sm text-brand-700">
-              <span className="flex gap-1">
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand-500" />
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand-500 [animation-delay:150ms]" />
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand-500 [animation-delay:300ms]" />
-              </span>
-              Reading the paper, summarizing each section, and explaining its equations — this can take a few
-              minutes on the first run.
+            <div data-testid="summary-progress" className="rounded-xl border border-brand-100 bg-brand-50 px-4 py-3">
+              <div className="flex items-center justify-between gap-3 text-sm text-brand-700">
+                <span className="flex items-center gap-2">
+                  <span className="flex gap-1">
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand-500" />
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand-500 [animation-delay:150ms]" />
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand-500 [animation-delay:300ms]" />
+                  </span>
+                  {progressMessage(summary)}
+                </span>
+                {summary.progress && summary.progress.total > 0 && (
+                  <span className="shrink-0 text-xs text-slate-500">
+                    {summary.progress.done} / {summary.progress.total}
+                  </span>
+                )}
+              </div>
+              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white">
+                <div
+                  className="h-full rounded-full bg-brand-500 transition-all"
+                  style={{
+                    width: `${summary.progress && summary.progress.total > 0 ? Math.round((summary.progress.done / summary.progress.total) * 100) : 0}%`,
+                  }}
+                />
+              </div>
             </div>
           )}
 
@@ -332,9 +386,14 @@ export default function SummaryPanel({ paperId, isPaperReady, lang, onLangChange
                   {summary.outline.map((section, index) => (
                     <li key={`${section.heading}-${index}`}>
                       <div className="flex items-center justify-between gap-3 py-2 text-sm text-slate-700">
-                        <a href={`#${sectionAnchorId(index)}`} className="min-w-0 flex-1 truncate hover:text-brand-700">
+                        <button
+                          type="button"
+                          data-testid="toc-link"
+                          onClick={() => jumpToSection(index)}
+                          className="min-w-0 flex-1 truncate text-left hover:text-brand-700"
+                        >
                           {section.heading}
-                        </a>
+                        </button>
                         <span className="shrink-0 text-xs text-slate-400">
                           {pageLabel(section.page_start, section.page_end)}
                         </span>
@@ -375,25 +434,49 @@ export default function SummaryPanel({ paperId, isPaperReady, lang, onLangChange
             </section>
           )}
 
-          {summary.section_summaries.length > 0 && (
+          {summary.outline.length > 0 && (
             <section className="space-y-2">
               <h3 className="text-sm font-semibold text-slate-900">Section summaries</h3>
-              {summary.section_summaries.map((section, index) => (
-                <details
-                  key={`${section.heading}-${index}`}
-                  id={sectionAnchorId(index)}
-                  className="group rounded-xl border border-slate-200 bg-white px-4 py-3 scroll-mt-4"
-                >
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium text-slate-800">
-                    <span className={`truncate ${translatedTextClass}`}>{section.heading}</span>
-                    <span className="flex shrink-0 items-center gap-2 text-xs font-normal text-slate-400">
-                      {pageLabel(section.page_start, section.page_end)}
-                      <span className="transition group-open:rotate-180">▾</span>
-                    </span>
-                  </summary>
-                  <p className={`mt-2 text-sm leading-6 text-slate-600 ${translatedTextClass}`}>{section.summary}</p>
-                </details>
-              ))}
+              {/* One card per Contents entry from the start; each fills in as the
+                  background job finishes it. */}
+              {summary.outline.map((section, index) => {
+                const entry = summary.section_summaries.find((item) => item.index === index);
+                return (
+                  <details
+                    key={`${section.heading}-${index}`}
+                    id={sectionAnchorId(index)}
+                    data-testid="summary-section"
+                    className={[
+                      'group rounded-xl border px-4 py-3 transition',
+                      highlighted === index ? 'border-brand-400 bg-brand-50 ring-2 ring-brand-100' : 'border-slate-200 bg-white',
+                    ].join(' ')}
+                  >
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium text-slate-800">
+                      <span className={`truncate ${translatedTextClass}`}>{entry?.heading ?? section.heading}</span>
+                      <span className="flex shrink-0 items-center gap-2 text-xs font-normal text-slate-400">
+                        {pageLabel(section.page_start, section.page_end)}
+                        <span className="transition group-open:rotate-180">▾</span>
+                      </span>
+                    </summary>
+                    <div className="mt-2 text-sm leading-6 text-slate-600">
+                      {entry?.summary ? (
+                        <>
+                          {entry.summary_source === 'verbatim' && (
+                            <span className="mb-1 block text-xs text-slate-400">Short section — shown as written</span>
+                          )}
+                          <p className={translatedTextClass}>{entry.summary}</p>
+                        </>
+                      ) : entry?.summary_source === 'failed' ? (
+                        <p className="text-slate-400">This section couldn't be summarized.</p>
+                      ) : isGenerating ? (
+                        <p className="text-slate-400">Waiting to be summarized...</p>
+                      ) : (
+                        <p className="text-slate-400">No summary.</p>
+                      )}
+                    </div>
+                  </details>
+                );
+              })}
             </section>
           )}
 
@@ -448,9 +531,7 @@ export default function SummaryPanel({ paperId, isPaperReady, lang, onLangChange
                   equation={equation}
                   isGenerating={isGenerating}
                   translatedTextClass={translatedTextClass}
-                  onSectionClick={(index) =>
-                    document.getElementById(sectionAnchorId(index))?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-                  }
+                  onSectionClick={jumpToSection}
                 />
               ))}
             </section>

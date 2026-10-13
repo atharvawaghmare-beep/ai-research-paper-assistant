@@ -4,17 +4,27 @@ import type { Citation } from './chat';
 export type SummaryStatus = 'pending' | 'generating' | 'ready' | 'failed';
 
 export type OutlineSection = {
+  index: number | null;
   heading: string;
+  kind: 'front_matter' | 'section' | null;
   page_start: number;
   page_end: number;
+  subsections: string[];
 };
 
 export type SectionSummary = {
+  index: number | null; // position in `outline`
   heading: string;
   page_start: number;
   page_end: number;
-  summary: string;
+  summary: string | null;
+  // 'verbatim' = too short to summarize, shown as written; 'empty' = no
+  // extractable text; 'failed' = the model call for this section failed.
+  summary_source: 'llm' | 'verbatim' | 'empty' | 'failed' | null;
+  char_count: number | null;
 };
+
+export type SummaryProgress = { done: number; total: number };
 
 export type EquationSymbol = { symbol: string; meaning: string };
 
@@ -39,6 +49,8 @@ export type PaperSummaryResponse = {
   status: SummaryStatus;
   cached: boolean;
   generated_at: string | null;
+  progress: SummaryProgress | null;
+  strategy: string | null;
   outline: OutlineSection[];
   section_summaries: SectionSummary[];
   overall_summary: string | null;
