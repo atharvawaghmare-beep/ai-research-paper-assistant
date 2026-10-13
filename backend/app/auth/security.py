@@ -10,7 +10,11 @@ from passlib.context import CryptContext
 from app.config.settings import get_settings
 
 
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+# New passwords are hashed with plain bcrypt. bcrypt_sha256 is listed only so
+# accounts created while the collaborator's (not integrated) bcrypt_sha256
+# upgrade was briefly on main can still log in — without it their correct
+# password fails verification and login returns 401.
+pwd_context = CryptContext(schemes=["bcrypt", "bcrypt_sha256"], deprecated="auto")
 settings = get_settings()
 
 
