@@ -6,7 +6,11 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     app_name: str = "Full-Stack Starter API"
     api_prefix: str = "/api/v1"
-    database_url: str = "postgresql+psycopg://app_user:app_password@localhost:5432/app_db"
+    # 127.0.0.1 rather than localhost (here and for Ollama below): on the dev
+    # machine localhost resolves to ::1 first, where WSL's relay owns port 5432
+    # and Ollama has no listener — IPv6 connections there can hang instead of
+    # failing fast, which froze requests needing a new DB connection.
+    database_url: str = "postgresql+psycopg://app_user:app_password@127.0.0.1:5432/app_db"
     cors_origins: str = "http://localhost:5173"
     jwt_secret_key: str = "change-me-in-development-use-a-long-secret-key"
     jwt_algorithm: str = "HS256"
@@ -16,8 +20,13 @@ class Settings(BaseSettings):
     embedding_model_name: str = "sentence-transformers/all-MiniLM-L6-v2"
     faiss_index_path: str = "storage/faiss/index.faiss"
     reranker_model_name: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
-    ollama_base_url: str = "http://localhost:11434"
+    ollama_base_url: str = "http://127.0.0.1:11434"
     ollama_model: str = "llama3.2:3b"
+    # Context window sent on every Ollama call. Ollama's default (4096 here) made
+    # it silently truncate long prompts to ~2k tokens; one fixed value also avoids
+    # a model reload each time a call asks for a different size. 8192 is Llama 3's
+    # maximum.
+    ollama_num_ctx: int = 8192
     llm_request_timeout_seconds: int = 300
     arxiv_api_base_url: str = "https://export.arxiv.org/api/query"
     semantic_scholar_api_base_url: str = "https://api.semanticscholar.org/graph/v1"

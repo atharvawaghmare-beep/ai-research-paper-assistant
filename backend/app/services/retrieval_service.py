@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import threading
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import TypeVar
@@ -40,11 +41,20 @@ class RetrievedChunk:
     rerank_score: float
 
 
+_cross_encoder_lock = threading.Lock()
+
+
 @lru_cache
+def _load_cross_encoder() -> CrossEncoder:
+    return CrossEncoder(settings.reranker_model_name)
+
+
 def get_cross_encoder() -> CrossEncoder:
     """Lazily load and cache the reranking cross-encoder for the process
-    lifetime, same reasoning as embedding_service's model cache."""
-    return CrossEncoder(settings.reranker_model_name)
+    lifetime, same reasoning (and same first-load lock) as embedding_service's
+    model cache."""
+    with _cross_encoder_lock:
+        return _load_cross_encoder()
 
 
 def _tokenize(text: str) -> list[str]:
