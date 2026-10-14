@@ -1,0 +1,282 @@
+{
+ "label": "Baseline (2026-10-14)",
+ "date": "2026-10-14 23:40",
+ "split": "test",
+ "git_commit": "7bd3e90",
+ "benchmarks": {
+  "classifier": {
+   "v1": {
+    "benchmark": "classifier",
+    "system": "v1",
+    "split": "test",
+    "papers": 20000,
+    "micro_f1": {
+     "value": 0.5763302675234135,
+     "ci95": [
+      0.5708887388108177,
+      0.5814046737055452
+     ],
+     "n": 20000
+    },
+    "macro_f1": {
+     "value": 0.5721983512972264,
+     "ci95": [
+      0.5641399334671309,
+      0.5808341208879187
+     ],
+     "n": 20000
+    },
+    "samples_f1": {
+     "value": 0.5370809523809524,
+     "ci95": [
+      0.5311724285714287,
+      0.5428368928571429
+     ],
+     "n": 20000
+    },
+    "hamming_loss": {
+     "value": 0.11208888888888889
+    },
+    "subset_accuracy": {
+     "value": 0.3485
+    },
+    "primary_accuracy_at_1": {
+     "value": 0.7099011095031356,
+     "ci95": [
+      0.7027237941244702,
+      0.7167232896228249
+     ],
+     "n": 20000
+    },
+    "ece_labels": {
+     "value": 0.041998119945013596,
+     "ci95": [
+      0.040893397641647684,
+      0.04331322628806262
+     ],
+     "n": 20000
+    },
+    "ece_top1": {
+     "value": 0.04738213591492811
+    },
+    "overlap_slice": {
+     "papers": 2955,
+     "macro_f1": {
+      "value": 0.4720997009325909,
+      "ci95": [
+       0.4380712457203342,
+       0.5022274519793059
+      ],
+      "n": 2955
+     },
+     "primary_accuracy_at_1": {
+      "value": 0.6622088006902502,
+      "ci95": [
+       0.6424367057291067,
+       0.6825680657058357
+      ],
+      "n": 2955
+     }
+    },
+    "per_label": {
+     "cs.LG": {
+      "support": 7985,
+      "precision": 0.9258741258741259,
+      "recall": 0.24871634314339386,
+      "f1": 0.39210266535044425,
+      "threshold": 0.5
+     },
+     "cs.AI": {
+      "support": 7237,
+      "precision": 0.7532722513089005,
+      "recall": 0.15904380268066878,
+      "f1": 0.26263548203080433,
+      "threshold": 0.5
+     },
+     "cs.CV": {
+      "support": 6087,
+      "precision": 0.8706794806946552,
+      "recall": 0.8483653688187941,
+      "f1": 0.8593776002662673,
+      "threshold": 0.5
+     },
+     "cs.CL": {
+      "support": 3960,
+      "precision": 0.7746192893401015,
+      "recall": 0.578030303030303,
+      "f1": 0.6620390455531453,
+      "threshold": 0.5
+     },
+     "cs.RO": {
+      "support": 1785,
+      "precision": 0.9630901287553648,
+      "recall": 0.6285714285714286,
+      "f1": 0.7606779661016949,
+      "threshold": 0.5
+     },
+     "cs.NE": {
+      "support": 340,
+      "precision": 0.5770925110132159,
+      "recall": 0.38529411764705884,
+      "f1": 0.4620811287477954,
+      "threshold": 0.5
+     },
+     "cs.IR": {
+      "support": 746,
+      "precision": 0.8359621451104101,
+      "recall": 0.3552278820375335,
+      "f1": 0.49858889934148637,
+      "threshold": 0.5
+     },
+     "cs.CR": {
+      "support": 1389,
+      "precision": 0.8528584817244611,
+      "recall": 0.6551475881929446,
+      "f1": 0.741042345276873,
+      "threshold": 0.5
+     },
+     "stat.ML": {
+      "support": 1175,
+      "precision": 0.44535691724573595,
+      "recall": 0.6,
+      "f1": 0.5112400290065264,
+      "threshold": 0.5
+     }
+    },
+    "reliability_labels": [
+     {
+      "bin": 0,
+      "count": 134092,
+      "confidence": 0.022263484179433496,
+      "accuracy": 0.05180025654028578
+     },
+     {
+      "bin": 1,
+      "count": 14007,
+      "confidence": 0.14248114096502906,
+      "accuracy": 0.2448775612193903
+     },
+     {
+      "bin": 2,
+      "count": 7015,
+      "confidence": 0.24552060305259368,
+      "accuracy": 0.3673556664290805
+     },
+     {
+      "bin": 3,
+      "count": 4436,
+      "confidence": 0.34746424399706843,
+      "accuracy": 0.4693417493237151
+     },
+     {
+      "bin": 4,
+      "count": 3532,
+      "confidence": 0.4484641368060434,
+      "accuracy": 0.5509626274065685
+     },
+     {
+      "bin": 5,
+      "count": 2888,
+      "confidence": 0.5485904270391837,
+      "accuracy": 0.6080332409972299
+     },
+     {
+      "bin": 6,
+      "count": 2510,
+      "confidence": 0.6486872652356015,
+      "accuracy": 0.700398406374502
+     },
+     {
+      "bin": 7,
+      "count": 2545,
+      "confidence": 0.7503825938059644,
+      "accuracy": 0.7591355599214146
+     },
+     {
+      "bin": 8,
+      "count": 2702,
+      "confidence": 0.8508693029869567,
+      "accuracy": 0.845299777942265
+     },
+     {
+      "bin": 9,
+      "count": 6273,
+      "confidence": 0.9663020618154046,
+      "accuracy": 0.9553642595249482
+     }
+    ],
+    "reliability_top1": [
+     {
+      "bin": 0,
+      "count": 8,
+      "confidence": 0.09346139118572498,
+      "accuracy": 0.125
+     },
+     {
+      "bin": 1,
+      "count": 271,
+      "confidence": 0.16614710722491752,
+      "accuracy": 0.30996309963099633
+     },
+     {
+      "bin": 2,
+      "count": 948,
+      "confidence": 0.25581410698111984,
+      "accuracy": 0.36075949367088606
+     },
+     {
+      "bin": 3,
+      "count": 1219,
+      "confidence": 0.35181268686030587,
+      "accuracy": 0.43970467596390483
+     },
+     {
+      "bin": 4,
+      "count": 1460,
+      "confidence": 0.451290318602528,
+      "accuracy": 0.5267123287671233
+     },
+     {
+      "bin": 5,
+      "count": 1567,
+      "confidence": 0.5496837339263102,
+      "accuracy": 0.5520102105934908
+     },
+     {
+      "bin": 6,
+      "count": 1598,
+      "confidence": 0.6498591546764306,
+      "accuracy": 0.6345431789737171
+     },
+     {
+      "bin": 7,
+      "count": 1797,
+      "confidence": 0.7514635615962486,
+      "accuracy": 0.7022815804117974
+     },
+     {
+      "bin": 8,
+      "count": 2166,
+      "confidence": 0.852062328433715,
+      "accuracy": 0.7894736842105263
+     },
+     {
+      "bin": 9,
+      "count": 5550,
+      "confidence": 0.9671615606080753,
+      "accuracy": 0.9351351351351351
+     }
+    ]
+   }
+  },
+  "sections": {
+   "status": "pending review (eval/review/sections_review.csv)"
+  },
+  "retrieval": {
+   "status": "pending review (eval/review/questions_review.csv)"
+  },
+  "answer": {
+   "status": "pending review (eval/review/questions_review.csv)"
+  }
+ }
+}

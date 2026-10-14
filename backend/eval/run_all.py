@@ -42,6 +42,7 @@ def git_commit() -> str:
 
 
 def run(split: str, base_url: str, skip_answer: bool, label: str, with_regression: bool) -> dict:
+    RESULTS.mkdir(parents=True, exist_ok=True)
     out = {"label": label, "date": time.strftime("%Y-%m-%d %H:%M"), "split": split, "git_commit": git_commit(), "benchmarks": {}}
     from classifier import score as classifier
 
