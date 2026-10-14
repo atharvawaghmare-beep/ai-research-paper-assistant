@@ -6,7 +6,7 @@ Each design reports dev macro / micro F1 at the plain 0.5 threshold and at
 per-label thresholds tuned on cal, and primary-category accuracy@1 (from the
 label scores and from a separate multinomial "primary" head).
 
-Usage (from backend/):  python ml_models/v2/experiments.py [tfidf|embed]
+Usage (from backend/):  python ml_models/v2/experiments.py [tfidf|embed|full]
 Writes ml_models/data/v2/experiments_<kind>.json.
 """
 
@@ -103,6 +103,37 @@ def evaluate(name, X_train, X_cal, X_dev, y_train, y_cal, y_dev, train, cal, dev
     return out
 
 
+def full_train_embeddings(train: list[dict], part_size: int = 20_000) -> np.ndarray:
+    """MiniLM embeddings of every training paper, cached as emb_train_full.npy.
+    Built in resumable parts (~46 papers/s on this CPU); rows already embedded
+    for the 60k subset (emb_train_sub.npy, same seed) are reused."""
+    final = DATA / "emb_train_full.npy"
+    if final.exists():
+        return np.load(final)
+    from app.services.embedding_service import embed_texts
+
+    known: dict[int, np.ndarray] = {}
+    sub_path = DATA / "emb_train_sub.npy"
+    if sub_path.exists():
+        sub = np.random.default_rng(27).choice(len(train), size=min(60_000, len(train)), replace=False)
+        known = dict(zip(sub.tolist(), np.load(sub_path)))
+    parts = []
+    for start in range(0, len(train), part_size):
+        path = DATA / f"emb_train_part{start // part_size:03d}.npy"
+        if not path.exists():
+            idx = range(start, min(start + part_size, len(train)))
+            todo = [i for i in idx if i not in known]
+            fresh = dict(zip(todo, np.asarray(embed_texts([train[i]["text"] for i in todo]), dtype=np.float32))) if todo else {}
+            np.save(path, np.stack([known[i] if i in known else fresh[i] for i in idx]).astype(np.float32))
+            print(f"[{time.strftime('%H:%M:%S')}] embedded part {path.name} ({len(todo)} new)", flush=True)
+        parts.append(np.load(path))
+    array = np.concatenate(parts)
+    np.save(final, array)
+    for start in range(0, len(train), part_size):
+        (DATA / f"emb_train_part{start // part_size:03d}.npy").unlink()
+    return array
+
+
 def main() -> int:
     faulthandler.enable()
     kind = sys.argv[1] if len(sys.argv) > 1 else "tfidf"
@@ -125,6 +156,17 @@ def main() -> int:
                 X_train = vectorizer.fit_transform(r["text"] for r in train)
                 cache = (X_train, vectorizer.transform(r["text"] for r in cal), vectorizer.transform(dev_texts))
             results.append(evaluate(name, *cache, y_train, y_cal, y_dev, train, cal, dev, **fit_params))
+    elif kind == "full":
+        # The 60k comparison favoured tfidf+minilm slightly; decide on the full
+        # training set: both designs, same data, picked by dev macro F1.
+        E_train = full_train_embeddings(train)
+        E_cal, E_dev = np.load(DATA / "emb_cal.npy"), np.load(DATA / "emb_dev.npy")
+        vectorizer = TfidfVectorizer(max_features=200_000, ngram_range=(1, 2), sublinear_tf=True, min_df=3, max_df=0.5, token_pattern=SCI_TOKENS, dtype=np.float32)
+        T_train = vectorizer.fit_transform(r["text"] for r in train)
+        T_cal, T_dev = vectorizer.transform(r["text"] for r in cal), vectorizer.transform(dev_texts)
+        results.append(evaluate("tfidf_200k_sci_full", T_train, T_cal, T_dev, y_train, y_cal, y_dev, train, cal, dev, C=4.0))
+        combine = lambda T, E: sparse.hstack([T, sparse.csr_matrix(E)]).tocsr()  # noqa: E731
+        results.append(evaluate("tfidf+minilm_full", combine(T_train, E_train), combine(T_cal, E_cal), combine(T_dev, E_dev), y_train, y_cal, y_dev, train, cal, dev, C=4.0))
     else:
         from app.services.embedding_service import embed_texts
 

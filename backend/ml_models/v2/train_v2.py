@@ -13,7 +13,11 @@ trained on papers first submitted <= 2022; two outputs —
 Writes ml_models/category_classifier_v2.joblib (one bundle) — the v1 files
 (category_classifier.joblib / category_vectorizer.joblib) are never touched.
 
-Usage (from backend/):  python ml_models/v2/train_v2.py [--balanced] [--C 4]
+With --features tfidf+minilm the all-MiniLM-L6-v2 sentence embedding of the
+same text is appended to the TF-IDF vector (the model name is stored in the
+bundle; the app embeds with exactly that model).
+
+Usage (from backend/):  python ml_models/v2/train_v2.py [--features tfidf|tfidf+minilm] [--balanced] [--C 4]
 """
 
 from __future__ import annotations
@@ -36,7 +40,9 @@ from sklearn.multiclass import OneVsRestClassifier
 HERE = Path(__file__).resolve().parent
 BACKEND = HERE.parents[1]
 sys.path.insert(0, str(HERE))
-from experiments import CATEGORIES, SCI_TOKENS, labels, read, tune_thresholds  # noqa: E402
+from experiments import CATEGORIES, DATA, SCI_TOKENS, full_train_embeddings, labels, read, tune_thresholds  # noqa: E402
+
+EMBEDDER = "sentence-transformers/all-MiniLM-L6-v2"
 
 OUT = BACKEND / "ml_models" / "category_classifier_v2.joblib"
 V1_FILES = [BACKEND / "ml_models" / "category_classifier.joblib", BACKEND / "ml_models" / "category_vectorizer.joblib"]
@@ -53,6 +59,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--balanced", action="store_true")
     parser.add_argument("--C", type=float, default=4.0)
+    parser.add_argument("--features", choices=["tfidf", "tfidf+minilm"], default="tfidf")
     args = parser.parse_args()
     v1_before = {p.name: p.stat().st_mtime_ns for p in V1_FILES}
     started = time.perf_counter()
@@ -63,6 +70,11 @@ def main() -> int:
     )
     X_train = vectorizer.fit_transform(r["text"] for r in train)
     X_cal = vectorizer.transform(r["text"] for r in cal)
+    if args.features == "tfidf+minilm":
+        from scipy import sparse
+
+        X_train = sparse.hstack([X_train, sparse.csr_matrix(full_train_embeddings(train))]).tocsr()
+        X_cal = sparse.hstack([X_cal, sparse.csr_matrix(np.load(DATA / "emb_cal.npy"))]).tocsr()
     label_model = OneVsRestClassifier(
         LogisticRegression(C=args.C, max_iter=2000, solver="liblinear", class_weight="balanced" if args.balanced else None)
     )
@@ -90,6 +102,8 @@ def main() -> int:
         "version": "v2",
         "categories": CATEGORIES,
         "vectorizer": vectorizer,
+        "features": args.features,
+        "embedder": EMBEDDER if args.features == "tfidf+minilm" else None,
         "label_model": label_model,
         "calibrators": calibrators,
         "thresholds": thresholds.tolist(),
@@ -101,7 +115,8 @@ def main() -> int:
             "train_years": "<= 2022",
             "calibration_papers": len(cal),
             "calibration_years": "2023 (disjoint from the frozen dev/test splits)",
-            "features": "TF-IDF 200k uni+bigrams, scientific tokens, sublinear tf, title + abstract",
+            "features": "TF-IDF 200k uni+bigrams, scientific tokens, sublinear tf, title + abstract"
+            + (f" + {EMBEDDER} embedding (L2-normalized, 384-d)" if args.features == "tfidf+minilm" else ""),
             "label_model": f"one-vs-rest logistic regression (liblinear, C={args.C}, class_weight={'balanced' if args.balanced else None}), isotonic calibration per label, per-label F1-optimal thresholds",
             "primary_model": f"multinomial logistic regression (C={args.C}) over the 9 categories, temperature {temperature:.3f}",
         },

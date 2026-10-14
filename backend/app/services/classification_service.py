@@ -190,12 +190,33 @@ class ClassificationModelV2:
     def available(self) -> bool:
         return self.bundle is not None
 
+    def _embed(self, texts: list[str]):
+        """Sentence embeddings with exactly the model the bundle was trained
+        with: the app's shared embedder when it is that model (no second copy
+        in memory), otherwise a separately loaded one."""
+        import numpy as np
+
+        from app.services import embedding_service
+
+        name = self.bundle["embedder"]
+        if embedding_service.model_name() == name:
+            return np.asarray(embedding_service.embed_texts(texts), dtype=np.float32)
+        if getattr(self, "_own_embedder", None) is None:
+            from sentence_transformers import SentenceTransformer
+
+            self._own_embedder = SentenceTransformer(name)
+        return np.asarray(self._own_embedder.encode(texts, normalize_embeddings=True, show_progress_bar=False), dtype=np.float32)
+
     def scores(self, texts: list[str]):
         """(calibrated label probabilities, primary-category distribution), each (n, 9)."""
         import numpy as np
 
         b = self.bundle
         features = b["vectorizer"].transform(texts)
+        if b.get("features") == "tfidf+minilm":
+            from scipy import sparse
+
+            features = sparse.hstack([features, sparse.csr_matrix(self._embed(texts))]).tocsr()
         raw = b["label_model"].predict_proba(features)
         labels = np.column_stack([c.predict(raw[:, j]) for j, c in enumerate(b["calibrators"])])
         logits = np.full((len(texts), len(self.categories)), -1e9)
