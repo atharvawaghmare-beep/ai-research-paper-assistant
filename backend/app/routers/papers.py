@@ -249,6 +249,19 @@ def delete_paper(
     delete_uploaded_paper(db, current_user, paper_id)
 
 
+@router.get("/{paper_id}/categories")
+def get_paper_categories(
+    paper_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> dict:
+    """Phase 27: predicted arXiv categories (primary + also relevant) from the
+    active classifier (CLASSIFIER_VERSION), owner-only like every paper route."""
+    from app.services.paper_category_service import paper_categories
+
+    return paper_categories(get_user_paper_by_id(db, current_user, paper_id))
+
+
 @router.get("/{paper_id}/extract", response_model=ExtractedPdfResponse)
 def extract_paper_text(
     paper_id: int,

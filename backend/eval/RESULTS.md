@@ -5,9 +5,9 @@ only the dev split; test is measured once per finished phase; numbers are point 
 
 ## Baseline (2026-10-14) — dev (2026-10-14 23:40, commit 7bd3e90)
 
-**Classifier** (v1, temporal split, 20000 papers)
+**Classifier** (temporal split, 20000 papers; v1)
 
-| metric | value [95% CI] |
+| metric | v1 |
 |---|---|
 | micro F1 | 0.620 [0.615, 0.625] |
 | macro F1 | 0.602 [0.593, 0.610] |
@@ -20,17 +20,17 @@ only the dev split; test is measured once per finished phase; numbers are point 
 | overlap slice macro F1 (3904 papers) | 0.513 [0.487, 0.536] |
 | overlap slice primary acc@1 | 0.695 [0.679, 0.711] |
 
-| label | support | P | R | F1 |
-|---|---|---|---|---|
-| cs.LG | 8833 | 0.912 | 0.295 | 0.446 |
-| cs.AI | 5851 | 0.746 | 0.166 | 0.271 |
-| cs.CV | 6485 | 0.884 | 0.861 | 0.872 |
-| cs.CL | 3643 | 0.865 | 0.708 | 0.779 |
-| cs.RO | 1773 | 0.952 | 0.633 | 0.760 |
-| cs.NE | 392 | 0.610 | 0.367 | 0.459 |
-| cs.IR | 669 | 0.835 | 0.393 | 0.535 |
-| cs.CR | 1364 | 0.890 | 0.691 | 0.778 |
-| stat.ML | 1428 | 0.462 | 0.585 | 0.516 |
+| label | support | v1 P / R / F1 |
+|---|---|---|
+| cs.LG | 8833 | 0.912 / 0.295 / 0.446 |
+| cs.AI | 5851 | 0.746 / 0.166 / 0.271 |
+| cs.CV | 6485 | 0.884 / 0.861 / 0.872 |
+| cs.CL | 3643 | 0.865 / 0.708 / 0.779 |
+| cs.RO | 1773 | 0.952 / 0.633 / 0.760 |
+| cs.NE | 392 | 0.610 / 0.367 / 0.459 |
+| cs.IR | 669 | 0.835 / 0.393 / 0.535 |
+| cs.CR | 1364 | 0.890 / 0.691 / 0.778 |
+| stat.ML | 1428 | 0.462 / 0.585 / 0.516 |
 
 **Sections**: pending review (eval/review/sections_review.csv)
 
@@ -42,9 +42,9 @@ only the dev split; test is measured once per finished phase; numbers are point 
 
 ## Baseline (2026-10-14) — test (2026-10-14 23:40, commit 7bd3e90)
 
-**Classifier** (v1, temporal split, 20000 papers)
+**Classifier** (temporal split, 20000 papers; v1)
 
-| metric | value [95% CI] |
+| metric | v1 |
 |---|---|
 | micro F1 | 0.576 [0.571, 0.581] |
 | macro F1 | 0.572 [0.564, 0.581] |
@@ -57,17 +57,17 @@ only the dev split; test is measured once per finished phase; numbers are point 
 | overlap slice macro F1 (2955 papers) | 0.472 [0.438, 0.502] |
 | overlap slice primary acc@1 | 0.662 [0.642, 0.683] |
 
-| label | support | P | R | F1 |
-|---|---|---|---|---|
-| cs.LG | 7985 | 0.926 | 0.249 | 0.392 |
-| cs.AI | 7237 | 0.753 | 0.159 | 0.263 |
-| cs.CV | 6087 | 0.871 | 0.848 | 0.859 |
-| cs.CL | 3960 | 0.775 | 0.578 | 0.662 |
-| cs.RO | 1785 | 0.963 | 0.629 | 0.761 |
-| cs.NE | 340 | 0.577 | 0.385 | 0.462 |
-| cs.IR | 746 | 0.836 | 0.355 | 0.499 |
-| cs.CR | 1389 | 0.853 | 0.655 | 0.741 |
-| stat.ML | 1175 | 0.445 | 0.600 | 0.511 |
+| label | support | v1 P / R / F1 |
+|---|---|---|
+| cs.LG | 7985 | 0.926 / 0.249 / 0.392 |
+| cs.AI | 7237 | 0.753 / 0.159 / 0.263 |
+| cs.CV | 6087 | 0.871 / 0.848 / 0.859 |
+| cs.CL | 3960 | 0.775 / 0.578 / 0.662 |
+| cs.RO | 1785 | 0.963 / 0.629 / 0.761 |
+| cs.NE | 340 | 0.577 / 0.385 / 0.462 |
+| cs.IR | 746 | 0.836 / 0.355 / 0.499 |
+| cs.CR | 1389 | 0.853 / 0.655 / 0.741 |
+| stat.ML | 1175 | 0.445 / 0.600 / 0.511 |
 
 **Sections**: pending review (eval/review/sections_review.csv)
 

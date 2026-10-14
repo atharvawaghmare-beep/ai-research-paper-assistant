@@ -50,6 +50,11 @@ def run(split: str, base_url: str, skip_answer: bool, label: str, with_regressio
     result = classifier.score(split, classifier.v1_predictor(), "v1")
     out["benchmarks"]["classifier"] = {"v1": result}
     (RESULTS / f"reliability_{split}_v1.svg").write_text(classifier.reliability_svg(result["reliability_labels"], f"v1 per-label calibration ({split})"), encoding="utf-8")
+    v2 = classifier.v2_predictor()
+    if v2 is not None:
+        result_v2 = classifier.score(split, v2, "v2")
+        out["benchmarks"]["classifier"]["v2"] = result_v2
+        (RESULTS / f"reliability_{split}_v2.svg").write_text(classifier.reliability_svg(result_v2["reliability_labels"], f"v2 per-label calibration ({split})"), encoding="utf-8")
 
     from sections import score as sections
 
@@ -117,27 +122,35 @@ def write_results_md() -> None:
     for run_ in runs:
         lines += [f"## {run_['label']} — {run_['split']} ({run_['date']}, commit {run_['git_commit']})", ""]
         b = run_["benchmarks"]
-        c = b.get("classifier", {}).get("v1")
-        if c:
+        systems = {k: v for k, v in b.get("classifier", {}).items() if isinstance(v, dict) and "macro_f1" in v}
+        if systems:
+            names = list(systems)
+            n_papers = next(iter(systems.values()))["papers"]
+            rows_ = [
+                ("micro F1", "micro_f1"), ("macro F1", "macro_f1"), ("samples F1", "samples_f1"),
+                ("primary accuracy@1", "primary_accuracy_at_1"), ("ECE (labels)", "ece_labels"), ("ECE (top-1)", "ece_top1"),
+                ("Hamming loss", "hamming_loss"), ("subset accuracy", "subset_accuracy"),
+            ]
             lines += [
-                "**Classifier** (v1, temporal split, %d papers)" % c["papers"],
+                f"**Classifier** (temporal split, {n_papers} papers; " + " vs ".join(names) + ")",
                 "",
-                "| metric | value [95% CI] |",
-                "|---|---|",
-                f"| micro F1 | {fmt(c['micro_f1'])} |",
-                f"| macro F1 | {fmt(c['macro_f1'])} |",
-                f"| samples F1 | {fmt(c['samples_f1'])} |",
-                f"| primary accuracy@1 | {fmt(c['primary_accuracy_at_1'])} |",
-                f"| ECE (labels) | {fmt(c['ece_labels'])} |",
-                f"| ECE (top-1) | {fmt(c['ece_top1'])} |",
-                f"| Hamming loss | {fmt(c['hamming_loss'])} |",
-                f"| subset accuracy | {fmt(c['subset_accuracy'])} |",
-                f"| overlap slice macro F1 ({c['overlap_slice']['papers']} papers) | {fmt(c['overlap_slice']['macro_f1'])} |",
-                f"| overlap slice primary acc@1 | {fmt(c['overlap_slice']['primary_accuracy_at_1'])} |",
+                "| metric | " + " | ".join(names) + " |",
+                "|---|" + "---|" * len(names),
+                *[f"| {label} | " + " | ".join(fmt(systems[n][key]) for n in names) + " |" for label, key in rows_],
+                f"| overlap slice macro F1 ({systems[names[0]]['overlap_slice']['papers']} papers) | " + " | ".join(fmt(systems[n]["overlap_slice"]["macro_f1"]) for n in names) + " |",
+                "| overlap slice primary acc@1 | " + " | ".join(fmt(systems[n]["overlap_slice"]["primary_accuracy_at_1"]) for n in names) + " |",
                 "",
-                "| label | support | P | R | F1 |",
-                "|---|---|---|---|---|",
-                *[f"| {k} | {v['support']} | {v['precision']:.3f} | {v['recall']:.3f} | {v['f1']:.3f} |" for k, v in c["per_label"].items()],
+                "| label | support | " + " | ".join(f"{n} P / R / F1" for n in names) + " |",
+                "|---|---|" + "---|" * len(names),
+                *[
+                    f"| {lab} | {systems[names[0]]['per_label'][lab]['support']} | "
+                    + " | ".join(
+                        f"{systems[n]['per_label'][lab]['precision']:.3f} / {systems[n]['per_label'][lab]['recall']:.3f} / {systems[n]['per_label'][lab]['f1']:.3f}"
+                        for n in names
+                    )
+                    + " |"
+                    for lab in systems[names[0]]["per_label"]
+                ],
                 "",
             ]
         for name in ("sections", "retrieval", "answer"):

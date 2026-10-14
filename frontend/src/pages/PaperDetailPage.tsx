@@ -5,6 +5,7 @@ import CitationsPanel from '../components/CitationsPanel';
 import ConceptExplainPanel from '../components/ConceptExplainPanel';
 import FormatReviewPanel from '../components/FormatReviewPanel';
 import LanguageSelector from '../components/LanguageSelector';
+import PaperCategories from '../components/PaperCategories';
 import SummaryPanel from '../components/SummaryPanel';
 import { useAuth } from '../context/AuthContext';
 import { deletePaperApi, getPaperApi, type UploadedPaper } from '../lib/auth';
@@ -284,6 +285,9 @@ export default function PaperDetailPage() {
             ← Back to dashboard
           </Link>
           <h2 className="mt-1 truncate text-2xl font-semibold text-slate-900">{paper?.title ?? 'Loading paper...'}</h2>
+          {token && paperId && (
+            <PaperCategories token={token} paperId={paperId} ready={paper?.processing_status === 'ready'} />
+          )}
         </div>
         {paper && (
           <div className="flex shrink-0 items-center gap-2">

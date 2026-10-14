@@ -216,7 +216,25 @@ def v1_predictor():
     return predict
 
 
+def v2_predictor():
+    """Phase 27 classifier (ml_models/category_classifier_v2.joblib): calibrated
+    per-label probabilities with its own per-label thresholds, and its separate
+    primary-category distribution. None when the artifact doesn't exist."""
+    from app.services.classification_service import ClassificationModelV2
+
+    model = ClassificationModelV2()
+    if not model.available:
+        return None
+
+    def predict(texts: list[str]) -> Prediction:
+        labels, primary = model.scores(texts)
+        return Prediction(label_scores=labels, thresholds=np.asarray(model.bundle["thresholds"]), primary_scores=primary)
+
+    return predict
+
+
 if __name__ == "__main__":
     split = sys.argv[1] if len(sys.argv) > 1 else "dev"
-    out = score(split, v1_predictor(), "v1")
+    version = sys.argv[2] if len(sys.argv) > 2 else "v1"
+    out = score(split, v2_predictor() if version == "v2" else v1_predictor(), version)
     print(json.dumps({k: v for k, v in out.items() if not k.startswith("reliability")}, indent=1))

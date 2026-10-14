@@ -36,6 +36,11 @@ class Settings(BaseSettings):
     notification_check_interval_hours: int = 4
     notification_candidate_limit: int = 20
     notification_score_threshold: float = 0.35
+    # Phase 27: which arXiv category classifier serves predictions — "v1" (the
+    # original TF-IDF model, default) or "v2" (ml_models/category_classifier_v2.joblib:
+    # retrained on a temporal split, calibrated, per-label thresholds, separate
+    # primary category). Switching the default is the project owner's decision.
+    classifier_version: str = "v1"
     # Phase 18: the current Ollama chat model's Hindi output had real quality
     # problems in testing (e.g. "state-of-the-art" rendered as the nonsensical
     # "राज्य-शीर्ष" instead of "अत्याधुनिक", plus "generator"/"generated"
