@@ -35,3 +35,4 @@ backend/tok.txt
 # Phase 21 eval caches and runtime data (texts from the local arXiv snapshot, downloaded PDFs)
 backend/eval/classifier/cache/
 backend/eval/corpus/pdfs/
+backend/eval/corpus/paper_ids.json

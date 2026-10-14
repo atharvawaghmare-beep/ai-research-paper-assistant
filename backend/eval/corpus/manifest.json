@@ -1,0 +1,223 @@
+{
+  "description": "Documents used by the Phase 21 benchmarks. PDFs are in eval/corpus/pdfs/<key>.pdf (gitignored). 'retrieval' = retrieval + answer benchmark (10 papers); 'sections' = section-detection benchmark (20 PDFs).",
+  "documents": [
+    {
+      "key": "resnet",
+      "title": "Deep Residual Learning for Image Recognition",
+      "source": "local",
+      "origin": "the eval account's upload (paper 52); also arXiv 1512.03385",
+      "layout": "CVPR two-column, numbered headings, no PDF outline",
+      "benchmarks": [
+        "retrieval",
+        "sections"
+      ],
+      "sha256": "1e0651b6810ecba34a3dbc5b5b0209226f889004607c1f203540a48d64e5a93a"
+    },
+    {
+      "key": "densenet",
+      "title": "Densely Connected Convolutional Networks",
+      "source": "local",
+      "origin": "the eval account's upload (paper 53); also arXiv 1608.06993",
+      "layout": "CVPR two-column, numbered headings",
+      "benchmarks": [
+        "retrieval",
+        "sections"
+      ],
+      "sha256": "b55aa1adbdf07f731daa84b94d23103d1eb22d1821a556b80212debee69b096d"
+    },
+    {
+      "key": "matrixformer",
+      "title": "MatrixFormer: A Foundation Model for Matrix Completion",
+      "source": "local",
+      "origin": "team test PDF MatrixFormer.pdf",
+      "layout": "arXiv preprint, single column, PDF outline",
+      "benchmarks": [
+        "retrieval",
+        "sections"
+      ],
+      "sha256": "e660d395d73335e74f6b1b4a0ecdc719453b9d6aa33b5af263af5fd6a529ade9"
+    },
+    {
+      "key": "coding-agents",
+      "title": "Coding Agents with an Obstacle-Aware Harness for Safe Robot Manipulation",
+      "source": "local",
+      "origin": "team test PDF CodingAgents.pdf",
+      "layout": "arXiv preprint, PDF outline, figure-heavy",
+      "benchmarks": [
+        "retrieval",
+        "sections"
+      ],
+      "sha256": "837432a3456db443dfbfcba839f4f0cd7d96f1536160fe13b029e84b96c9366e"
+    },
+    {
+      "key": "team-report",
+      "title": "Minor Project Report: AI Research Paper Assistant (preview)",
+      "source": "local",
+      "origin": "the eval account's upload (paper 55), Minor_Project_Report_AI_Research_Paper_Assistant_preview.pdf",
+      "layout": "Word export, IEEE-like report, roman-numeral chapters, tables",
+      "benchmarks": [
+        "retrieval",
+        "sections"
+      ],
+      "sha256": "b0666392c0376a358fd9321e9d418b542c4b7ba831c1d4c9838dd8356908fe5f"
+    },
+    {
+      "key": "adam",
+      "title": "Adam: A Method for Stochastic Optimization",
+      "source": "arxiv:1412.6980",
+      "layout": "ICLR single column, math-heavy",
+      "benchmarks": [
+        "retrieval",
+        "sections"
+      ],
+      "sha256": "eab9c73ae2ceda884b94830bda99312254bac4806f6c9f045cbab90721ecda31"
+    },
+    {
+      "key": "bert",
+      "title": "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding",
+      "source": "arxiv:1810.04805",
+      "layout": "ACL two-column, table-heavy",
+      "benchmarks": [
+        "retrieval",
+        "sections"
+      ],
+      "sha256": "5692a5514787a8c6727b4ff3b726a3385798bc68e12138d1d4af83947e2acf6e"
+    },
+    {
+      "key": "unet",
+      "title": "U-Net: Convolutional Networks for Biomedical Image Segmentation",
+      "source": "arxiv:1505.04597",
+      "layout": "Springer LNCS (MICCAI)",
+      "benchmarks": [
+        "retrieval",
+        "sections"
+      ],
+      "sha256": "a3172b2124f38e260dc2c7ed968d87c31bc94dbc19a42a7ab3dcbd7534319c44"
+    },
+    {
+      "key": "node2vec",
+      "title": "node2vec: Scalable Feature Learning for Networks",
+      "source": "arxiv:1607.00653",
+      "layout": "ACM SIGKDD two-column",
+      "benchmarks": [
+        "retrieval",
+        "sections"
+      ],
+      "sha256": "931089441454e76f93f0d4da5ae92a9731df87c0d7c7da80b00dde05f2ac220c"
+    },
+    {
+      "key": "faster-rcnn",
+      "title": "Faster R-CNN: Towards Real-Time Object Detection with Region Proposal Networks",
+      "source": "arxiv:1506.01497",
+      "layout": "IEEE TPAMI two-column (extended tech report)",
+      "benchmarks": [
+        "retrieval",
+        "sections"
+      ],
+      "sha256": "f2630182ccfabd6fc89ac20270b4daf15a0ca849298a7db1e5d124ca443051f1"
+    },
+    {
+      "key": "solartrack",
+      "title": "SolarTrack (synthetic eval fixture)",
+      "source": "local",
+      "origin": "backend/eval/fixtures/solartrack.pdf",
+      "layout": "2-page synthetic, font headings",
+      "benchmarks": [
+        "sections"
+      ],
+      "sha256": "72bacf05f51fcd869d4ade22aef24e2a5aa0e4da16518723b4d7c642adaf53a9"
+    },
+    {
+      "key": "autoencoders",
+      "title": "Autoencoders (lecture slides)",
+      "source": "local",
+      "origin": "team test PDF Autoencoders.pdf",
+      "layout": "slides, 32 pages",
+      "benchmarks": [
+        "sections"
+      ],
+      "sha256": "c448fcec4c243da40fb4ba742bcf246be6dac697002dbff19b8acbfbece30a6a"
+    },
+    {
+      "key": "worldmonitor",
+      "title": "WorldMonitor Security (hackathon slides)",
+      "source": "local",
+      "origin": "team test PDF WorldMonitor.pdf",
+      "layout": "slides, 6 pages",
+      "benchmarks": [
+        "sections"
+      ],
+      "sha256": "70c4a91ab069bf9ac8feb9bcdbc98787704bc374e19c8394e6f6a6c9c14af06c"
+    },
+    {
+      "key": "attention",
+      "title": "Attention Is All You Need",
+      "source": "arxiv:1706.03762",
+      "layout": "NeurIPS single column",
+      "benchmarks": [
+        "sections"
+      ],
+      "sha256": "bdfaa68d8984f0dc02beaca527b76f207d99b666d31d1da728ee0728182df697"
+    },
+    {
+      "key": "yolo",
+      "title": "You Only Look Once: Unified, Real-Time Object Detection",
+      "source": "arxiv:1506.02640",
+      "layout": "CVPR two-column",
+      "benchmarks": [
+        "sections"
+      ],
+      "sha256": "54bcd2dd05dc618849e8a94d8b88fe3eeb37f80e96e200600d38f1f733931678"
+    },
+    {
+      "key": "xgboost",
+      "title": "XGBoost: A Scalable Tree Boosting System",
+      "source": "arxiv:1603.02754",
+      "layout": "ACM SIGKDD two-column",
+      "benchmarks": [
+        "sections"
+      ],
+      "sha256": "52bc282c922a239134ee4d6f4367c58bf920a9bdd53acbb3b2aa3342e2bb7214"
+    },
+    {
+      "key": "batchnorm",
+      "title": "Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift",
+      "source": "arxiv:1502.03167",
+      "layout": "ICML two-column",
+      "benchmarks": [
+        "sections"
+      ],
+      "sha256": "bdc69e0b568f41d8d3181cc9077a461f58fcdd1c70c9f49efe60a05ee6109655"
+    },
+    {
+      "key": "mistral",
+      "title": "Mistral 7B",
+      "source": "arxiv:2310.06825",
+      "layout": "technical report, single column",
+      "benchmarks": [
+        "sections"
+      ],
+      "sha256": "dfbac4e7035344b305c947481f2e7e8a02f7a24a563917eb6e47f6591d14c5ae"
+    },
+    {
+      "key": "thesis-seq2seq",
+      "title": "Tackling Sequence to Sequence Mapping Problems with Neural Networks (PhD thesis)",
+      "source": "arxiv:1810.10802",
+      "layout": "PhD thesis, chapters",
+      "benchmarks": [
+        "sections"
+      ],
+      "sha256": "5c0af9b6508200a7095a5962b2b6a9a7fb86035015ab0cebada75bd49f96414b"
+    },
+    {
+      "key": "thesis-mtl",
+      "title": "Multi-Task Learning for Visual Scene Understanding (PhD thesis)",
+      "source": "arxiv:2203.14896",
+      "layout": "PhD thesis, chapters",
+      "benchmarks": [
+        "sections"
+      ],
+      "sha256": "2115e7abd33800c376895f565690f6f80cc88e57073497db1a962af3cef5e63c"
+    }
+  ]
+}

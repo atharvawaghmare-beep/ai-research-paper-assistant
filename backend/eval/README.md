@@ -74,3 +74,58 @@ previously-uploaded papers won't match the new checksums, so the next
 eval account rather than replacing the old ones — clean up the eval
 account's old papers first if you want a clean slate (via the dashboard, or
 `DELETE /papers/{id}`, logged in as the eval account).
+
+---
+
+# Phase 21 benchmarks (measure first, then improve)
+
+One command runs everything on a split and records the result:
+
+```bash
+python eval/run_all.py --split dev   # tune/iterate here only
+python eval/run_all.py --split test  # once per finished phase
+```
+
+It writes `eval/results/<date>_<split>.json` (+ `.details.json` with
+per-question rows) and regenerates `eval/RESULTS.md`. The backend must be
+running for the answer benchmark; the others run in-process.
+
+**Integrity rules (non-negotiable):** improve the system, never the test.
+The gold data below is frozen once reviewed and never edited to match system
+output; hard or failing questions are never dropped or rewritten; tuning uses
+only the dev split; test is measured once per finished phase.
+
+| benchmark | gold data | how it was created | split |
+|---|---|---|---|
+| classifier | `classifier/data/{dev,test}.jsonl` + `manifest.json` | `classifier/build_split.py`: from the local arXiv snapshot (sha256 in the manifest), papers with at least one of the 9 categories, deduplicated by id, uniform random sample (seed 20261014); labels are arXiv's own. Overlap with v1's training sample: 0. | temporal: dev = 2023, test = 2024-2025 (20,000 each) |
+| sections | `sections/data/gold.json` | `sections/draft_gold.py` drafts candidate headings **without** the app's detector (the PDF's own outline when it has one, otherwise every larger/bold line); the team accepts/edits/rejects/adds in `review/review.html` → `review/import_review.py` | 20 documents (`corpus/manifest.json`), scored as one set |
+| retrieval + answer | `retrieval/data/questions.jsonl` + `manifest.json` | `retrieval/generate_candidates.py`: the local LLM writes one question per sampled paper sentence (9 types incl. ≥15% not-in-paper); the team accepts/edits/rejects each question and fixes its gold sentence in `review/review.html` → `review/import_review.py` validates that every gold sentence is real paper text and records reviewers + acceptance rate | papers: dev 6 / test 4 (`retrieval/split.json`, seeded draw) |
+
+Reviewers, acceptance rates and dates are recorded in the two manifests
+written by `import_review.py` (who verified what).
+
+**Documents** (`corpus/`): `manifest.json` lists every PDF with its source
+(arXiv id or local origin), sha256 and layout. PDFs are not committed
+(`corpus/pdfs/` is gitignored): `python eval/corpus/fetch_corpus.py`
+downloads the arXiv ones and verifies every checksum; local ones (the team
+report, the test slide decks, MatrixFormer, Coding Agents) are copied in by
+hand. `python eval/corpus/upload_retrieval_corpus.py` puts the 10 retrieval
+papers into the eval account and records their paper ids.
+
+**Metrics**
+- classifier: per-label P/R/F1, micro/macro/samples F1, Hamming loss, subset
+  accuracy, primary-category accuracy@1, ECE (per-label probabilities and
+  top-1) + reliability diagram (`results/reliability_<split>_v1.svg`), and the
+  "neural network / deep learning" overlap slice.
+- sections: heading precision/recall/F1 (level 1 and all levels) and boundary
+  accuracy (detected heading within ±1 line of the gold line).
+- retrieval: Recall@1/3/5/8, MRR, nDCG@8, section accuracy@1, per question
+  type — for chat's retrieval (understanding + `retrieve_for_chat`) and the
+  pre-Phase-23 `retrieve_chunks` top 5 for reference.
+- answer: key-fact share, all-key-facts rate, LLM-judge rubric (human
+  spot-check of 30 in `review/judge_spotcheck_<split>.csv`, agreement
+  reported), citation precision/recall, unsupported numbers (must be 0),
+  refusal precision/recall/F1.
+- regression: the 18 original chat cases above (`--with-regression`) must
+  stay 18/18.
+All with bootstrap 95% confidence intervals (`common/stats.py`, seeded).
