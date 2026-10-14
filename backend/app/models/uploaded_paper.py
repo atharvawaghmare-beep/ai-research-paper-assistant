@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -12,6 +12,7 @@ from app.utils.time import utc_now
 
 class UploadedPaper(Base):
     __tablename__ = "uploaded_papers"
+    __table_args__ = (UniqueConstraint("user_id", "checksum_sha256", name="uq_uploaded_papers_user_checksum"),)
 
     id: Mapped[int] = mapped_column(primary_key=True, index=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
@@ -20,7 +21,9 @@ class UploadedPaper(Base):
     storage_path: Mapped[str] = mapped_column(Text, nullable=False)
     mime_type: Mapped[str | None] = mapped_column(String(120), nullable=True)
     file_size_bytes: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    checksum_sha256: Mapped[str | None] = mapped_column(String(64), unique=True, nullable=True)
+    # Unique per user (Phase 21, migration d21a7c4e9b10), not globally: two
+    # users uploading the same PDF get two independent library entries.
+    checksum_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
     processing_status: Mapped[str] = mapped_column(String(50), default="uploaded", nullable=False)
     page_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
     paper_metadata: Mapped[dict | None] = mapped_column(JSONB, default=dict, nullable=True)

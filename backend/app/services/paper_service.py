@@ -28,6 +28,13 @@ def get_existing_paper_by_checksum(db: Session, checksum: str) -> UploadedPaper 
     return db.scalar(statement)
 
 
+def get_existing_user_paper_by_checksum(db: Session, user_id: int, checksum: str) -> UploadedPaper | None:
+    """Phase 21: dedupe within one user's library only — the same PDF uploaded
+    by another user is that user's own, independent entry."""
+    statement = select(UploadedPaper).where(UploadedPaper.user_id == user_id, UploadedPaper.checksum_sha256 == checksum)
+    return db.scalar(statement)
+
+
 def list_user_uploaded_papers(
     db: Session,
     current_user: User,
@@ -171,7 +178,7 @@ def _persist_new_paper(
     path should bypass the other's checksum dedupe or size limit.
     """
     checksum = sha256(contents).hexdigest()
-    existing_paper = get_existing_paper_by_checksum(db, checksum)
+    existing_paper = get_existing_user_paper_by_checksum(db, current_user.id, checksum)
     if existing_paper is not None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
