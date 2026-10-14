@@ -32,3 +32,6 @@ backend/ml_models/data/
 # Local scratch tokens
 backend/tok.txt
 *.zip
+# Phase 21 eval caches and runtime data (texts from the local arXiv snapshot, downloaded PDFs)
+backend/eval/classifier/cache/
+backend/eval/corpus/pdfs/
