@@ -199,6 +199,8 @@ only the dev split; test is measured once per finished phase; numbers are point 
 | table_value | 11 | 0.909 [0.727, 1.000] | 0.591 [0.439, 0.758] | 0.727 [0.455, 1.000] |
 | typo | 10 | 1.000 [1.000, 1.000] | 0.850 [0.700, 1.000] | 0.700 [0.400, 1.000] |
 
+**Finding:** chat retrieval (v1) MRR 0.610 is below plain `retrieve_chunks` top 5 (0.657) on dev as well.
+
 **Answers** (chat, 137 questions: 107 answerable, 30 not in paper)
 
 | metric | value [95% CI] |
@@ -338,6 +340,8 @@ only the dev split; test is measured once per finished phase; numbers are point 
 | table_value | 12 | 1.000 [1.000, 1.000] | 0.674 [0.514, 0.833] | 0.667 [0.417, 0.917] |
 | typo | 7 | 1.000 [1.000, 1.000] | 0.643 [0.429, 0.905] | 0.571 [0.286, 0.861] |
 
+**Finding:** chat retrieval (v1) MRR 0.494 is below plain `retrieve_chunks` top 5 (0.652) on test — query rewriting / window re-ranking over-fitted to dev. Next improvement; it is not tuned on test.
+
 **Answers** (chat, 95 questions: 75 answerable, 20 not in paper)
 
 | metric | value [95% CI] |
@@ -407,6 +411,8 @@ only the dev split; test is measured once per finished phase; numbers are point 
 | table_value | 12 | 0.917 [0.750, 1.000] | 0.715 [0.507, 0.903] | 1.000 [1.000, 1.000] |
 | typo | 7 | 1.000 [1.000, 1.000] | 0.821 [0.607, 1.000] | 1.000 [1.000, 1.000] |
 
+**Finding:** chat retrieval (v2) MRR 0.574 is below plain `retrieve_chunks` top 5 (0.652) on test — query rewriting / window re-ranking over-fitted to dev. Next improvement; it is not tuned on test.
+
 **Answers** (chat, 95 questions: 75 answerable, 20 not in paper)
 
 | metric | value [95% CI] |
@@ -422,4 +428,34 @@ only the dev split; test is measured once per finished phase; numbers are point 
 | refusal F1 | 0.720 [0.564, 0.844] |
 
 **Regression (18 original chat cases)**: 16/18 (failed: resnet-limitations-follow-up, resnet-gpu-unknown)
+
+## Paired comparison — test: Phase 26: retrieval v2 (2026-10-16) vs Baseline (2026-10-15, frozen gold)
+
+Same questions for both; bootstrap over questions (1,000 resamples, seed 21), difference = B − A (`eval/compare_runs.py`).
+
+| metric | A | B | B − A [95% CI] | plain retrieve_chunks top 5 (reference) |
+|---|---|---|---|---|
+| MRR | 0.494 | 0.574 | +0.080 [-0.004, +0.164] | 0.652 |
+| Recall@5 | 0.760 | 0.747 | -0.013 [-0.093, +0.067] | 0.853 |
+| section accuracy@1 | 0.547 | 0.747 | +0.200 [+0.093, +0.307] | 0.667 |
+| key-fact share | 0.673 | 0.667 | -0.007 [-0.097, +0.093] | — |
+| citation precision | 0.922 | 0.960 | +0.038 [-0.012, +0.095] | — |
+| refusal F1 | 0.727 | 0.720 | -0.007 [-0.142, +0.151] | — |
+| unsupported numbers | 0 | 0 | | |
+
+**Phase 26 acceptance (owner's rule, 2026-10-16)** — switch RETRIEVAL_INDEX_VERSION to v2 only if all hold:
+
+| criterion | value | result |
+|---|---|---|
+| MRR >= 0.60 | 0.574 | **fail** |
+| MRR paired difference CI above 0 | +0.080 [-0.004, 0.164] | **fail** |
+| Recall@5 >= 0.76 | 0.747 | **fail** |
+| section accuracy@1 >= 0.60 | 0.747 | pass |
+| key-fact share drops by at most 0.03 | -0.007 | pass |
+| citation precision >= 0.90 | 0.960 | pass |
+| unsupported numbers = 0 | 0 | pass |
+| refusal F1 drops by at most 0.05 | -0.007 | pass |
+| 18/18 regression cases (a single failure may be re-run once) | 16/18, 2 failing — more than one, so no re-run | **fail** |
+
+**Decision:** keep v1 as the default.
 

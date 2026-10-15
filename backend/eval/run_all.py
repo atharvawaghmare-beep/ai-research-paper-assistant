@@ -117,11 +117,15 @@ def save(result: dict) -> Path:
 
 
 def write_results_md() -> None:
-    runs = []
+    runs, comparisons = [], []
     for path in sorted(RESULTS.glob("*.json")):
         if path.name.endswith(".details.json"):
             continue
-        runs.append(json.loads(path.read_text(encoding="utf-8")))
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if "benchmarks" in data:
+            runs.append(data)
+        elif "metrics" in data:  # paired comparisons written by compare_runs.py
+            comparisons.append(data)
     lines = [
         "# Evaluation results",
         "",
@@ -194,6 +198,22 @@ def write_results_md() -> None:
                 *[f"| {t} | {v['n']} | {fmt(v['recall@5'])} | {fmt(v['mrr'])} | {fmt(v['section_accuracy@1'])} |" for t, v in r["chat"]["by_type"].items()],
                 "",
             ]
+            legacy = r.get("retrieve_chunks_top5")
+            if legacy and r["chat"]["mrr"]["value"] < legacy["mrr"]["value"]:
+                version = r["chat"].get("retrieval_index_version", "v1")
+                if run_["split"] == "test":
+                    lines += [
+                        f"**Finding:** chat retrieval ({version}) MRR {r['chat']['mrr']['value']:.3f} is below plain `retrieve_chunks` top 5 "
+                        f"({legacy['mrr']['value']:.3f}) on test — query rewriting / window re-ranking over-fitted to dev. Next improvement; "
+                        "it is not tuned on test.",
+                        "",
+                    ]
+                else:
+                    lines += [
+                        f"**Finding:** chat retrieval ({version}) MRR {r['chat']['mrr']['value']:.3f} is below plain `retrieve_chunks` top 5 "
+                        f"({legacy['mrr']['value']:.3f}) on {run_['split']} as well.",
+                        "",
+                    ]
         a = b.get("answer", {}).get("chat")
         if a:
             lines += [
@@ -218,6 +238,35 @@ def write_results_md() -> None:
             lines += [f"**Regression (18 original chat cases)**: {reg['passed']}/{reg['total']}" + (f" (failed: {failed})" if failed else ""), ""]
         elif reg:
             lines += ["**Regression (18 original chat cases)**: did not run (see the results file)", ""]
+    for c in comparisons:
+        names = {"mrr": "MRR", "recall@5": "Recall@5", "section_accuracy@1": "section accuracy@1", "key_fact_share": "key-fact share", "citation_precision": "citation precision", "refusal_f1": "refusal F1"}
+        ref = c.get("reference_retrieve_chunks_top5", {})
+        lines += [
+            f"## Paired comparison — {c['split']}: {c['B']['label']} vs {c['A']['label']}",
+            "",
+            "Same questions for both; bootstrap over questions (1,000 resamples, seed 21), difference = B − A (`eval/compare_runs.py`).",
+            "",
+            "| metric | A | B | B − A [95% CI] | plain retrieve_chunks top 5 (reference) |",
+            "|---|---|---|---|---|",
+            *[
+                f"| {names.get(k, k)} | {v['A']:.3f} | {v['B']:.3f} | {v['difference']:+.3f} [{v['ci95'][0]:+.3f}, {v['ci95'][1]:+.3f}] | {ref[k]:.3f} |"
+                if k in ref else f"| {names.get(k, k)} | {v['A']:.3f} | {v['B']:.3f} | {v['difference']:+.3f} [{v['ci95'][0]:+.3f}, {v['ci95'][1]:+.3f}] | — |"
+                for k, v in c["metrics"].items()
+            ],
+            f"| unsupported numbers | {c['unsupported_numbers']['A']} | {c['unsupported_numbers']['B']} | | |",
+            "",
+        ]
+        if "phase26_acceptance" in c:
+            lines += [
+                "**Phase 26 acceptance (owner's rule, 2026-10-16)** — switch RETRIEVAL_INDEX_VERSION to v2 only if all hold:",
+                "",
+                "| criterion | value | result |",
+                "|---|---|---|",
+                *[f"| {x['criterion']} | {x['value']} | {'pass' if x['passed'] else '**fail**'} |" for x in c["phase26_acceptance"]],
+                "",
+                f"**Decision:** {'switch to v2' if c['switch_to_v2'] else 'keep v1 as the default'}.",
+                "",
+            ]
     (EVAL / "RESULTS.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 

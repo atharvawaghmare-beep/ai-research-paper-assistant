@@ -1,0 +1,152 @@
+{
+ "split": "test",
+ "A": {
+  "file": "2026-10-16_test.details.json",
+  "label": "Baseline (2026-10-15, frozen gold)"
+ },
+ "B": {
+  "file": "2026-10-16_test_2.details.json",
+  "label": "Phase 26: retrieval v2 (2026-10-16)"
+ },
+ "metrics": {
+  "mrr": {
+   "A": 0.494,
+   "B": 0.574,
+   "difference": 0.08,
+   "ci95": [
+    -0.004,
+    0.164
+   ],
+   "n": 75
+  },
+  "recall@5": {
+   "A": 0.76,
+   "B": 0.747,
+   "difference": -0.013,
+   "ci95": [
+    -0.093,
+    0.067
+   ],
+   "n": 75
+  },
+  "section_accuracy@1": {
+   "A": 0.547,
+   "B": 0.747,
+   "difference": 0.2,
+   "ci95": [
+    0.093,
+    0.307
+   ],
+   "n": 75
+  },
+  "key_fact_share": {
+   "A": 0.673,
+   "B": 0.667,
+   "difference": -0.007,
+   "ci95": [
+    -0.097,
+    0.093
+   ],
+   "n": 95
+  },
+  "citation_precision": {
+   "A": 0.922,
+   "B": 0.96,
+   "difference": 0.038,
+   "ci95": [
+    -0.012,
+    0.095
+   ],
+   "n": 95
+  },
+  "refusal_f1": {
+   "A": 0.727,
+   "B": 0.72,
+   "difference": -0.007,
+   "ci95": [
+    -0.142,
+    0.151
+   ],
+   "n": 95
+  }
+ },
+ "reference_retrieve_chunks_top5": {
+  "mrr": 0.652,
+  "recall@5": 0.853,
+  "section_accuracy@1": 0.667
+ },
+ "unsupported_numbers": {
+  "A": 0,
+  "B": 0
+ },
+ "regression": {
+  "A": {
+   "passed": 18,
+   "total": 18,
+   "exit_code": 0
+  },
+  "B": {
+   "passed": 16,
+   "total": 18,
+   "exit_code": 1,
+   "failed": [
+    {
+     "id": "resnet-limitations-follow-up",
+     "detail": "missing: ['limitation']"
+    },
+    {
+     "id": "resnet-gpu-unknown",
+     "detail": "should have said it didn't know, but didn't"
+    }
+   ]
+  }
+ },
+ "phase26_acceptance": [
+  {
+   "criterion": "MRR >= 0.60",
+   "passed": false,
+   "value": "0.574"
+  },
+  {
+   "criterion": "MRR paired difference CI above 0",
+   "passed": false,
+   "value": "+0.080 [-0.004, 0.164]"
+  },
+  {
+   "criterion": "Recall@5 >= 0.76",
+   "passed": false,
+   "value": "0.747"
+  },
+  {
+   "criterion": "section accuracy@1 >= 0.60",
+   "passed": true,
+   "value": "0.747"
+  },
+  {
+   "criterion": "key-fact share drops by at most 0.03",
+   "passed": true,
+   "value": "-0.007"
+  },
+  {
+   "criterion": "citation precision >= 0.90",
+   "passed": true,
+   "value": "0.960"
+  },
+  {
+   "criterion": "unsupported numbers = 0",
+   "passed": true,
+   "value": "0"
+  },
+  {
+   "criterion": "refusal F1 drops by at most 0.05",
+   "passed": true,
+   "value": "-0.007"
+  },
+  {
+   "criterion": "18/18 regression cases (a single failure may be re-run once)",
+   "passed": false,
+   "value": "16/18, 2 failing \u2014 more than one, so no re-run"
+  }
+ ],
+ "switch_to_v2": false
+}
