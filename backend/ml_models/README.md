@@ -274,3 +274,53 @@ These are already listed in `backend/pyproject.toml`.
 - Dataset: https://www.kaggle.com/datasets/Cornell-University/arxiv
 - scikit-learn One-vs-Rest: https://scikit-learn.org/stable/modules/generated/sklearn.multiclass.OneVsRestClassifier.html
 - TF-IDF vectorizer: https://scikit-learn.org/stable/modules/generated/sklearn.feature_extraction.text.TfidfVectorizer.html
+
+---
+
+## Classifier v2 (Phase 27) — side by side with v1
+
+v1 (`category_classifier.joblib` + `category_vectorizer.joblib`) is unchanged and still the default.
+v2 is one bundle, `category_classifier_v2.joblib` (23 MB), chosen with `CLASSIFIER_VERSION=v1|v2`
+(env var or `backend/.env`; restart the backend after changing it). If the v2 file is missing the app falls back to v1.
+
+**What v2 does differently**
+- **Data:** a random, deduplicated, *temporal* sample of the local arXiv snapshot — train 291,267 papers first
+  submitted ≤ 2022; calibration set 20,000 papers from 2023 (disjoint from the Phase 21 dev/test splits).
+- **Features:** TF-IDF (200k uni+bigrams, scientific tokens such as `ResNet-152`, `3.57%`) of title + abstract,
+  concatenated with the `all-MiniLM-L6-v2` sentence embedding (the embedder the app already loads for retrieval).
+- **Two outputs:** a *primary* category (multinomial head, softmax over the 9, temperature-scaled) and
+  *also-relevant* labels (one-vs-rest head, each label calibrated with isotonic regression and given its own
+  F1-optimal threshold). The paper page shows "Primary: cs.CV 99% · also cs.LG 66% · classifier v2, calibrated".
+  The two heads answer different questions ("which is the main category?" vs "does it carry this label?"), so an
+  also-relevant label can occasionally show a higher percentage than the primary one.
+- `predict_categories(title, abstract, threshold)` keeps its signature/return type (calibrated scores);
+  `predict_categories_detailed()` is new.
+
+**Results** (frozen temporal split from Phase 21, 20,000 papers each, 95% bootstrap CIs — full tables in
+`evaluation_report_v2.txt` and `backend/eval/RESULTS.md`):
+
+| test (2024-25) | v1 | v2 |
+|---|---|---|
+| macro F1 | 0.572 [0.564, 0.581] | 0.713 [0.705, 0.720] |
+| micro F1 | 0.576 [0.571, 0.581] | 0.723 [0.720, 0.727] |
+| primary accuracy@1 | 0.710 [0.703, 0.717] | 0.805 [0.800, 0.811] |
+| calibration error (ECE, labels) | 0.042 | 0.007 |
+| "neural network / deep learning" overlap slice, macro F1 | 0.472 | 0.656 |
+
+**Recommendations / alerts:** v2's calibrated scores are higher, so the alert threshold (`NOTIFICATION_SCORE_THRESHOLD`,
+0.35) re-checked on dev (`v2/recommendation_recheck.json`): with v2, 0.35 doubles the alert rate (27% vs 14%,
+precision 0.55); **0.50 keeps v1's alert rate with precision 0.81 / recall 0.61** (v1 at 0.35: 0.73 / 0.55).
+The setting is not changed automatically — set it together with `CLASSIFIER_VERSION=v2`.
+
+**Cost:** first classification after a backend start ~6 s (loads the bundle and MiniLM), then ~0.2 s per paper;
+recommendations ~1.9 s instead of ~0.2 s (each candidate is embedded).
+
+**Rebuild** (from `backend/`, needs the snapshot in `ml_models/data/`; ~2.5 h on this laptop's CPU):
+```
+python ml_models/v2/prepare_data.py                         # train.jsonl + cal.jsonl in ml_models/data/v2/
+python ml_models/v2/experiments.py tfidf|embed|full         # design comparison on dev
+python ml_models/v2/train_v2.py --features tfidf+minilm --C 4
+python ml_models/v2/recheck_recommendations.py              # alert-threshold check
+python eval/run_all.py --split dev                          # v1 vs v2 (test: once per finished phase)
+python ml_models/v2/write_report.py                         # evaluation_report_v2.txt
+```

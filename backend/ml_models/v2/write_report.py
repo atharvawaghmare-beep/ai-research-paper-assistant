@@ -119,6 +119,10 @@ def main() -> int:
         lines.append("")
     lines += [
         "LIMITS",
+        "  The plan's targets (micro F1 ~0.82-0.86, macro ~0.78-0.82) are NOT reached by this CPU-only design: test",
+        "  micro/macro F1 are ~0.72/0.71. (The old v1 figures 0.757/0.715 were measured on a test set drawn from its",
+        "  own old-paper-biased training sample; on this temporal test v1 scores 0.576/0.572.) Subset accuracy does",
+        "  not improve, and cs.AI trades precision for recall (its per-label threshold maximizes F1 on 2023 papers).",
         "  arXiv labels are chosen by authors and overlap (cs.LG / cs.AI / stat.ML), so there is a label-noise",
         "  ceiling; F1 near 0.95 is not reachable on this label set. A fine-tuned transformer (SciBERT) was not",
         "  tried: it needs a cloud GPU and the user's go-ahead (Phase 27 item 3).",

@@ -110,3 +110,38 @@ only the dev split; test is measured once per finished phase; numbers are point 
 
 **Answer**: pending review (eval/review/questions_review.csv)
 
+## Phase 27: classifier v2 (2026-10-15) — test (2026-10-15 18:18, commit 1444bee)
+
+**Classifier** (temporal split, 20000 papers; v1 vs v2)
+
+| metric | v1 | v2 |
+|---|---|---|
+| micro F1 | 0.576 [0.571, 0.581] | 0.723 [0.720, 0.727] |
+| macro F1 | 0.572 [0.564, 0.581] | 0.713 [0.705, 0.720] |
+| samples F1 | 0.537 [0.531, 0.543] | 0.728 [0.724, 0.731] |
+| primary accuracy@1 | 0.710 [0.703, 0.717] | 0.805 [0.800, 0.811] |
+| ECE (labels) | 0.042 [0.041, 0.043] | 0.007 [0.006, 0.009] |
+| ECE (top-1) | 0.047 | 0.016 |
+| Hamming loss | 0.112 | 0.105 |
+| subset accuracy | 0.348 | 0.347 |
+| overlap slice macro F1 (2955 papers) | 0.472 [0.438, 0.502] | 0.656 [0.624, 0.683] |
+| overlap slice primary acc@1 | 0.662 [0.642, 0.683] | 0.849 [0.835, 0.863] |
+
+| label | support | v1 P / R / F1 | v2 P / R / F1 |
+|---|---|---|---|
+| cs.LG | 7985 | 0.926 / 0.249 / 0.392 | 0.648 / 0.834 / 0.729 |
+| cs.AI | 7237 | 0.753 / 0.159 / 0.263 | 0.477 / 0.729 / 0.577 |
+| cs.CV | 6087 | 0.871 / 0.848 / 0.859 | 0.884 / 0.899 / 0.891 |
+| cs.CL | 3960 | 0.775 / 0.578 / 0.662 | 0.707 / 0.814 / 0.757 |
+| cs.RO | 1785 | 0.963 / 0.629 / 0.761 | 0.885 / 0.838 / 0.861 |
+| cs.NE | 340 | 0.577 / 0.385 / 0.462 | 0.637 / 0.479 / 0.547 |
+| cs.IR | 746 | 0.836 / 0.355 / 0.499 | 0.743 / 0.613 / 0.672 |
+| cs.CR | 1389 | 0.853 / 0.655 / 0.741 | 0.782 / 0.873 / 0.825 |
+| stat.ML | 1175 | 0.445 / 0.600 / 0.511 | 0.553 / 0.559 / 0.556 |
+
+**Sections**: pending review (eval/review/sections_review.csv)
+
+**Retrieval**: pending review (eval/review/questions_review.csv)
+
+**Answer**: pending review (eval/review/questions_review.csv)
+
