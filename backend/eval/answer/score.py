@@ -25,6 +25,7 @@ import json
 import random
 import re
 import sys
+import time
 from pathlib import Path
 
 import httpx
@@ -122,7 +123,11 @@ def score(split: str, base_url: str = "http://127.0.0.1:8000/api/v1", with_judge
             pid = paper_ids[q["doc"]]
             if pid not in paper_text:
                 paper_text[pid] = "\n".join(db.scalars(select(DocumentChunk.content).where(DocumentChunk.paper_id == pid)))
-            turn = client.post(f"{base_url}/papers/{pid}/chat", headers=headers, json={"message": q["question"], "fresh": True})
+            for _ in range(10):  # the chat endpoint allows 10 requests/minute
+                turn = client.post(f"{base_url}/papers/{pid}/chat", headers=headers, json={"message": q["question"], "fresh": True})
+                if turn.status_code != 429:
+                    break
+                time.sleep(15)
             turn.raise_for_status()
             message = turn.json()["assistant_message"]
             answer, citations = message["content"], message.get("citations") or []
