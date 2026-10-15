@@ -104,6 +104,37 @@ only the dev split; test is measured once per finished phase.
 Reviewers, acceptance rates and dates are recorded in the two manifests
 written by `import_review.py` (who verified what).
 
+**Who verified the gold (2026-10-15).** The project owner asked Claude (the
+AI coding assistant) to do the review instead of the team, and approved it.
+So the questions and headings were reviewed by an AI, not by a human. Every
+decision, edit and reason is in the `decision`, `edited_*`, `reviewer` and
+`notes` columns of `review/questions_review.csv` and
+`review/sections_review.csv`. The review happened before any retrieval or
+answer result existed, so it could not be steered by the system's scores.
+
+Rules applied:
+- **Questions:** an item was kept only if the question is unambiguous, the
+  answer is actually supported by the gold sentence, and the key facts are
+  the short essential strings of that answer (numbers, names).
+- **Fixes:** wrong table cells, swapped columns and inverted premises were
+  fixed against the paper text.
+- **Rejected:** questions whose answer was missing or unsupported, and
+  "multi-hop" items whose two gold sentences were unrelated. That leaves
+  only 1 multi-hop question, a known gap.
+- **Not-in-paper:** each candidate was checked by searching the paper text.
+  39 of the 50 drafts were actually answered by the paper, so they were
+  replaced by questions the paper verifiably does not answer (the search is
+  noted per row).
+- **Result:** 232 of 259 questions kept (35 unchanged, 197 edited, 80 of
+  those only to shorten key facts), 27 rejected.
+- **Headings:** 334 gold headings in 20 PDFs (261 accepted from the draft,
+  73 added where the draft missed them, e.g. IEEE italic subsections and
+  run-in "Abstract—"); level-3 headings, bold run-in paragraph labels, front
+  matter, references and appendices are out of scope.
+- **Your team can re-review:** open `review/review.html`, load the CSVs,
+  change any decision, and re-freeze on a new commit (delete the frozen files
+  in that commit and say why).
+
 **Documents** (`corpus/`): `manifest.json` lists every PDF with its source
 (arXiv id or local origin), sha256 and layout. PDFs are not committed
 (`corpus/pdfs/` is gitignored): `python eval/corpus/fetch_corpus.py`
@@ -129,3 +160,11 @@ papers into the eval account and records their paper ids.
 - regression: the 18 original chat cases above (`--with-regression`) must
   stay 18/18.
 All with bootstrap 95% confidence intervals (`common/stats.py`, seeded).
+
+**Second review and freeze (2026-10-15).** Claude completed the first review. Codex
+independently rechecked the final edited questions and adjudicated the flagged rows,
+recording both checks in `review/second_check_codex.csv` and
+`review/second_check_codex_v2.csv`. In the 46-row v2 check, Codex agreed with 43
+and fixed 3; it also fixed the separately confirmed `bert-16` section reference.
+Across the adjudication, 43 were agreed, 4 fixed, and 0 rejected. Codex ran a clean
+dry-run and froze the gold files locally.

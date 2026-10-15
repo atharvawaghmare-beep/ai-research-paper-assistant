@@ -1,0 +1,61 @@
+{
+  "frozen": "2026-10-15",
+  "source_csv_sha256": "406d9897e9e3d0a5efcbb6d9e5849c69a647db9c1acac2f3257400e2a15849e4",
+  "candidates": 259,
+  "decisions": {
+    "edit": 197,
+    "accept": 35,
+    "reject": 27
+  },
+  "acceptance_rate": 0.8957528957528957,
+  "edit_rate_of_kept": 0.8491379310344828,
+  "reviewers": {
+    "Claude (AI reviewer, approved by the project owner 2026-10-15)": 228,
+    "Codex (independent adjudicator)": 4
+  },
+  "split_papers": {
+    "seed": 20261014,
+    "rule": "4 of the 10 papers drawn at random for test, the other 6 dev",
+    "test": [
+      "bert",
+      "faster-rcnn",
+      "matrixformer",
+      "node2vec"
+    ],
+    "dev": [
+      "adam",
+      "coding-agents",
+      "densenet",
+      "resnet",
+      "team-report",
+      "unet"
+    ]
+  },
+  "counts": {
+    "dev": {
+      "factual_number": 17,
+      "method_definition": 14,
+      "table_value": 11,
+      "figure_caption": 18,
+      "paraphrase": 18,
+      "section_scoped": 18,
+      "typo": 10,
+      "not_in_paper": 30,
+      "multi_hop": 1
+    },
+    "test": {
+      "factual_number": 12,
+      "method_definition": 12,
+      "table_value": 12,
+      "figure_caption": 11,
+      "paraphrase": 11,
+      "section_scoped": 10,
+      "typo": 7,
+      "not_in_paper": 20
+    }
+  },
+  "not_in_paper_share": {
+    "dev": 0.21897810218978103,
+    "test": 0.21052631578947367
+  }
+}
