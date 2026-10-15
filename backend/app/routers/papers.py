@@ -262,6 +262,60 @@ def get_paper_categories(
     return paper_categories(get_user_paper_by_id(db, current_user, paper_id))
 
 
+def _retrieval_v2_status(db: Session, paper_id: int) -> dict:
+    from sqlalchemy import func, select
+
+    from app.models.document_chunk_v2 import DocumentChunkV2, RetrievalIndexV2Job
+    from app.services import index_v2_service
+
+    key = index_v2_service.index_key()
+    job = db.scalar(select(RetrievalIndexV2Job).where(RetrievalIndexV2Job.paper_id == paper_id, RetrievalIndexV2Job.index_key == key))
+    chunks = db.scalar(select(func.count()).select_from(DocumentChunkV2).where(DocumentChunkV2.paper_id == paper_id))
+    return {
+        "retrieval_index_version": get_settings().retrieval_index_version,
+        "index_key": key,
+        "status": job.status if job else "not_built",
+        "chunk_count": chunks,
+        "seconds": job.seconds if job else None,
+        "error": job.error if job else None,
+    }
+
+
+@router.get("/{paper_id}/retrieval-v2")
+def get_retrieval_v2_status(
+    paper_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> dict:
+    """Phase 26: status of this paper's v2 retrieval index (pending | running |
+    ready | failed | not_built), polled like paper processing. Owner-only."""
+    get_user_paper_by_id(db, current_user, paper_id)
+    return _retrieval_v2_status(db, paper_id)
+
+
+@router.post("/{paper_id}/retrieval-v2", status_code=status.HTTP_202_ACCEPTED)
+def build_retrieval_v2(
+    paper_id: int,
+    background_tasks: BackgroundTasks,
+    rechunk: bool = False,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> dict:
+    """Phase 26: (re)build this paper's v2 retrieval index in the background
+    (structure-aware chunks + vectors for the configured embedder). v1 chunks
+    and the v1 index are untouched. Owner-only."""
+    from app.services import reindex_v2_service
+
+    paper = get_user_paper_by_id(db, current_user, paper_id)
+    if paper.processing_status != "ready":
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=f"Paper is not processed yet (status: {paper.processing_status})")
+    current = _retrieval_v2_status(db, paper_id)
+    if current["status"] in ("pending", "running"):
+        return current
+    background_tasks.add_task(reindex_v2_service.run_in_background, paper_id, None, rechunk)
+    return {**current, "status": "pending"}
+
+
 @router.get("/{paper_id}/extract", response_model=ExtractedPdfResponse)
 def extract_paper_text(
     paper_id: int,

@@ -40,6 +40,21 @@ def process_uploaded_paper(paper_id: int) -> None:
             paper.processing_status = "ready"
             paper.processed_at = datetime.now(timezone.utc)
             db.commit()
+
+            # Phase 26: with RETRIEVAL_INDEX_VERSION=v2 a new paper also gets its
+            # v2 index (chunk rows in their own table, own FAISS file). It runs
+            # after the paper is already "ready" on v1, and a failure is recorded
+            # on the v2 job only — chat then falls back to the v1 index.
+            from app.config.settings import get_settings
+
+            if get_settings().retrieval_index_version == "v2":
+                from app.services import reindex_v2_service
+
+                try:
+                    reindex_v2_service.build_paper_v2(db, paper)
+                except Exception:  # never turns a ready paper into a failed one
+                    logger.exception("v2 indexing failed for paper %s; chat uses v1 for it", paper_id)
+                    db.rollback()
         except Exception:
             logger.exception("Processing pipeline failed for paper %s", paper_id)
             db.rollback()

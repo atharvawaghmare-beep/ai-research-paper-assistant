@@ -6,6 +6,7 @@ from app.models.document_embedding import DocumentEmbedding
 from app.models.chat_session import ChatSession
 from app.models.chat_message import ChatMessage
 from app.models.notification import Notification
+from app.models.document_chunk_v2 import DocumentChunkV2, RetrievalIndexV2Job
 
 __all__ = [
 	"User",
@@ -16,4 +17,6 @@ __all__ = [
 	"ChatSession",
 	"ChatMessage",
 	"Notification",
+	"DocumentChunkV2",
+	"RetrievalIndexV2Job",
 ]

@@ -41,6 +41,17 @@ class Settings(BaseSettings):
     # retrained on a temporal split, calibrated, per-label thresholds, separate
     # primary category). Switching the default is the project owner's decision.
     classifier_version: str = "v1"
+    # Phase 26: which retrieval index chat uses — "v1" (the original chunks and
+    # FAISS index, default) or "v2" (structure-aware chunks in document_chunks_v2
+    # with their own FAISS index per embedder; a paper without a ready v2 index
+    # falls back to v1). The options below only apply to v2.
+    retrieval_index_version: str = "v1"
+    retrieval_v2_embedder: str = "sentence-transformers/all-MiniLM-L6-v2"
+    retrieval_v2_context_headers: bool = True
+    retrieval_v2_sci_bm25: bool = False  # measured on dev: no gain (Phase 26 ablation A3)
+    retrieval_v2_section_routing: bool = True
+    retrieval_v2_caption_routing: bool = True
+    retrieval_v2_index_dir: str = "storage/faiss_v2"
     # Phase 18: the current Ollama chat model's Hindi output had real quality
     # problems in testing (e.g. "state-of-the-art" rendered as the nonsensical
     # "राज्य-शीर्ष" instead of "अत्याधुनिक", plus "generator"/"generated"

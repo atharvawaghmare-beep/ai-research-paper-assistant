@@ -261,6 +261,15 @@ def retrieve_for_chat(
     if not paper_ids or not queries:
         return []
 
+    # Phase 26: RETRIEVAL_INDEX_VERSION=v2 serves chat from the structure-aware
+    # v2 index when every requested paper has one ready; otherwise (and with the
+    # default v1) the code below runs exactly as before.
+    if settings.retrieval_index_version == "v2":
+        from app.services import reindex_v2_service, retrieval_v2_service
+
+        if reindex_v2_service.ready_for(db, paper_ids):
+            return retrieval_v2_service.retrieve_for_chat_v2(db, paper_ids, queries, top_k)
+
     fused: dict[int, float] = {}
     by_id: dict[int, RetrievedChunk] = {}
     for query in queries:

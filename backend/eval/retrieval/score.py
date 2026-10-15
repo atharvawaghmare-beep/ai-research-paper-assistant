@@ -103,7 +103,9 @@ def score(split: str, system: str = "chat", questions_path: Path | None = None) 
     from sqlalchemy import select
 
     from app.config.database import SessionLocal
+    from app.config.settings import get_settings
     from app.models.document_chunk import DocumentChunk
+    from app.models.document_chunk_v2 import V2_CHUNK_ID_START, DocumentChunkV2
     from app.models.uploaded_paper import UploadedPaper
     from app.services.paper_structure_service import extract_structure_with_text
 
@@ -133,7 +135,10 @@ def score(split: str, system: str = "chat", questions_path: Path | None = None) 
             section = structure.sections[q["gold_section_index"]] if q.get("gold_section_index") is not None else None
             top_start = None
             if passages:
-                chunk = db.scalar(select(DocumentChunk).where(DocumentChunk.id == passages[0].chunk_id))
+                # v2 chunk ids (Phase 26) start at V2_CHUNK_ID_START; both tables
+                # share the full-text offsets the gold sections use.
+                table = DocumentChunkV2 if passages[0].chunk_id >= V2_CHUNK_ID_START else DocumentChunk
+                chunk = db.scalar(select(table).where(table.id == passages[0].chunk_id))
                 top_start = chunk.character_start if chunk else None
             section_ok = (
                 section is not None and top_start is not None and section.char_start <= top_start < section.char_end
@@ -164,6 +169,7 @@ def score(split: str, system: str = "chat", questions_path: Path | None = None) 
     return {
         "benchmark": "retrieval",
         "system": system,
+        "retrieval_index_version": get_settings().retrieval_index_version,
         "split": split,
         "questions": len(per_question),
         **summarize(per_question),

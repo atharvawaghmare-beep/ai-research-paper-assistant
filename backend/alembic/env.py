@@ -16,6 +16,8 @@ from app.models import (  # noqa: F401  (import registers models on Base.metadat
     UploadedPaper,
     User,
     Notification,
+    DocumentChunkV2,
+    RetrievalIndexV2Job,
 )
 
 # this is the Alembic Config object, which provides

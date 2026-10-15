@@ -108,6 +108,7 @@ def score(split: str, base_url: str = "http://127.0.0.1:8000/api/v1", with_judge
 
     from app.config.database import SessionLocal
     from app.models.document_chunk import DocumentChunk
+    from app.models.document_chunk_v2 import DocumentChunkV2
     from app.services.assistant_service import unsupported_numbers
 
     paper_ids = json.loads(PAPER_IDS.read_text(encoding="utf-8"))
@@ -133,6 +134,8 @@ def score(split: str, base_url: str = "http://127.0.0.1:8000/api/v1", with_judge
             answer, citations = message["content"], message.get("citations") or []
             chunk_ids = [c["chunk_id"] for c in citations if c.get("chunk_id")]
             chunk_text = {c.id: c.content for c in db.scalars(select(DocumentChunk).where(DocumentChunk.id.in_(chunk_ids)))} if chunk_ids else {}
+            if chunk_ids:  # Phase 26: v2 chunk ids live in their own table
+                chunk_text.update({c.id: c.content for c in db.scalars(select(DocumentChunkV2).where(DocumentChunkV2.id.in_(chunk_ids)))})
             answerable = q["type"] != "not_in_paper"
             refused = bool(REFUSAL_RE.search(answer))
             facts = [f for f in q.get("key_facts", []) if f]
