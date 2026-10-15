@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 import time
@@ -83,9 +84,17 @@ def run(split: str, base_url: str, skip_answer: bool, label: str, with_regressio
 
     if with_regression:
         print("[regression: 18 original chat cases]", flush=True)
-        proc = subprocess.run([sys.executable, str(EVAL / "run_eval.py"), "--base-url", base_url], cwd=BACKEND, capture_output=True, text=True)
-        report = json.loads((EVAL / "report.json").read_text(encoding="utf-8"))
-        out["benchmarks"]["regression"] = {"passed": report["passed"], "total": report["total_cases"], "exit_code": proc.returncode}
+        # The child gets this process's import path, so it sees the same
+        # packages when the interpreter's own site-packages lack them.
+        env = {**os.environ, "PYTHONPATH": os.pathsep.join(p for p in sys.path if p)}
+        report_path = EVAL / "report.json"
+        before = report_path.stat().st_mtime if report_path.exists() else None
+        proc = subprocess.run([sys.executable, str(EVAL / "run_eval.py"), "--base-url", base_url], cwd=BACKEND, capture_output=True, text=True, env=env)
+        if report_path.exists() and report_path.stat().st_mtime != before:
+            report = json.loads(report_path.read_text(encoding="utf-8"))
+            out["benchmarks"]["regression"] = {"passed": report["passed"], "total": report["total_cases"], "exit_code": proc.returncode}
+        else:  # recorded, never fatal: the benchmark results above are still saved
+            out["benchmarks"]["regression"] = {"error": (proc.stderr or proc.stdout or "no report written")[-600:], "exit_code": proc.returncode}
     return out
 
 
@@ -203,8 +212,10 @@ def write_results_md() -> None:
                 "",
             ]
         reg = b.get("regression")
-        if reg:
+        if reg and "passed" in reg:
             lines += [f"**Regression (18 original chat cases)**: {reg['passed']}/{reg['total']}", ""]
+        elif reg:
+            lines += ["**Regression (18 original chat cases)**: did not run (see the results file)", ""]
     (EVAL / "RESULTS.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
