@@ -1,0 +1,6611 @@
+{
+ "label": "Phase 26: retrieval v2 (2026-10-16)",
+ "date": "2026-10-16 00:57",
+ "split": "dev",
+ "git_commit": "31a5f40",
+ "benchmarks": {
+  "classifier": {
+   "v1": {
+    "benchmark": "classifier",
+    "system": "v1",
+    "split": "dev",
+    "papers": 20000,
+    "micro_f1": {
+     "value": 0.6204734801616761,
+     "ci95": [
+      0.6150765961710706,
+      0.6249368246369541
+     ],
+     "n": 20000
+    },
+    "macro_f1": {
+     "value": 0.6016721326196282,
+     "ci95": [
+      0.5933491951664661,
+      0.6098694342270621
+     ],
+     "n": 20000
+    },
+    "samples_f1": {
+     "value": 0.5888278571428571,
+     "ci95": [
+      0.5825579821428571,
+      0.5941295833333332
+     ],
+     "n": 20000
+    },
+    "hamming_loss": {
+     "value": 0.10224444444444444
+    },
+    "subset_accuracy": {
+     "value": 0.39115
+    },
+    "primary_accuracy_at_1": {
+     "value": 0.7500457456541628,
+     "ci95": [
+      0.74336210924024,
+      0.7565658783042021
+     ],
+     "n": 20000
+    },
+    "ece_labels": {
+     "value": 0.03552290509264518,
+     "ci95": [
+      0.03445477268588686,
+      0.03670497811708886
+     ],
+     "n": 20000
+    },
+    "ece_top1": {
+     "value": 0.04517022920307598
+    },
+    "overlap_slice": {
+     "papers": 3904,
+     "macro_f1": {
+      "value": 0.5129978932994128,
+      "ci95": [
+       0.48737059595210064,
+       0.5363803340460018
+      ],
+      "n": 3904
+     },
+     "primary_accuracy_at_1": {
+      "value": 0.6948030453492221,
+      "ci95": [
+       0.6786511418154718,
+       0.7108289992621176
+      ],
+      "n": 3904
+     }
+    },
+    "per_label": {
+     "cs.LG": {
+      "support": 8833,
+      "precision": 0.9117955897794889,
+      "recall": 0.29491678931280424,
+      "f1": 0.44568006843455943,
+      "threshold": 0.5
+     },
+     "cs.AI": {
+      "support": 5851,
+      "precision": 0.7457757296466974,
+      "recall": 0.16595453768586566,
+      "f1": 0.27149447784146513,
+      "threshold": 0.5
+     },
+     "cs.CV": {
+      "support": 6485,
+      "precision": 0.8840487882147948,
+      "recall": 0.8606013878180416,
+      "f1": 0.872167526175965,
+      "threshold": 0.5
+     },
+     "cs.CL": {
+      "support": 3643,
+      "precision": 0.864946380697051,
+      "recall": 0.708482020312929,
+      "f1": 0.7789346612343443,
+      "threshold": 0.5
+     },
+     "cs.RO": {
+      "support": 1773,
+      "precision": 0.9516539440203562,
+      "recall": 0.6328257191201354,
+      "f1": 0.7601626016260162,
+      "threshold": 0.5
+     },
+     "cs.NE": {
+      "support": 392,
+      "precision": 0.6101694915254238,
+      "recall": 0.3673469387755102,
+      "f1": 0.4585987261146497,
+      "threshold": 0.5
+     },
+     "cs.IR": {
+      "support": 669,
+      "precision": 0.834920634920635,
+      "recall": 0.3931240657698057,
+      "f1": 0.5345528455284553,
+      "threshold": 0.5
+     },
+     "cs.CR": {
+      "support": 1364,
+      "precision": 0.8895184135977338,
+      "recall": 0.6906158357771262,
+      "f1": 0.7775484936029715,
+      "threshold": 0.5
+     },
+     "stat.ML": {
+      "support": 1428,
+      "precision": 0.4615809839690437,
+      "recall": 0.584733893557423,
+      "f1": 0.5159097930182267,
+      "threshold": 0.5
+     }
+    },
+    "reliability_labels": [
+     {
+      "bin": 0,
+      "count": 134043,
+      "confidence": 0.022072915340338162,
+      "accuracy": 0.044075408637526764
+     },
+     {
+      "bin": 1,
+      "count": 13364,
+      "confidence": 0.14218080341503306,
+      "accuracy": 0.23376234660281353
+     },
+     {
+      "bin": 2,
+      "count": 6573,
+      "confidence": 0.24577459439639732,
+      "accuracy": 0.3473299863076221
+     },
+     {
+      "bin": 3,
+      "count": 4449,
+      "confidence": 0.3473770118106457,
+      "accuracy": 0.4717914138008541
+     },
+     {
+      "bin": 4,
+      "count": 3517,
+      "confidence": 0.44894329575287745,
+      "accuracy": 0.5629798123400626
+     },
+     {
+      "bin": 5,
+      "count": 2870,
+      "confidence": 0.548703856105825,
+      "accuracy": 0.6289198606271778
+     },
+     {
+      "bin": 6,
+      "count": 2686,
+      "confidence": 0.6505210525478089,
+      "accuracy": 0.7204020848845868
+     },
+     {
+      "bin": 7,
+      "count": 2579,
+      "confidence": 0.7507923264162719,
+      "accuracy": 0.7867390461419155
+     },
+     {
+      "bin": 8,
+      "count": 2868,
+      "confidence": 0.8513459061068354,
+      "accuracy": 0.8692468619246861
+     },
+     {
+      "bin": 9,
+      "count": 7051,
+      "confidence": 0.9670784786363118,
+      "accuracy": 0.9618493830662317
+     }
+    ],
+    "reliability_top1": [
+     {
+      "bin": 0,
+      "count": 2,
+      "confidence": 0.08898818201412133,
+      "accuracy": 0.5
+     },
+     {
+      "bin": 1,
+      "count": 173,
+      "confidence": 0.16638901444272827,
+      "accuracy": 0.3468208092485549
+     },
+     {
+      "bin": 2,
+      "count": 607,
+      "confidence": 0.25420600339488125,
+      "accuracy": 0.37891268533772654
+     },
+     {
+      "bin": 3,
+      "count": 1017,
+      "confidence": 0.354114475722228,
+      "accuracy": 0.45722713864306785
+     },
+     {
+      "bin": 4,
+      "count": 1292,
+      "confidence": 0.4515572445466686,
+      "accuracy": 0.5371517027863777
+     },
+     {
+      "bin": 5,
+      "count": 1397,
+      "confidence": 0.5497445471682144,
+      "accuracy": 0.5848246241947029
+     },
+     {
+      "bin": 6,
+      "count": 1625,
+      "confidence": 0.6514941322071748,
+      "accuracy": 0.6621538461538462
+     },
+     {
+      "bin": 7,
+      "count": 1781,
+      "confidence": 0.7523268922385692,
+      "accuracy": 0.7142055025266704
+     },
+     {
+      "bin": 8,
+      "count": 2253,
+      "confidence": 0.8518739392392373,
+      "accuracy": 0.8060363959165557
+     },
+     {
+      "bin": 9,
+      "count": 6248,
+      "confidence": 0.9676510125671106,
+      "accuracy": 0.9388604353393086
+     }
+    ]
+   },
+   "v2": {
+    "benchmark": "classifier",
+    "system": "v2",
+    "split": "dev",
+    "papers": 20000,
+    "micro_f1": {
+     "value": 0.7436469285269978,
+     "ci95": [
+      0.7405067561966138,
+      0.7467530177332
+     ],
+     "n": 20000
+    },
+    "macro_f1": {
+     "value": 0.7347762015394899,
+     "ci95": [
+      0.7277833859423861,
+      0.7415363189556976
+     ],
+     "n": 20000
+    },
+    "samples_f1": {
+     "value": 0.7515477380952381,
+     "ci95": [
+      0.748041949404762,
+      0.7550843363095239
+     ],
+     "n": 20000
+    },
+    "hamming_loss": {
+     "value": 0.09387222222222222
+    },
+    "subset_accuracy": {
+     "value": 0.39235
+    },
+    "primary_accuracy_at_1": {
+     "value": 0.8370844769746874,
+     "ci95": [
+      0.8309486317628747,
+      0.8428965152489594
+     ],
+     "n": 20000
+    },
+    "ece_labels": {
+     "value": 0.0019134911241080175,
+     "ci95": [
+      0.0014475296500724968,
+      0.003206212240817271
+     ],
+     "n": 20000
+    },
+    "ece_top1": {
+     "value": 0.011518518835246763
+    },
+    "overlap_slice": {
+     "papers": 3904,
+     "macro_f1": {
+      "value": 0.6679113760970231,
+      "ci95": [
+       0.6474821346342177,
+       0.6863279563324253
+      ],
+      "n": 3904
+     },
+     "primary_accuracy_at_1": {
+      "value": 0.8282025819265144,
+      "ci95": [
+       0.8153314262023218,
+       0.8415555134520653
+      ],
+      "n": 3904
+     }
+    },
+    "per_label": {
+     "cs.LG": {
+      "support": 8833,
+      "precision": 0.7134325435676523,
+      "recall": 0.8249745273406544,
+      "f1": 0.7651598676957001,
+      "threshold": 0.375
+     },
+     "cs.AI": {
+      "support": 5851,
+      "precision": 0.43354700854700856,
+      "recall": 0.6935566569817125,
+      "f1": 0.5335612385773454,
+      "threshold": 0.275
+     },
+     "cs.CV": {
+      "support": 6485,
+      "precision": 0.9021587202981829,
+      "recall": 0.8957594448727834,
+      "f1": 0.8989476942123181,
+      "threshold": 0.425
+     },
+     "cs.CL": {
+      "support": 3643,
+      "precision": 0.8302824267782427,
+      "recall": 0.8715344496294263,
+      "f1": 0.8504084639078613,
+      "threshold": 0.425
+     },
+     "cs.RO": {
+      "support": 1773,
+      "precision": 0.8878281622911695,
+      "recall": 0.8392554991539763,
+      "f1": 0.862858799652073,
+      "threshold": 0.375
+     },
+     "cs.NE": {
+      "support": 392,
+      "precision": 0.7167832167832168,
+      "recall": 0.5229591836734694,
+      "f1": 0.6047197640117994,
+      "threshold": 0.275
+     },
+     "cs.IR": {
+      "support": 669,
+      "precision": 0.7329842931937173,
+      "recall": 0.6278026905829597,
+      "f1": 0.6763285024154589,
+      "threshold": 0.35
+     },
+     "cs.CR": {
+      "support": 1364,
+      "precision": 0.8500717360114778,
+      "recall": 0.8687683284457478,
+      "f1": 0.8593183466279913,
+      "threshold": 0.375
+     },
+     "stat.ML": {
+      "support": 1428,
+      "precision": 0.5155061439438268,
+      "recall": 0.6169467787114846,
+      "f1": 0.5616831367548614,
+      "threshold": 0.275
+     }
+    },
+    "reliability_labels": [
+     {
+      "bin": 0,
+      "count": 122024,
+      "confidence": 0.010794784126212603,
+      "accuracy": 0.010620861469874779
+     },
+     {
+      "bin": 1,
+      "count": 10918,
+      "confidence": 0.14386615470369687,
+      "accuracy": 0.14709653782744092
+     },
+     {
+      "bin": 2,
+      "count": 10440,
+      "confidence": 0.23964288486407787,
+      "accuracy": 0.24310344827586206
+     },
+     {
+      "bin": 3,
+      "count": 7988,
+      "confidence": 0.35329827472140174,
+      "accuracy": 0.3483975963945919
+     },
+     {
+      "bin": 4,
+      "count": 3540,
+      "confidence": 0.43697874574303325,
+      "accuracy": 0.4485875706214689
+     },
+     {
+      "bin": 5,
+      "count": 3248,
+      "confidence": 0.5446217310004261,
+      "accuracy": 0.520935960591133
+     },
+     {
+      "bin": 6,
+      "count": 3869,
+      "confidence": 0.6595677515090826,
+      "accuracy": 0.660377358490566
+     },
+     {
+      "bin": 7,
+      "count": 2630,
+      "confidence": 0.7575529447014733,
+      "accuracy": 0.7657794676806083
+     },
+     {
+      "bin": 8,
+      "count": 4253,
+      "confidence": 0.8559133506950417,
+      "accuracy": 0.8518692687514695
+     },
+     {
+      "bin": 9,
+      "count": 11090,
+      "confidence": 0.9734596224501634,
+      "accuracy": 0.9687105500450857
+     }
+    ],
+    "reliability_top1": [
+     {
+      "bin": 0,
+      "count": 0,
+      "confidence": null,
+      "accuracy": null
+     },
+     {
+      "bin": 1,
+      "count": 0,
+      "confidence": null,
+      "accuracy": null
+     },
+     {
+      "bin": 2,
+      "count": 18,
+      "confidence": 0.2866904050231272,
+      "accuracy": 0.16666666666666666
+     },
+     {
+      "bin": 3,
+      "count": 215,
+      "confidence": 0.3615064431849117,
+      "accuracy": 0.3953488372093023
+     },
+     {
+      "bin": 4,
+      "count": 722,
+      "confidence": 0.4605986576648529,
+      "accuracy": 0.49584487534626037
+     },
+     {
+      "bin": 5,
+      "count": 1235,
+      "confidence": 0.54804725298883,
+      "accuracy": 0.5619433198380567
+     },
+     {
+      "bin": 6,
+      "count": 1375,
+      "confidence": 0.6505505144837445,
+      "accuracy": 0.6610909090909091
+     },
+     {
+      "bin": 7,
+      "count": 1708,
+      "confidence": 0.7516953856573502,
+      "accuracy": 0.7377049180327869
+     },
+     {
+      "bin": 8,
+      "count": 2437,
+      "confidence": 0.8550044225139433,
+      "accuracy": 0.8375051292572836
+     },
+     {
+      "bin": 9,
+      "count": 8685,
+      "confidence": 0.9706120464731554,
+      "accuracy": 0.9641911341393207
+     }
+    ]
+   }
+  },
+  "sections": {
+   "v1": {
+    "benchmark": "sections",
+    "system": "v1",
+    "documents": 20,
+    "per_document": [
+     {
+      "doc": "adam",
+      "level1": {
+       "tp": 9,
+       "detected": 9,
+       "gold": 9,
+       "boundary_ok": 8,
+       "boundary_n": 9
+      },
+      "all": {
+       "tp": 9,
+       "detected": 9,
+       "gold": 16,
+       "boundary_ok": 8,
+       "boundary_n": 9
+      }
+     },
+     {
+      "doc": "attention",
+      "level1": {
+       "tp": 8,
+       "detected": 8,
+       "gold": 8,
+       "boundary_ok": 7,
+       "boundary_n": 8
+      },
+      "all": {
+       "tp": 20,
+       "detected": 23,
+       "gold": 20,
+       "boundary_ok": 18,
+       "boundary_n": 20
+      }
+     },
+     {
+      "doc": "autoencoders",
+      "level1": {
+       "tp": 1,
+       "detected": 8,
+       "gold": 6,
+       "boundary_ok": 0,
+       "boundary_n": 0
+      },
+      "all": {
+       "tp": 8,
+       "detected": 12,
+       "gold": 15,
+       "boundary_ok": 1,
+       "boundary_n": 1
+      }
+     },
+     {
+      "doc": "batchnorm",
+      "level1": {
+       "tp": 6,
+       "detected": 6,
+       "gold": 6,
+       "boundary_ok": 5,
+       "boundary_n": 6
+      },
+      "all": {
+       "tp": 12,
+       "detected": 15,
+       "gold": 12,
+       "boundary_ok": 8,
+       "boundary_n": 12
+      }
+     },
+     {
+      "doc": "bert",
+      "level1": {
+       "tp": 5,
+       "detected": 5,
+       "gold": 7,
+       "boundary_ok": 4,
+       "boundary_n": 5
+      },
+      "all": {
+       "tp": 5,
+       "detected": 5,
+       "gold": 19,
+       "boundary_ok": 4,
+       "boundary_n": 5
+      }
+     },
+     {
+      "doc": "coding-agents",
+      "level1": {
+       "tp": 6,
+       "detected": 6,
+       "gold": 6,
+       "boundary_ok": 6,
+       "boundary_n": 6
+      },
+      "all": {
+       "tp": 14,
+       "detected": 14,
+       "gold": 14,
+       "boundary_ok": 12,
+       "boundary_n": 14
+      }
+     },
+     {
+      "doc": "densenet",
+      "level1": {
+       "tp": 7,
+       "detected": 7,
+       "gold": 7,
+       "boundary_ok": 7,
+       "boundary_n": 7
+      },
+      "all": {
+       "tp": 11,
+       "detected": 11,
+       "gold": 11,
+       "boundary_ok": 11,
+       "boundary_n": 11
+      }
+     },
+     {
+      "doc": "faster-rcnn",
+      "level1": {
+       "tp": 6,
+       "detected": 6,
+       "gold": 6,
+       "boundary_ok": 6,
+       "boundary_n": 6
+      },
+      "all": {
+       "tp": 6,
+       "detected": 6,
+       "gold": 12,
+       "boundary_ok": 6,
+       "boundary_n": 6
+      }
+     },
+     {
+      "doc": "matrixformer",
+      "level1": {
+       "tp": 5,
+       "detected": 5,
+       "gold": 5,
+       "boundary_ok": 4,
+       "boundary_n": 5
+      },
+      "all": {
+       "tp": 12,
+       "detected": 12,
+       "gold": 12,
+       "boundary_ok": 11,
+       "boundary_n": 12
+      }
+     },
+     {
+      "doc": "mistral",
+      "level1": {
+       "tp": 7,
+       "detected": 7,
+       "gold": 7,
+       "boundary_ok": 7,
+       "boundary_n": 7
+      },
+      "all": {
+       "tp": 9,
+       "detected": 9,
+       "gold": 9,
+       "boundary_ok": 9,
+       "boundary_n": 9
+      }
+     },
+     {
+      "doc": "node2vec",
+      "level1": {
+       "tp": 6,
+       "detected": 6,
+       "gold": 6,
+       "boundary_ok": 5,
+       "boundary_n": 6
+      },
+      "all": {
+       "tp": 16,
+       "detected": 19,
+       "gold": 16,
+       "boundary_ok": 11,
+       "boundary_n": 16
+      }
+     },
+     {
+      "doc": "resnet",
+      "level1": {
+       "tp": 5,
+       "detected": 5,
+       "gold": 5,
+       "boundary_ok": 5,
+       "boundary_n": 5
+      },
+      "all": {
+       "tp": 12,
+       "detected": 12,
+       "gold": 12,
+       "boundary_ok": 12,
+       "boundary_n": 12
+      }
+     },
+     {
+      "doc": "solartrack",
+      "level1": {
+       "tp": 5,
+       "detected": 5,
+       "gold": 5,
+       "boundary_ok": 5,
+       "boundary_n": 5
+      },
+      "all": {
+       "tp": 5,
+       "detected": 5,
+       "gold": 5,
+       "boundary_ok": 5,
+       "boundary_n": 5
+      }
+     },
+     {
+      "doc": "team-report",
+      "level1": {
+       "tp": 7,
+       "detected": 7,
+       "gold": 7,
+       "boundary_ok": 7,
+       "boundary_n": 7
+      },
+      "all": {
+       "tp": 30,
+       "detected": 30,
+       "gold": 31,
+       "boundary_ok": 30,
+       "boundary_n": 30
+      }
+     },
+     {
+      "doc": "thesis-mtl",
+      "level1": {
+       "tp": 10,
+       "detected": 12,
+       "gold": 10,
+       "boundary_ok": 2,
+       "boundary_n": 2
+      },
+      "all": {
+       "tp": 41,
+       "detected": 77,
+       "gold": 41,
+       "boundary_ok": 22,
+       "boundary_n": 33
+      }
+     },
+     {
+      "doc": "thesis-seq2seq",
+      "level1": {
+       "tp": 7,
+       "detected": 8,
+       "gold": 7,
+       "boundary_ok": 0,
+       "boundary_n": 0
+      },
+      "all": {
+       "tp": 37,
+       "detected": 76,
+       "gold": 37,
+       "boundary_ok": 26,
+       "boundary_n": 29
+      }
+     },
+     {
+      "doc": "unet",
+      "level1": {
+       "tp": 6,
+       "detected": 7,
+       "gold": 6,
+       "boundary_ok": 6,
+       "boundary_n": 6
+      },
+      "all": {
+       "tp": 6,
+       "detected": 7,
+       "gold": 7,
+       "boundary_ok": 6,
+       "boundary_n": 6
+      }
+     },
+     {
+      "doc": "worldmonitor",
+      "level1": {
+       "tp": 5,
+       "detected": 6,
+       "gold": 5,
+       "boundary_ok": 5,
+       "boundary_n": 5
+      },
+      "all": {
+       "tp": 5,
+       "detected": 6,
+       "gold": 5,
+       "boundary_ok": 5,
+       "boundary_n": 5
+      }
+     },
+     {
+      "doc": "xgboost",
+      "level1": {
+       "tp": 8,
+       "detected": 8,
+       "gold": 8,
+       "boundary_ok": 8,
+       "boundary_n": 8
+      },
+      "all": {
+       "tp": 24,
+       "detected": 24,
+       "gold": 24,
+       "boundary_ok": 19,
+       "boundary_n": 23
+      }
+     },
+     {
+      "doc": "yolo",
+      "level1": {
+       "tp": 7,
+       "detected": 7,
+       "gold": 7,
+       "boundary_ok": 7,
+       "boundary_n": 7
+      },
+      "all": {
+       "tp": 16,
+       "detected": 16,
+       "gold": 16,
+       "boundary_ok": 16,
+       "boundary_n": 16
+      }
+     }
+    ],
+    "level1_precision": {
+     "value": 0.9130434782608695,
+     "ci95": [
+      0.8073888888888889,
+      0.9848484848484849
+     ],
+     "n": 20
+    },
+    "level1_recall": {
+     "value": 0.9473684210526315,
+     "ci95": [
+      0.8515234375,
+      1.0
+     ],
+     "n": 20
+    },
+    "level1_f1": {
+     "value": 0.9298892988929889,
+     "ci95": [
+      0.8288891906572515,
+      0.9887640449438202
+     ],
+     "n": 20
+    },
+    "level1_boundary_accuracy": {
+     "value": 0.9454545454545454,
+     "ci95": [
+      0.9090909090909091,
+      0.9787290033594624
+     ],
+     "n": 20
+    },
+    "all_precision": {
+     "value": 0.7680412371134021,
+     "ci95": [
+      0.6497708151469365,
+      0.9545818181818182
+     ],
+     "n": 20
+    },
+    "all_recall": {
+     "value": 0.8922155688622755,
+     "ci95": [
+      0.7671732018396472,
+      0.978918818988529
+     ],
+     "n": 20
+    },
+    "all_f1": {
+     "value": 0.8254847645429363,
+     "ci95": [
+      0.7516904861181003,
+      0.9277007092733718
+     ],
+     "n": 20
+    },
+    "all_boundary_accuracy": {
+     "value": 0.8759124087591241,
+     "ci95": [
+      0.8058932706414721,
+      0.9428622267412303
+     ],
+     "n": 20
+    }
+   }
+  },
+  "retrieval": {
+   "chat": {
+    "benchmark": "retrieval",
+    "system": "chat",
+    "retrieval_index_version": "v2",
+    "split": "dev",
+    "questions": 107,
+    "recall@1": {
+     "value": 0.6121495327102804,
+     "ci95": [
+      0.5233644859813084,
+      0.7009345794392523
+     ],
+     "n": 107
+    },
+    "recall@3": {
+     "value": 0.7757009345794392,
+     "ci95": [
+      0.7009345794392523,
+      0.8504672897196262
+     ],
+     "n": 107
+    },
+    "recall@5": {
+     "value": 0.8504672897196262,
+     "ci95": [
+      0.7848130841121496,
+      0.9158878504672897
+     ],
+     "n": 107
+    },
+    "recall@8": {
+     "value": 0.9345794392523364,
+     "ci95": [
+      0.8876168224299066,
+      0.9721962616822428
+     ],
+     "n": 107
+    },
+    "mrr": {
+     "value": 0.7182799287939474,
+     "ci95": [
+      0.646349020916778,
+      0.7868427347574543
+     ],
+     "n": 107
+    },
+    "ndcg@8": {
+     "value": 0.8080258498255235,
+     "ci95": [
+      0.7404923608574957,
+      0.8749028883542398
+     ],
+     "n": 107
+    },
+    "section_accuracy@1": {
+     "value": 0.7757009345794392,
+     "ci95": [
+      0.6915887850467289,
+      0.8504672897196262
+     ],
+     "n": 107
+    },
+    "by_type": {
+     "factual_number": {
+      "n": 17,
+      "recall@1": {
+       "value": 0.5882352941176471,
+       "ci95": [
+        0.35294117647058826,
+        0.8235294117647058
+       ],
+       "n": 17
+      },
+      "recall@3": {
+       "value": 0.7058823529411765,
+       "ci95": [
+        0.47058823529411764,
+        0.9411764705882353
+       ],
+       "n": 17
+      },
+      "recall@5": {
+       "value": 0.7647058823529411,
+       "ci95": [
+        0.5882352941176471,
+        0.9411764705882353
+       ],
+       "n": 17
+      },
+      "recall@8": {
+       "value": 0.8235294117647058,
+       "ci95": [
+        0.6470588235294118,
+        1.0
+       ],
+       "n": 17
+      },
+      "mrr": {
+       "value": 0.6715686274509804,
+       "ci95": [
+        0.47058823529411764,
+        0.8533088235294114
+       ],
+       "n": 17
+      },
+      "ndcg@8": {
+       "value": 0.7458631179938698,
+       "ci95": [
+        0.532260098578901,
+        0.9503640544499063
+       ],
+       "n": 17
+      },
+      "section_accuracy@1": {
+       "value": 0.7647058823529411,
+       "ci95": [
+        0.5882352941176471,
+        0.9411764705882353
+       ],
+       "n": 17
+      }
+     },
+     "figure_caption": {
+      "n": 18,
+      "recall@1": {
+       "value": 0.3888888888888889,
+       "ci95": [
+        0.16666666666666666,
+        0.6111111111111112
+       ],
+       "n": 18
+      },
+      "recall@3": {
+       "value": 0.4444444444444444,
+       "ci95": [
+        0.2222222222222222,
+        0.6666666666666666
+       ],
+       "n": 18
+      },
+      "recall@5": {
+       "value": 0.6666666666666666,
+       "ci95": [
+        0.4444444444444444,
+        0.8888888888888888
+       ],
+       "n": 18
+      },
+      "recall@8": {
+       "value": 0.9444444444444444,
+       "ci95": [
+        0.8333333333333334,
+        1.0
+       ],
+       "n": 18
+      },
+      "mrr": {
+       "value": 0.5011904761904762,
+       "ci95": [
+        0.3178141534391534,
+        0.6876984126984127
+       ],
+       "n": 18
+      },
+      "ndcg@8": {
+       "value": 0.6398456228897299,
+       "ci95": [
+        0.4887172186953659,
+        0.7911529770066095
+       ],
+       "n": 18
+      },
+      "section_accuracy@1": {
+       "value": 0.6666666666666666,
+       "ci95": [
+        0.4444444444444444,
+        0.8888888888888888
+       ],
+       "n": 18
+      }
+     },
+     "method_definition": {
+      "n": 14,
+      "recall@1": {
+       "value": 0.6428571428571429,
+       "ci95": [
+        0.42857142857142855,
+        0.8571428571428571
+       ],
+       "n": 14
+      },
+      "recall@3": {
+       "value": 0.9285714285714286,
+       "ci95": [
+        0.7857142857142857,
+        1.0
+       ],
+       "n": 14
+      },
+      "recall@5": {
+       "value": 0.9285714285714286,
+       "ci95": [
+        0.7857142857142857,
+        1.0
+       ],
+       "n": 14
+      },
+      "recall@8": {
+       "value": 0.9285714285714286,
+       "ci95": [
+        0.7857142857142857,
+        1.0
+       ],
+       "n": 14
+      },
+      "mrr": {
+       "value": 0.7619047619047619,
+       "ci95": [
+        0.5833333333333333,
+        0.9285714285714286
+       ],
+       "n": 14
+      },
+      "ndcg@8": {
+       "value": 0.8945513581632737,
+       "ci95": [
+        0.6802232884949061,
+        1.1013706102487388
+       ],
+       "n": 14
+      },
+      "section_accuracy@1": {
+       "value": 0.7857142857142857,
+       "ci95": [
+        0.5714285714285714,
+        1.0
+       ],
+       "n": 14
+      }
+     },
+     "multi_hop": {
+      "n": 1,
+      "recall@1": {
+       "value": 0.5,
+       "ci95": [
+        0.5,
+        0.5
+       ],
+       "n": 1
+      },
+      "recall@3": {
+       "value": 1.0,
+       "ci95": [
+        1.0,
+        1.0
+       ],
+       "n": 1
+      },
+      "recall@5": {
+       "value": 1.0,
+       "ci95": [
+        1.0,
+        1.0
+       ],
+       "n": 1
+      },
+      "recall@8": {
+       "value": 1.0,
+       "ci95": [
+        1.0,
+        1.0
+       ],
+       "n": 1
+      },
+      "mrr": {
+       "value": 1.0,
+       "ci95": [
+        1.0,
+        1.0
+       ],
+       "n": 1
+      },
+      "ndcg@8": {
+       "value": 0.9197207891481876,
+       "ci95": [
+        0.9197207891481876,
+        0.9197207891481876
+       ],
+       "n": 1
+      },
+      "section_accuracy@1": {
+       "value": 1.0,
+       "ci95": [
+        1.0,
+        1.0
+       ],
+       "n": 1
+      }
+     },
+     "paraphrase": {
+      "n": 18,
+      "recall@1": {
+       "value": 0.5555555555555556,
+       "ci95": [
+        0.3333333333333333,
+        0.7777777777777778
+       ],
+       "n": 18
+      },
+      "recall@3": {
+       "value": 0.7777777777777778,
+       "ci95": [
+        0.5555555555555556,
+        0.9444444444444444
+       ],
+       "n": 18
+      },
+      "recall@5": {
+       "value": 0.7777777777777778,
+       "ci95": [
+        0.5555555555555556,
+        0.9444444444444444
+       ],
+       "n": 18
+      },
+      "recall@8": {
+       "value": 0.8888888888888888,
+       "ci95": [
+        0.7222222222222222,
+        1.0
+       ],
+       "n": 18
+      },
+      "mrr": {
+       "value": 0.6746031746031746,
+       "ci95": [
+        0.48941798941798936,
+        0.8518518518518517
+       ],
+       "n": 18
+      },
+      "ndcg@8": {
+       "value": 0.726796098953096,
+       "ci95": [
+        0.5594148178797338,
+        0.8822359876598259
+       ],
+       "n": 18
+      },
+      "section_accuracy@1": {
+       "value": 0.7777777777777778,
+       "ci95": [
+        0.6097222222222224,
+        0.9444444444444444
+       ],
+       "n": 18
+      }
+     },
+     "section_scoped": {
+      "n": 18,
+      "recall@1": {
+       "value": 0.7222222222222222,
+       "ci95": [
+        0.5,
+        0.8888888888888888
+       ],
+       "n": 18
+      },
+      "recall@3": {
+       "value": 0.9444444444444444,
+       "ci95": [
+        0.8333333333333334,
+        1.0
+       ],
+       "n": 18
+      },
+      "recall@5": {
+       "value": 0.9444444444444444,
+       "ci95": [
+        0.8333333333333334,
+        1.0
+       ],
+       "n": 18
+      },
+      "recall@8": {
+       "value": 1.0,
+       "ci95": [
+        1.0,
+        1.0
+       ],
+       "n": 18
+      },
+      "mrr": {
+       "value": 0.8310185185185185,
+       "ci95": [
+        0.6898148148148148,
+        0.9444444444444444
+       ],
+       "n": 18
+      },
+      "ndcg@8": {
+       "value": 0.924385038642972,
+       "ci95": [
+        0.8008952957329505,
+        1.0292336863617182
+       ],
+       "n": 18
+      },
+      "section_accuracy@1": {
+       "value": 0.8888888888888888,
+       "ci95": [
+        0.7222222222222222,
+        1.0
+       ],
+       "n": 18
+      }
+     },
+     "table_value": {
+      "n": 11,
+      "recall@1": {
+       "value": 0.8181818181818182,
+       "ci95": [
+        0.5454545454545454,
+        1.0
+       ],
+       "n": 11
+      },
+      "recall@3": {
+       "value": 0.8181818181818182,
+       "ci95": [
+        0.5454545454545454,
+        1.0
+       ],
+       "n": 11
+      },
+      "recall@5": {
+       "value": 1.0,
+       "ci95": [
+        1.0,
+        1.0
+       ],
+       "n": 11
+      },
+      "recall@8": {
+       "value": 1.0,
+       "ci95": [
+        1.0,
+        1.0
+       ],
+       "n": 11
+      },
+      "mrr": {
+       "value": 0.8545454545454546,
+       "ci95": [
+        0.6363636363636364,
+        1.0
+       ],
+       "n": 11
+      },
+      "ndcg@8": {
+       "value": 0.8885186922244621,
+       "ci95": [
+        0.7212967305611553,
+        1.0
+       ],
+       "n": 11
+      },
+      "section_accuracy@1": {
+       "value": 0.8181818181818182,
+       "ci95": [
+        0.5454545454545454,
+        1.0
+       ],
+       "n": 11
+      }
+     },
+     "typo": {
+      "n": 10,
+      "recall@1": {
+       "value": 0.7,
+       "ci95": [
+        0.4,
+        1.0
+       ],
+       "n": 10
+      },
+      "recall@3": {
+       "value": 0.9,
+       "ci95": [
+        0.7,
+        1.0
+       ],
+       "n": 10
+      },
+      "recall@5": {
+       "value": 1.0,
+       "ci95": [
+        1.0,
+        1.0
+       ],
+       "n": 10
+      },
+      "recall@8": {
+       "value": 1.0,
+       "ci95": [
+        1.0,
+        1.0
+       ],
+       "n": 10
+      },
+      "mrr": {
+       "value": 0.825,
+       "ci95": [
+        0.65,
+        1.0
+       ],
+       "n": 10
+      },
+      "ndcg@8": {
+       "value": 0.9323465818787767,
+       "ci95": [
+        0.7553889181363094,
+        1.1323465818787768
+       ],
+       "n": 10
+      },
+      "section_accuracy@1": {
+       "value": 0.7,
+       "ci95": [
+        0.4,
+        1.0
+       ],
+       "n": 10
+      }
+     }
+    },
+    "per_question": [
+     {
+      "qid": "adam-01",
+      "type": "factual_number",
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.5,
+      "ndcg@8": 0.6309297535714575,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "adam-02",
+      "type": "factual_number",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 0.0,
+      "recall@8": 0.0,
+      "rr": 0.0,
+      "ndcg@8": 0.0,
+      "section_acc@1": 0.0,
+      "returned": 9
+     },
+     {
+      "qid": "adam-03",
+      "type": "factual_number",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "adam-04",
+      "type": "method_definition",
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.5,
+      "ndcg@8": 0.6309297535714575,
+      "section_acc@1": 0.0,
+      "returned": 8
+     },
+     {
+      "qid": "adam-05",
+      "type": "method_definition",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 9
+     },
+     {
+      "qid": "adam-06",
+      "type": "method_definition",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "adam-07",
+      "type": "figure_caption",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.25,
+      "ndcg@8": 0.43067655807339306,
+      "section_acc@1": 0.0,
+      "returned": 9
+     },
+     {
+      "qid": "adam-08",
+      "type": "figure_caption",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 0.0,
+      "recall@8": 1.0,
+      "rr": 0.14285714285714285,
+      "ndcg@8": 0.3333333333333333,
+      "section_acc@1": 1.0,
+      "returned": 10
+     },
+     {
+      "qid": "adam-09",
+      "type": "figure_caption",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.25,
+      "ndcg@8": 0.7461414348591218,
+      "section_acc@1": 1.0,
+      "returned": 10
+     },
+     {
+      "qid": "adam-10",
+      "type": "paraphrase",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 0.0,
+      "recall@8": 0.0,
+      "rr": 0.0,
+      "ndcg@8": 0.0,
+      "section_acc@1": 0.0,
+      "returned": 9
+     },
+     {
+      "qid": "adam-11",
+      "type": "paraphrase",
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.5,
+      "ndcg@8": 0.6309297535714575,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "adam-12",
+      "type": "paraphrase",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 10
+     },
+     {
+      "qid": "adam-13",
+      "type": "section_scoped",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "adam-14",
+      "type": "section_scoped",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.4306765580733931,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "adam-15",
+      "type": "section_scoped",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "adam-16",
+      "type": "typo",
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.5,
+      "ndcg@8": 0.6309297535714575,
+      "section_acc@1": 0.0,
+      "returned": 8
+     },
+     {
+      "qid": "adam-17",
+      "type": "typo",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "adam-18",
+      "type": "multi_hop",
+      "recall@1": 0.5,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 0.9197207891481876,
+      "section_acc@1": 1.0,
+      "returned": 9
+     },
+     {
+      "qid": "coding-agents-01",
+      "type": "factual_number",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.6309297535714575,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "coding-agents-03",
+      "type": "factual_number",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "coding-agents-04",
+      "type": "method_definition",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 0.0,
+      "recall@8": 0.0,
+      "rr": 0.0,
+      "ndcg@8": 0.0,
+      "section_acc@1": 0.0,
+      "returned": 8
+     },
+     {
+      "qid": "coding-agents-05",
+      "type": "method_definition",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 9
+     },
+     {
+      "qid": "coding-agents-06",
+      "type": "table_value",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 9
+     },
+     {
+      "qid": "coding-agents-07",
+      "type": "table_value",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "coding-agents-08",
+      "type": "table_value",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "coding-agents-09",
+      "type": "figure_caption",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.2,
+      "ndcg@8": 0.7201861405678749,
+      "section_acc@1": 1.0,
+      "returned": 10
+     },
+     {
+      "qid": "coding-agents-10",
+      "type": "figure_caption",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 0.0,
+      "recall@8": 1.0,
+      "rr": 0.14285714285714285,
+      "ndcg@8": 0.3333333333333333,
+      "section_acc@1": 0.0,
+      "returned": 10
+     },
+     {
+      "qid": "coding-agents-11",
+      "type": "figure_caption",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 0.0,
+      "recall@8": 1.0,
+      "rr": 0.14285714285714285,
+      "ndcg@8": 0.3333333333333333,
+      "section_acc@1": 0.0,
+      "returned": 10
+     },
+     {
+      "qid": "coding-agents-12",
+      "type": "paraphrase",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 0.0,
+      "recall@8": 1.0,
+      "rr": 0.16666666666666666,
+      "ndcg@8": 0.3562071871080222,
+      "section_acc@1": 0.0,
+      "returned": 9
+     },
+     {
+      "qid": "coding-agents-13",
+      "type": "paraphrase",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 0.0,
+      "recall@8": 1.0,
+      "rr": 0.14285714285714285,
+      "ndcg@8": 0.3333333333333333,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "coding-agents-14",
+      "type": "paraphrase",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "coding-agents-15",
+      "type": "section_scoped",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "coding-agents-16",
+      "type": "section_scoped",
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.5,
+      "ndcg@8": 0.6309297535714575,
+      "section_acc@1": 0.0,
+      "returned": 8
+     },
+     {
+      "qid": "coding-agents-17",
+      "type": "section_scoped",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "coding-agents-18",
+      "type": "typo",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 9
+     },
+     {
+      "qid": "densenet-01",
+      "type": "factual_number",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 9
+     },
+     {
+      "qid": "densenet-02",
+      "type": "factual_number",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "densenet-03",
+      "type": "factual_number",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "densenet-04",
+      "type": "method_definition",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "densenet-05",
+      "type": "method_definition",
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.3333333333333333,
+      "ndcg@8": 0.5,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "densenet-07",
+      "type": "table_value",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "densenet-09",
+      "type": "table_value",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "densenet-10",
+      "type": "figure_caption",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "densenet-11",
+      "type": "figure_caption",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "densenet-12",
+      "type": "figure_caption",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "densenet-13",
+      "type": "paraphrase",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "densenet-14",
+      "type": "paraphrase",
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.5,
+      "ndcg@8": 0.6309297535714575,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "densenet-15",
+      "type": "paraphrase",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "densenet-16",
+      "type": "section_scoped",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "densenet-17",
+      "type": "section_scoped",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "densenet-18",
+      "type": "section_scoped",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "densenet-19",
+      "type": "typo",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "resnet-01",
+      "type": "factual_number",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 0.0,
+      "recall@8": 0.0,
+      "rr": 0.0,
+      "ndcg@8": 0.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "resnet-02",
+      "type": "factual_number",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 0.0,
+      "recall@8": 1.0,
+      "rr": 0.16666666666666666,
+      "ndcg@8": 0.3562071871080222,
+      "section_acc@1": 0.0,
+      "returned": 8
+     },
+     {
+      "qid": "resnet-03",
+      "type": "factual_number",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "resnet-04",
+      "type": "method_definition",
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.5,
+      "ndcg@8": 0.6309297535714575,
+      "section_acc@1": 0.0,
+      "returned": 9
+     },
+     {
+      "qid": "resnet-05",
+      "type": "method_definition",
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.3333333333333333,
+      "ndcg@8": 0.5,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "resnet-07",
+      "type": "table_value",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.2,
+      "ndcg@8": 0.38685280723454163,
+      "section_acc@1": 0.0,
+      "returned": 9
+     },
+     {
+      "qid": "resnet-08",
+      "type": "table_value",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 9
+     },
+     {
+      "qid": "resnet-09",
+      "type": "table_value",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.2,
+      "ndcg@8": 0.38685280723454163,
+      "section_acc@1": 0.0,
+      "returned": 9
+     },
+     {
+      "qid": "resnet-10",
+      "type": "figure_caption",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "resnet-11",
+      "type": "figure_caption",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 0.0,
+      "recall@8": 1.0,
+      "rr": 0.16666666666666666,
+      "ndcg@8": 0.3562071871080222,
+      "section_acc@1": 0.0,
+      "returned": 8
+     },
+     {
+      "qid": "resnet-12",
+      "type": "figure_caption",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 0.0,
+      "recall@8": 0.0,
+      "rr": 0.0,
+      "ndcg@8": 0.0,
+      "section_acc@1": 1.0,
+      "returned": 10
+     },
+     {
+      "qid": "resnet-13",
+      "type": "paraphrase",
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.5,
+      "ndcg@8": 0.6309297535714575,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "resnet-14",
+      "type": "paraphrase",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 0.0,
+      "recall@8": 0.0,
+      "rr": 0.0,
+      "ndcg@8": 0.0,
+      "section_acc@1": 0.0,
+      "returned": 8
+     },
+     {
+      "qid": "resnet-15",
+      "type": "paraphrase",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "resnet-16",
+      "type": "section_scoped",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 0.0,
+      "recall@8": 1.0,
+      "rr": 0.125,
+      "ndcg@8": 0.31546487678572877,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "resnet-17",
+      "type": "section_scoped",
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.3333333333333333,
+      "ndcg@8": 0.5,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "resnet-18",
+      "type": "section_scoped",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "resnet-19",
+      "type": "typo",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "resnet-20",
+      "type": "typo",
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.5,
+      "ndcg@8": 0.6309297535714575,
+      "section_acc@1": 0.0,
+      "returned": 9
+     },
+     {
+      "qid": "team-report-01",
+      "type": "factual_number",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "team-report-02",
+      "type": "factual_number",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 0.0,
+      "recall@8": 0.0,
+      "rr": 0.0,
+      "ndcg@8": 0.0,
+      "section_acc@1": 0.0,
+      "returned": 8
+     },
+     {
+      "qid": "team-report-03",
+      "type": "factual_number",
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.5,
+      "ndcg@8": 0.6309297535714575,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "team-report-04",
+      "type": "method_definition",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "team-report-05",
+      "type": "method_definition",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.6309297535714575,
+      "section_acc@1": 1.0,
+      "returned": 9
+     },
+     {
+      "qid": "team-report-06",
+      "type": "figure_caption",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 9
+     },
+     {
+      "qid": "team-report-07",
+      "type": "figure_caption",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 0.0,
+      "recall@8": 1.0,
+      "rr": 0.14285714285714285,
+      "ndcg@8": 0.3333333333333333,
+      "section_acc@1": 0.0,
+      "returned": 10
+     },
+     {
+      "qid": "team-report-08",
+      "type": "figure_caption",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 9
+     },
+     {
+      "qid": "team-report-09",
+      "type": "paraphrase",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 9
+     },
+     {
+      "qid": "team-report-10",
+      "type": "paraphrase",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "team-report-11",
+      "type": "paraphrase",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "team-report-12",
+      "type": "section_scoped",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "team-report-13",
+      "type": "section_scoped",
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.5,
+      "ndcg@8": 0.6309297535714575,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "team-report-14",
+      "type": "section_scoped",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "team-report-15",
+      "type": "typo",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "team-report-16",
+      "type": "typo",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.6309297535714575,
+      "section_acc@1": 1.0,
+      "returned": 9
+     },
+     {
+      "qid": "unet-01",
+      "type": "factual_number",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.25,
+      "ndcg@8": 0.43067655807339306,
+      "section_acc@1": 0.0,
+      "returned": 8
+     },
+     {
+      "qid": "unet-02",
+      "type": "factual_number",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "unet-03",
+      "type": "factual_number",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "unet-04",
+      "type": "method_definition",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.6309297535714575,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "unet-05",
+      "type": "method_definition",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "unet-06",
+      "type": "method_definition",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "unet-07",
+      "type": "table_value",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "unet-08",
+      "type": "table_value",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "unet-09",
+      "type": "table_value",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "unet-10",
+      "type": "figure_caption",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "unet-11",
+      "type": "figure_caption",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.25,
+      "ndcg@8": 0.43067655807339306,
+      "section_acc@1": 0.0,
+      "returned": 9
+     },
+     {
+      "qid": "unet-12",
+      "type": "figure_caption",
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.3333333333333333,
+      "ndcg@8": 0.5,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "unet-13",
+      "type": "paraphrase",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "unet-14",
+      "type": "paraphrase",
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.3333333333333333,
+      "ndcg@8": 0.5,
+      "section_acc@1": 0.0,
+      "returned": 9
+     },
+     {
+      "qid": "unet-15",
+      "type": "paraphrase",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "unet-16",
+      "type": "section_scoped",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "unet-17",
+      "type": "section_scoped",
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.5,
+      "ndcg@8": 1.1309297535714575,
+      "section_acc@1": 0.0,
+      "returned": 8
+     },
+     {
+      "qid": "unet-18",
+      "type": "section_scoped",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "unet-19",
+      "type": "typo",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 8
+     },
+     {
+      "qid": "unet-20",
+      "type": "typo",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.25,
+      "ndcg@8": 0.43067655807339306,
+      "section_acc@1": 0.0,
+      "returned": 8
+     }
+    ]
+   },
+   "retrieve_chunks_top5": {
+    "benchmark": "retrieval",
+    "system": "retrieve_chunks_top5",
+    "retrieval_index_version": "v2",
+    "split": "dev",
+    "questions": 107,
+    "recall@1": {
+     "value": 0.5373831775700935,
+     "ci95": [
+      0.4392523364485981,
+      0.6355140186915887
+     ],
+     "n": 107
+    },
+    "recall@3": {
+     "value": 0.7289719626168224,
+     "ci95": [
+      0.6355140186915887,
+      0.8130841121495327
+     ],
+     "n": 107
+    },
+    "recall@5": {
+     "value": 0.8411214953271028,
+     "ci95": [
+      0.7663551401869159,
+      0.9065420560747663
+     ],
+     "n": 107
+    },
+    "recall@8": {
+     "value": 0.8411214953271028,
+     "ci95": [
+      0.7663551401869159,
+      0.9065420560747663
+     ],
+     "n": 107
+    },
+    "mrr": {
+     "value": 0.6565420560747663,
+     "ci95": [
+      0.5770833333333334,
+      0.7327180685358256
+     ],
+     "n": 107
+    },
+    "ndcg@8": {
+     "value": 0.7599524355055699,
+     "ci95": [
+      0.6740514522294115,
+      0.8540495777765453
+     ],
+     "n": 107
+    },
+    "section_accuracy@1": {
+     "value": 0.7383177570093458,
+     "ci95": [
+      0.6448598130841121,
+      0.8130841121495327
+     ],
+     "n": 107
+    },
+    "by_type": {
+     "factual_number": {
+      "n": 17,
+      "recall@1": {
+       "value": 0.5294117647058824,
+       "ci95": [
+        0.29411764705882354,
+        0.7647058823529411
+       ],
+       "n": 17
+      },
+      "recall@3": {
+       "value": 0.7058823529411765,
+       "ci95": [
+        0.47058823529411764,
+        0.9411764705882353
+       ],
+       "n": 17
+      },
+      "recall@5": {
+       "value": 0.8823529411764706,
+       "ci95": [
+        0.7058823529411765,
+        1.0
+       ],
+       "n": 17
+      },
+      "recall@8": {
+       "value": 0.8823529411764706,
+       "ci95": [
+        0.7058823529411765,
+        1.0
+       ],
+       "n": 17
+      },
+      "mrr": {
+       "value": 0.6558823529411765,
+       "ci95": [
+        0.47058823529411764,
+        0.8529411764705882
+       ],
+       "n": 17
+      },
+      "ndcg@8": {
+       "value": 0.8379931616255474,
+       "ci95": [
+        0.5732228325801961,
+        1.108907255348455
+       ],
+       "n": 17
+      },
+      "section_accuracy@1": {
+       "value": 0.8235294117647058,
+       "ci95": [
+        0.6470588235294118,
+        1.0
+       ],
+       "n": 17
+      }
+     },
+     "figure_caption": {
+      "n": 18,
+      "recall@1": {
+       "value": 0.3333333333333333,
+       "ci95": [
+        0.16666666666666666,
+        0.5555555555555556
+       ],
+       "n": 18
+      },
+      "recall@3": {
+       "value": 0.5,
+       "ci95": [
+        0.2777777777777778,
+        0.7222222222222222
+       ],
+       "n": 18
+      },
+      "recall@5": {
+       "value": 0.6111111111111112,
+       "ci95": [
+        0.3888888888888889,
+        0.8333333333333334
+       ],
+       "n": 18
+      },
+      "recall@8": {
+       "value": 0.6111111111111112,
+       "ci95": [
+        0.3888888888888889,
+        0.8333333333333334
+       ],
+       "n": 18
+      },
+      "mrr": {
+       "value": 0.4259259259259259,
+       "ci95": [
+        0.24537037037037038,
+        0.6343749999999998
+       ],
+       "n": 18
+      },
+      "ndcg@8": {
+       "value": 0.5307716211868386,
+       "ci95": [
+        0.30888184586648254,
+        0.7915643518126427
+       ],
+       "n": 18
+      },
+      "section_accuracy@1": {
+       "value": 0.5555555555555556,
+       "ci95": [
+        0.3333333333333333,
+        0.7777777777777778
+       ],
+       "n": 18
+      }
+     },
+     "method_definition": {
+      "n": 14,
+      "recall@1": {
+       "value": 0.7857142857142857,
+       "ci95": [
+        0.5714285714285714,
+        1.0
+       ],
+       "n": 14
+      },
+      "recall@3": {
+       "value": 0.9285714285714286,
+       "ci95": [
+        0.7857142857142857,
+        1.0
+       ],
+       "n": 14
+      },
+      "recall@5": {
+       "value": 1.0,
+       "ci95": [
+        1.0,
+        1.0
+       ],
+       "n": 14
+      },
+      "recall@8": {
+       "value": 1.0,
+       "ci95": [
+        1.0,
+        1.0
+       ],
+       "n": 14
+      },
+      "mrr": {
+       "value": 0.8595238095238095,
+       "ci95": [
+        0.7000000000000001,
+        1.0
+       ],
+       "n": 14
+      },
+      "ndcg@8": {
+       "value": 0.9606042227770993,
+       "ci95": [
+        0.8015155393510358,
+        1.1150066648127999
+       ],
+       "n": 14
+      },
+      "section_accuracy@1": {
+       "value": 0.7142857142857143,
+       "ci95": [
+        0.49821428571428583,
+        0.9285714285714286
+       ],
+       "n": 14
+      }
+     },
+     "multi_hop": {
+      "n": 1,
+      "recall@1": {
+       "value": 0.5,
+       "ci95": [
+        0.5,
+        0.5
+       ],
+       "n": 1
+      },
+      "recall@3": {
+       "value": 1.0,
+       "ci95": [
+        1.0,
+        1.0
+       ],
+       "n": 1
+      },
+      "recall@5": {
+       "value": 1.0,
+       "ci95": [
+        1.0,
+        1.0
+       ],
+       "n": 1
+      },
+      "recall@8": {
+       "value": 1.0,
+       "ci95": [
+        1.0,
+        1.0
+       ],
+       "n": 1
+      },
+      "mrr": {
+       "value": 1.0,
+       "ci95": [
+        1.0,
+        1.0
+       ],
+       "n": 1
+      },
+      "ndcg@8": {
+       "value": 0.9197207891481876,
+       "ci95": [
+        0.9197207891481876,
+        0.9197207891481876
+       ],
+       "n": 1
+      },
+      "section_accuracy@1": {
+       "value": 1.0,
+       "ci95": [
+        1.0,
+        1.0
+       ],
+       "n": 1
+      }
+     },
+     "paraphrase": {
+      "n": 18,
+      "recall@1": {
+       "value": 0.4444444444444444,
+       "ci95": [
+        0.2222222222222222,
+        0.6666666666666666
+       ],
+       "n": 18
+      },
+      "recall@3": {
+       "value": 0.6111111111111112,
+       "ci95": [
+        0.3888888888888889,
+        0.8333333333333334
+       ],
+       "n": 18
+      },
+      "recall@5": {
+       "value": 0.7222222222222222,
+       "ci95": [
+        0.5,
+        0.8888888888888888
+       ],
+       "n": 18
+      },
+      "recall@8": {
+       "value": 0.7222222222222222,
+       "ci95": [
+        0.5,
+        0.8888888888888888
+       ],
+       "n": 18
+      },
+      "mrr": {
+       "value": 0.5555555555555556,
+       "ci95": [
+        0.3472222222222222,
+        0.7361111111111112
+       ],
+       "n": 18
+      },
+      "ndcg@8": {
+       "value": 0.6189441768942056,
+       "ci95": [
+        0.40677364783314696,
+        0.8026921732710773
+       ],
+       "n": 18
+      },
+      "section_accuracy@1": {
+       "value": 0.6666666666666666,
+       "ci95": [
+        0.4444444444444444,
+        0.8888888888888888
+       ],
+       "n": 18
+      }
+     },
+     "section_scoped": {
+      "n": 18,
+      "recall@1": {
+       "value": 0.5555555555555556,
+       "ci95": [
+        0.3333333333333333,
+        0.7777777777777778
+       ],
+       "n": 18
+      },
+      "recall@3": {
+       "value": 0.7777777777777778,
+       "ci95": [
+        0.5555555555555556,
+        0.9444444444444444
+       ],
+       "n": 18
+      },
+      "recall@5": {
+       "value": 0.8888888888888888,
+       "ci95": [
+        0.7222222222222222,
+        1.0
+       ],
+       "n": 18
+      },
+      "recall@8": {
+       "value": 0.8888888888888888,
+       "ci95": [
+        0.7222222222222222,
+        1.0
+       ],
+       "n": 18
+      },
+      "mrr": {
+       "value": 0.6944444444444444,
+       "ci95": [
+        0.5138888888888888,
+        0.8472222222222222
+       ],
+       "n": 18
+      },
+      "ndcg@8": {
+       "value": 0.7436151183573675,
+       "ci95": [
+        0.5803710245598592,
+        0.8829327367063541
+       ],
+       "n": 18
+      },
+      "section_accuracy@1": {
+       "value": 0.7222222222222222,
+       "ci95": [
+        0.5,
+        0.8888888888888888
+       ],
+       "n": 18
+      }
+     },
+     "table_value": {
+      "n": 11,
+      "recall@1": {
+       "value": 0.45454545454545453,
+       "ci95": [
+        0.18181818181818182,
+        0.8181818181818182
+       ],
+       "n": 11
+      },
+      "recall@3": {
+       "value": 0.8181818181818182,
+       "ci95": [
+        0.6340909090909093,
+        1.0
+       ],
+       "n": 11
+      },
+      "recall@5": {
+       "value": 0.9090909090909091,
+       "ci95": [
+        0.7272727272727273,
+        1.0
+       ],
+       "n": 11
+      },
+      "recall@8": {
+       "value": 0.9090909090909091,
+       "ci95": [
+        0.7272727272727273,
+        1.0
+       ],
+       "n": 11
+      },
+      "mrr": {
+       "value": 0.6545454545454545,
+       "ci95": [
+        0.4636363636363636,
+        0.8636363636363636
+       ],
+       "n": 11
+      },
+      "ndcg@8": {
+       "value": 0.7765001431901664,
+       "ci95": [
+        0.5611031369081178,
+        1.0238054097402651
+       ],
+       "n": 11
+      },
+      "section_accuracy@1": {
+       "value": 1.0,
+       "ci95": [
+        1.0,
+        1.0
+       ],
+       "n": 11
+      }
+     },
+     "typo": {
+      "n": 10,
+      "recall@1": {
+       "value": 0.8,
+       "ci95": [
+        0.5,
+        1.0
+       ],
+       "n": 10
+      },
+      "recall@3": {
+       "value": 0.9,
+       "ci95": [
+        0.7,
+        1.0
+       ],
+       "n": 10
+      },
+      "recall@5": {
+       "value": 1.0,
+       "ci95": [
+        1.0,
+        1.0
+       ],
+       "n": 10
+      },
+      "recall@8": {
+       "value": 1.0,
+       "ci95": [
+        1.0,
+        1.0
+       ],
+       "n": 10
+      },
+      "mrr": {
+       "value": 0.8699999999999999,
+       "ci95": [
+        0.6799999999999999,
+        1.0
+       ],
+       "n": 10
+      },
+      "ndcg@8": {
+       "value": 1.007938887245085,
+       "ci95": [
+        0.8035565121611998,
+        1.21232126232897
+       ],
+       "n": 10
+      },
+      "section_accuracy@1": {
+       "value": 0.8,
+       "ci95": [
+        0.5,
+        1.0
+       ],
+       "n": 10
+      }
+     }
+    },
+    "per_question": [
+     {
+      "qid": "adam-01",
+      "type": "factual_number",
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.5,
+      "ndcg@8": 0.6309297535714575,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "adam-02",
+      "type": "factual_number",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 0.0,
+      "recall@8": 0.0,
+      "rr": 0.0,
+      "ndcg@8": 0.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "adam-03",
+      "type": "factual_number",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.6309297535714575,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "adam-04",
+      "type": "method_definition",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.4306765580733931,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "adam-05",
+      "type": "method_definition",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "adam-06",
+      "type": "method_definition",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "adam-07",
+      "type": "figure_caption",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.4306765580733931,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "adam-08",
+      "type": "figure_caption",
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.5,
+      "ndcg@8": 0.6309297535714575,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "adam-09",
+      "type": "figure_caption",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.6309297535714575,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "adam-10",
+      "type": "paraphrase",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 0.0,
+      "recall@8": 0.0,
+      "rr": 0.0,
+      "ndcg@8": 0.0,
+      "section_acc@1": 0.0,
+      "returned": 5
+     },
+     {
+      "qid": "adam-11",
+      "type": "paraphrase",
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.5,
+      "ndcg@8": 0.6309297535714575,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "adam-12",
+      "type": "paraphrase",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "adam-13",
+      "type": "section_scoped",
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.5,
+      "ndcg@8": 0.6309297535714575,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "adam-14",
+      "type": "section_scoped",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "adam-15",
+      "type": "section_scoped",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "adam-16",
+      "type": "typo",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.4306765580733931,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "adam-17",
+      "type": "typo",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.6309297535714575,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "adam-18",
+      "type": "multi_hop",
+      "recall@1": 0.5,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 0.9197207891481876,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "coding-agents-01",
+      "type": "factual_number",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 2.5177825608059994,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "coding-agents-03",
+      "type": "factual_number",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "coding-agents-04",
+      "type": "method_definition",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "coding-agents-05",
+      "type": "method_definition",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "coding-agents-06",
+      "type": "table_value",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "coding-agents-07",
+      "type": "table_value",
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.5,
+      "ndcg@8": 0.6309297535714575,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "coding-agents-08",
+      "type": "table_value",
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.5,
+      "ndcg@8": 0.6309297535714575,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "coding-agents-09",
+      "type": "figure_caption",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "coding-agents-10",
+      "type": "figure_caption",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "coding-agents-11",
+      "type": "figure_caption",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 0.0,
+      "recall@8": 0.0,
+      "rr": 0.0,
+      "ndcg@8": 0.0,
+      "section_acc@1": 0.0,
+      "returned": 5
+     },
+     {
+      "qid": "coding-agents-12",
+      "type": "paraphrase",
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.5,
+      "ndcg@8": 0.6309297535714575,
+      "section_acc@1": 0.0,
+      "returned": 5
+     },
+     {
+      "qid": "coding-agents-13",
+      "type": "paraphrase",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "coding-agents-14",
+      "type": "paraphrase",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "coding-agents-15",
+      "type": "section_scoped",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "coding-agents-16",
+      "type": "section_scoped",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 0.0,
+      "recall@8": 0.0,
+      "rr": 0.0,
+      "ndcg@8": 0.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "coding-agents-17",
+      "type": "section_scoped",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "coding-agents-18",
+      "type": "typo",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "densenet-01",
+      "type": "factual_number",
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.5,
+      "ndcg@8": 0.6309297535714575,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "densenet-02",
+      "type": "factual_number",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.2,
+      "ndcg@8": 0.38685280723454163,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "densenet-03",
+      "type": "factual_number",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.25,
+      "ndcg@8": 0.43067655807339306,
+      "section_acc@1": 0.0,
+      "returned": 5
+     },
+     {
+      "qid": "densenet-04",
+      "type": "method_definition",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "densenet-05",
+      "type": "method_definition",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "densenet-07",
+      "type": "table_value",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.2,
+      "ndcg@8": 0.38685280723454163,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "densenet-09",
+      "type": "table_value",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 0.0,
+      "recall@8": 0.0,
+      "rr": 0.0,
+      "ndcg@8": 0.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "densenet-10",
+      "type": "figure_caption",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.25,
+      "ndcg@8": 0.43067655807339306,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "densenet-11",
+      "type": "figure_caption",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 0.0,
+      "recall@8": 0.0,
+      "rr": 0.0,
+      "ndcg@8": 0.0,
+      "section_acc@1": 0.0,
+      "returned": 5
+     },
+     {
+      "qid": "densenet-12",
+      "type": "figure_caption",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 0.0,
+      "recall@8": 0.0,
+      "rr": 0.0,
+      "ndcg@8": 0.0,
+      "section_acc@1": 0.0,
+      "returned": 5
+     },
+     {
+      "qid": "densenet-13",
+      "type": "paraphrase",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "densenet-14",
+      "type": "paraphrase",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "densenet-15",
+      "type": "paraphrase",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "densenet-16",
+      "type": "section_scoped",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "densenet-17",
+      "type": "section_scoped",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "densenet-18",
+      "type": "section_scoped",
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.5,
+      "ndcg@8": 0.6309297535714575,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "densenet-19",
+      "type": "typo",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "resnet-01",
+      "type": "factual_number",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 0.0,
+      "recall@8": 0.0,
+      "rr": 0.0,
+      "ndcg@8": 0.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "resnet-02",
+      "type": "factual_number",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "resnet-03",
+      "type": "factual_number",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "resnet-04",
+      "type": "method_definition",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.2,
+      "ndcg@8": 0.38685280723454163,
+      "section_acc@1": 0.0,
+      "returned": 5
+     },
+     {
+      "qid": "resnet-05",
+      "type": "method_definition",
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.3333333333333333,
+      "ndcg@8": 0.5,
+      "section_acc@1": 0.0,
+      "returned": 5
+     },
+     {
+      "qid": "resnet-07",
+      "type": "table_value",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "resnet-08",
+      "type": "table_value",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "resnet-09",
+      "type": "table_value",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "resnet-10",
+      "type": "figure_caption",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "resnet-11",
+      "type": "figure_caption",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 0.0,
+      "recall@8": 0.0,
+      "rr": 0.0,
+      "ndcg@8": 0.0,
+      "section_acc@1": 0.0,
+      "returned": 5
+     },
+     {
+      "qid": "resnet-12",
+      "type": "figure_caption",
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.3333333333333333,
+      "ndcg@8": 0.5,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "resnet-13",
+      "type": "paraphrase",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 0.0,
+      "recall@8": 0.0,
+      "rr": 0.0,
+      "ndcg@8": 0.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "resnet-14",
+      "type": "paraphrase",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "resnet-15",
+      "type": "paraphrase",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.25,
+      "ndcg@8": 0.8175293653079347,
+      "section_acc@1": 0.0,
+      "returned": 5
+     },
+     {
+      "qid": "resnet-16",
+      "type": "section_scoped",
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.5,
+      "ndcg@8": 0.6309297535714575,
+      "section_acc@1": 0.0,
+      "returned": 5
+     },
+     {
+      "qid": "resnet-17",
+      "type": "section_scoped",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.25,
+      "ndcg@8": 0.43067655807339306,
+      "section_acc@1": 0.0,
+      "returned": 5
+     },
+     {
+      "qid": "resnet-18",
+      "type": "section_scoped",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 0.0,
+      "recall@8": 0.0,
+      "rr": 0.0,
+      "ndcg@8": 0.0,
+      "section_acc@1": 0.0,
+      "returned": 5
+     },
+     {
+      "qid": "resnet-19",
+      "type": "typo",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "resnet-20",
+      "type": "typo",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.2,
+      "ndcg@8": 0.38685280723454163,
+      "section_acc@1": 0.0,
+      "returned": 5
+     },
+     {
+      "qid": "team-report-01",
+      "type": "factual_number",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "team-report-02",
+      "type": "factual_number",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.2,
+      "ndcg@8": 0.38685280723454163,
+      "section_acc@1": 0.0,
+      "returned": 5
+     },
+     {
+      "qid": "team-report-03",
+      "type": "factual_number",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "team-report-04",
+      "type": "method_definition",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "team-report-05",
+      "type": "method_definition",
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.5,
+      "ndcg@8": 0.6309297535714575,
+      "section_acc@1": 0.0,
+      "returned": 5
+     },
+     {
+      "qid": "team-report-06",
+      "type": "figure_caption",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 0.0,
+      "recall@8": 0.0,
+      "rr": 0.0,
+      "ndcg@8": 0.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "team-report-07",
+      "type": "figure_caption",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.25,
+      "ndcg@8": 0.43067655807339306,
+      "section_acc@1": 0.0,
+      "returned": 5
+     },
+     {
+      "qid": "team-report-08",
+      "type": "figure_caption",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 0.0,
+      "recall@8": 0.0,
+      "rr": 0.0,
+      "ndcg@8": 0.0,
+      "section_acc@1": 0.0,
+      "returned": 5
+     },
+     {
+      "qid": "team-report-09",
+      "type": "paraphrase",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.25,
+      "ndcg@8": 0.43067655807339306,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "team-report-10",
+      "type": "paraphrase",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "team-report-11",
+      "type": "paraphrase",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 0.0,
+      "recall@8": 0.0,
+      "rr": 0.0,
+      "ndcg@8": 0.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "team-report-12",
+      "type": "section_scoped",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "team-report-13",
+      "type": "section_scoped",
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.5,
+      "ndcg@8": 0.6309297535714575,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "team-report-14",
+      "type": "section_scoped",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 0.0,
+      "returned": 5
+     },
+     {
+      "qid": "team-report-15",
+      "type": "typo",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "team-report-16",
+      "type": "typo",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "unet-01",
+      "type": "factual_number",
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.5,
+      "ndcg@8": 0.6309297535714575,
+      "section_acc@1": 0.0,
+      "returned": 5
+     },
+     {
+      "qid": "unet-02",
+      "type": "factual_number",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "unet-03",
+      "type": "factual_number",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "unet-04",
+      "type": "method_definition",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "unet-05",
+      "type": "method_definition",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.5,
+      "section_acc@1": 0.0,
+      "returned": 5
+     },
+     {
+      "qid": "unet-06",
+      "type": "method_definition",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "unet-07",
+      "type": "table_value",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.6309297535714575,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "unet-08",
+      "type": "table_value",
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.5,
+      "ndcg@8": 0.6309297535714575,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "unet-09",
+      "type": "table_value",
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.5,
+      "ndcg@8": 0.6309297535714575,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "unet-10",
+      "type": "figure_caption",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 0.0,
+      "recall@8": 0.0,
+      "rr": 0.0,
+      "ndcg@8": 0.0,
+      "section_acc@1": 0.0,
+      "returned": 5
+     },
+     {
+      "qid": "unet-11",
+      "type": "figure_caption",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "unet-12",
+      "type": "figure_caption",
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.3333333333333333,
+      "ndcg@8": 0.5,
+      "section_acc@1": 0.0,
+      "returned": 5
+     },
+     {
+      "qid": "unet-13",
+      "type": "paraphrase",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 0.0,
+      "recall@8": 0.0,
+      "rr": 0.0,
+      "ndcg@8": 0.0,
+      "section_acc@1": 0.0,
+      "returned": 5
+     },
+     {
+      "qid": "unet-14",
+      "type": "paraphrase",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 0.0,
+      "recall@8": 0.0,
+      "rr": 0.0,
+      "ndcg@8": 0.0,
+      "section_acc@1": 0.0,
+      "returned": 5
+     },
+     {
+      "qid": "unet-15",
+      "type": "paraphrase",
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.5,
+      "ndcg@8": 0.6309297535714575,
+      "section_acc@1": 0.0,
+      "returned": 5
+     },
+     {
+      "qid": "unet-16",
+      "type": "section_scoped",
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.25,
+      "ndcg@8": 0.43067655807339306,
+      "section_acc@1": 0.0,
+      "returned": 5
+     },
+     {
+      "qid": "unet-17",
+      "type": "section_scoped",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "unet-18",
+      "type": "section_scoped",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "unet-19",
+      "type": "typo",
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 1.0,
+      "ndcg@8": 1.0,
+      "section_acc@1": 1.0,
+      "returned": 5
+     },
+     {
+      "qid": "unet-20",
+      "type": "typo",
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@8": 1.0,
+      "rr": 0.5,
+      "ndcg@8": 0.6309297535714575,
+      "section_acc@1": 0.0,
+      "returned": 5
+     }
+    ]
+   }
+  },
+  "answer": {
+   "chat": {
+    "benchmark": "answer",
+    "split": "dev",
+    "questions": 137,
+    "answerable": 107,
+    "not_in_paper": 30,
+    "key_fact_share": {
+     "value": 0.7850467289719626,
+     "ci95": [
+      0.705607476635514,
+      0.8598130841121495
+     ],
+     "n": 107
+    },
+    "all_key_facts": {
+     "value": 0.7570093457943925,
+     "ci95": [
+      0.6728971962616822,
+      0.8411214953271028
+     ],
+     "n": 107
+    },
+    "judge_score_0_2": {
+     "value": 1.560747663551402,
+     "ci95": [
+      1.411214953271028,
+      1.691588785046729
+     ],
+     "n": 107
+    },
+    "citation_precision": {
+     "value": 0.9564102564102565,
+     "ci95": [
+      0.9230769230769231,
+      0.987179487179487
+     ],
+     "n": 130
+    },
+    "citation_precision_pooled": {
+     "value": 0.9624413145539906,
+     "n": 213
+    },
+    "citation_recall": {
+     "value": 0.7757009345794392,
+     "ci95": [
+      0.7009345794392523,
+      0.8504672897196262
+     ],
+     "n": 107
+    },
+    "faithfulness_unsupported_numbers": {
+     "value": 0,
+     "answers_with_any": 0
+    },
+    "refusal": {
+     "precision": {
+      "value": 0.7631578947368421,
+      "ci95": [
+       0.6086297760210804,
+       0.9020308123249299
+      ],
+      "n": 137
+     },
+     "recall": {
+      "value": 0.9666666666666667,
+      "ci95": [
+       0.8857142857142857,
+       1.0
+      ],
+      "n": 137
+     },
+     "f1": {
+      "value": 0.8529411764705883,
+      "ci95": [
+       0.7419354838709677,
+       0.9375192901234568
+      ],
+      "n": 137
+     }
+    },
+    "per_question": [
+     {
+      "qid": "adam-01",
+      "type": "factual_number",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": false,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "The minibatch size used in the convolutional neural network experiments is 128, as stated in [S3]."
+     },
+     {
+      "qid": "adam-02",
+      "type": "factual_number",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 2,
+      "cited_sentences": 2,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "The stepsize \u03b1 in our logistic regression experiments is adjusted by 1/\u221at decay, namely \u03b1t = \u03b1 \u221at that matches with our theoretical prediction from section 4 [S1]. The logistic regression classifies the class label directly on the 784 dimension image vectors [S1]."
+     },
+     {
+      "qid": "adam-03",
+      "type": "factual_number",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 0.5,
+      "all_key_facts": false,
+      "cited_gold": false,
+      "supported_citations": 2,
+      "cited_sentences": 2,
+      "unsupported_numbers": 0,
+      "judge": 1,
+      "answer": "The IMDB movie reviews are pre-processed into bag-of-words (BoW) feature vectors including the first 10,000 most frequent words [S2]. The 10,000 dimension BoW feature vector for each review is highly sparse [S2]."
+     },
+     {
+      "qid": "adam-04",
+      "type": "method_definition",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 2,
+      "cited_sentences": 2,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "The paper proposes Adam, an algorithm for first-order gradient-based optimization of stochastic objective functions, based on adaptive estimates of lower-order moments [S2]. The method is straightforward to implement, computationally efficient, has little memory requirements, and is well suited for problems that are large in terms of data and/or parameters [P1][S4]."
+     },
+     {
+      "qid": "adam-05",
+      "type": "method_definition",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 2,
+      "cited_sentences": 2,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "The experiments keep the same parameter initialization when comparing different optimization algorithms [S1]. The hyper-parameters, such as learning rate and momentum, are searched over a dense grid and the results are reported using the best hyper-parameter setting [S1]."
+     },
+     {
+      "qid": "adam-06",
+      "type": "method_definition",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 2,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "The abstract describes Adam as an algorithm for first-order gradient-based optimization of stochastic objective functions, based on adaptive estimates of lower-order moments [S1]. The method is straightforward to implement, computationally efficient, has little memory requirements, and is well suited for problems that are large in terms of data and/or parameters [P1]."
+     },
+     {
+      "qid": "adam-07",
+      "type": "figure_caption",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "Figure 4 illustrates the effect of bias-correction terms (red line) versus no bias correction terms (green line) after 10 epochs (left) and 100 epochs (right) on the loss (y-axes) when learning a Variational Auto-Encoder (VAE), for different settings of stepsize \u03b1 (x-axes) and hyper-parameters \u03b21 and \u03b22 [S4]."
+     },
+     {
+      "qid": "adam-08",
+      "type": "figure_caption",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 2,
+      "cited_sentences": 2,
+      "unsupported_numbers": 0,
+      "judge": 1,
+      "answer": "Figure 2 illustrates the training of multi-layer neural networks on MNIST images, comparing Adam with the sum-of-functions (SFO) optimizer [S7]. The figure shows that Adam makes faster progress in terms of both the number of iterations and wall-clock time compared to SFO [S8]."
+     },
+     {
+      "qid": "adam-09",
+      "type": "figure_caption",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 0,
+      "answer": "Figure 3 illustrates the training cost for convolutional neural networks (CNNs) with a CIFAR-10 architecture, using different optimization methods, including Adam, Adagrad, and SGD with momentum [S4] [S8]."
+     },
+     {
+      "qid": "adam-10",
+      "type": "paraphrase",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": false,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 1,
+      "answer": "The algorithm updates exponential moving averages of the squared gradient (vt) where the hyper-parameters \u03b22 \u2208[0, 1) control the exponential decay rates of these moving averages [S9]."
+     },
+     {
+      "qid": "adam-11",
+      "type": "paraphrase",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": false,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "According to the logistic-regression experiments, both Adam and Adagrad can efficiently deal with sparse features [S1]."
+     },
+     {
+      "qid": "adam-12",
+      "type": "paraphrase",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 2,
+      "cited_sentences": 2,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "Without the bias-correction terms, if we choose \u03b22 to be infinitely close to 1 from below, then lim\u03b22\u21921 bvt = t\u22121 \u00b7 Pt i=1 g2 t  [S1]. This direct correspondence between Adam and Adagrad does not hold when removing the bias-correction terms; without bias correction, like in RMSProp, a \u03b22 infinitely close to 1 would lead to infinitely large bias, and infinitely large parameter updates [S1]."
+     },
+     {
+      "qid": "adam-13",
+      "type": "section_scoped",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "According to the text, reducing the minibatch variance through the first moment is more important in CNNs and contributes to the speed-up [S1]."
+     },
+     {
+      "qid": "adam-14",
+      "type": "section_scoped",
+      "answerable": true,
+      "refused": true,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "It's relatively easy to know the right scale of the stepsize \u03b1 in advance because the effective magnitude of the steps taken in parameter space at each timestep are approximately bounded by the stepsize setting \u03b1, i.e., |\u2206t| \u2a85\u03b1 [S3]. This can be understood as establishing a trust region around the current parameter value, beyond which the current gradient estimate does not provide sufficient information."
+     },
+     {
+      "qid": "adam-15",
+      "type": "section_scoped",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "AdaGrad is an algorithm that works well for sparse gradients [S2]."
+     },
+     {
+      "qid": "adam-16",
+      "type": "typo",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 2,
+      "cited_sentences": 2,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "The paper proposes Adam, an algorithm for first-order gradient-based optimization of stochastic objective functions, based on adaptive estimates of lower-order moments [S2]. The method is straightforward to implement, computationally efficient, has little memory requirements, and is well suited for problems that are large in terms of data and/or parameters [P1][S4]."
+     },
+     {
+      "qid": "adam-17",
+      "type": "typo",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 0.5,
+      "all_key_facts": false,
+      "cited_gold": false,
+      "supported_citations": 2,
+      "cited_sentences": 2,
+      "unsupported_numbers": 0,
+      "judge": 1,
+      "answer": "The IMDB movie reviews are pre-processed into bag-of-words (BoW) feature vectors including the first 10,000 most frequent words [S2]. The 10,000 dimension BoW feature vector for each review is highly sparse [S2]."
+     },
+     {
+      "qid": "adam-18",
+      "type": "multi_hop",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 3,
+      "cited_sentences": 3,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "The Adam method combines advantages from AdaGrad and RMSProp [S2] [S1].\n\nAdam was inspired by these two recently popular methods: AdaGrad, which works well with sparse gradients, and RMSProp, which works well in online and non-stationary settings [S1].\n\nThe method is designed to combine the advantages of two recently popular optimization methods: the ability of AdaGrad to deal with sparse gradients, and the ability of RMSProp to deal with non-stationary objectives [S2] [P2][S2]."
+     },
+     {
+      "qid": "adam-20",
+      "type": "not_in_paper",
+      "answerable": false,
+      "refused": true,
+      "key_fact_share": null,
+      "all_key_facts": null,
+      "cited_gold": null,
+      "supported_citations": 0,
+      "cited_sentences": 0,
+      "unsupported_numbers": 0,
+      "judge": null,
+      "answer": "The paper doesn't mention how Adam performs on reinforcement learning benchmarks such as Atari games."
+     },
+     {
+      "qid": "adam-21",
+      "type": "not_in_paper",
+      "answerable": false,
+      "refused": true,
+      "key_fact_share": null,
+      "all_key_facts": null,
+      "cited_gold": null,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": null,
+      "answer": "The paper doesn't mention BLEU scores for Adam on machine translation tasks.\n\nWhat the paper does say (closest passage): \u201cAdam achieves the following guarantee, for all T \u22651.\u201d [S1]"
+     },
+     {
+      "qid": "adam-22",
+      "type": "not_in_paper",
+      "answerable": false,
+      "refused": true,
+      "key_fact_share": null,
+      "all_key_facts": null,
+      "cited_gold": null,
+      "supported_citations": 1,
+      "cited_sentences": 2,
+      "unsupported_numbers": 0,
+      "judge": null,
+      "answer": "The paper doesn't mention multi-task learning explicitly. However, it does discuss the versatility of Adam in handling large-scale high-dimensional machine learning problems [S6]. The hyper-parameters of Adam are designed to be intuitive and require little tuning [P1], so adjusting them for multi-task learning would likely involve a similar approach."
+     },
+     {
+      "qid": "adam-23",
+      "type": "not_in_paper",
+      "answerable": false,
+      "refused": true,
+      "key_fact_share": null,
+      "all_key_facts": null,
+      "cited_gold": null,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": null,
+      "answer": "The paper doesn't mention which specific software framework was used to implement Adam.\n\nWhat the paper does say (closest passage): \u201cSome connections to related algorithms, on which Adam was inspired, are discussed. We also analyze the theoretical convergence properties of the algorithm and provide a regret bound on the convergence rate that is comparable to the best known results under the online convex optimization framework.\u2026\u201d [S2]"
+     },
+     {
+      "qid": "adam-24",
+      "type": "not_in_paper",
+      "answerable": false,
+      "refused": true,
+      "key_fact_share": null,
+      "all_key_facts": null,
+      "cited_gold": null,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": null,
+      "answer": "The paper doesn't mention the AdamW optimizer, so there is no comparison to be made.\n\nWhat the paper does say (closest passage): \u201cEmpirical results demonstrate that Adam works well in practice and compares favorably to other stochastic optimization methods. Finally, we discuss AdaMax, a variant of Adam based on the in\ufb01nity norm. 1\u201d [S3]"
+     },
+     {
+      "qid": "coding-agents-01",
+      "type": "factual_number",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "The percentage of task success achieved by SAFEHARNESS is 71.9% [S1], [S2], [S5]."
+     },
+     {
+      "qid": "coding-agents-03",
+      "type": "factual_number",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "The gap between GPT-6 with and without the harnesses is an order of magnitude wider than the gap between the two planners once both are harnessed [S1]."
+     },
+     {
+      "qid": "coding-agents-04",
+      "type": "method_definition",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": false,
+      "supported_citations": 1,
+      "cited_sentences": 3,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "The authors present SAFEHARNESS as the technique to close the gap in safe robot manipulation [P1]. This technique decomposes manipulation into a route phase and a contact-rich moment, allowing the agent to prioritize safety constraints during planning [P1]. By doing so, the agent can avoid collisions with obstacles throughout the task, including its contact-rich phases [S3]."
+     },
+     {
+      "qid": "coding-agents-05",
+      "type": "method_definition",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 4,
+      "cited_sentences": 4,
+      "unsupported_numbers": 0,
+      "judge": 1,
+      "answer": "The proposed method to address the gap in prioritizing the safety constraint is SAFEHARNESS, which equips the model with two obstacle-aware harnesses that enable it to prioritize the safety constraint [S2]. The first harness addresses the route phase and grounds the objects as bounding boxes, drawing candidate routes over them as sequences of waypoints [S1][S8]. The second harness handles the contact-rich moment, selecting the contact position so that the contact itself avoids the obstacle [S3]. SAFEHARNESS attains 71.9% task success and 87.5% collision avoidance, surpassing the previous SOTA by 6.5% and 27.0%, respectively [P2][S8]."
+     },
+     {
+      "qid": "coding-agents-06",
+      "type": "table_value",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 0.0,
+      "all_key_facts": false,
+      "cited_gold": false,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "According to Table 1 in passage [S2], OpenVLA-OFT's task success rate (TSR) on the Object suite of SafeLIBERO is 36.5%."
+     },
+     {
+      "qid": "coding-agents-07",
+      "type": "table_value",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 0.0,
+      "all_key_facts": false,
+      "cited_gold": false,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "According to Table 2, the Level II task success rate of the GPT-5.5 planner with Model + Skills is 31.0% [S6]."
+     },
+     {
+      "qid": "coding-agents-08",
+      "type": "table_value",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 0.0,
+      "all_key_facts": false,
+      "cited_gold": false,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 1,
+      "answer": "According to Table 2, the Level I collision-avoidance rate of the GPT-6 planner with Model + Skills is 86.0% [S4]."
+     },
+     {
+      "qid": "coding-agents-09",
+      "type": "figure_caption",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 3,
+      "cited_sentences": 3,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "Figure 3 illustrates a successful SAFEHARNESS rollout versus failure without it on SafeLIBERO [S7]. The task is to place the orange juice in the basket without hitting the wine bottle [S7]. Without SAFEHARNESS (top row), the agent hits the obstacle en route to the grasp; with SAFEHARNESS (bottom rows), the agent detours around it and finishes collision-free [S7]."
+     },
+     {
+      "qid": "coding-agents-10",
+      "type": "figure_caption",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 0.5,
+      "all_key_facts": false,
+      "cited_gold": true,
+      "supported_citations": 3,
+      "cited_sentences": 3,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "Figure 2 illustrates SAFEHARNESS overview, which is cut into phases at its contact events [S7]. The task is grounded as boxes, and both components run once per phase [S7]. Obstacle-aware route planning plans the route of the current phase, verifies it against the obstacle, and only then executes it, with a failed verification or a halt during execution sending the loop back to planning [S7]."
+     },
+     {
+      "qid": "coding-agents-11",
+      "type": "figure_caption",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "Figure 1 illustrates that SAFEHARNESS puts safety on par with task completion, where a coding agent receives a task instruction with a safety constraint, along with observation images, and is equipped with obstacle-aware route planning and obstacle-aware contact execution to enforce safety throughout the task [S7]."
+     },
+     {
+      "qid": "coding-agents-12",
+      "type": "paraphrase",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "The mechanism that limits the frequency of accessing route information to prevent model degradation is the bound on the number of times the route-plan image may be read during the execution of a route, which removes redundant views without withholding information [S6]."
+     },
+     {
+      "qid": "coding-agents-13",
+      "type": "paraphrase",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 0.0,
+      "all_key_facts": false,
+      "cited_gold": false,
+      "supported_citations": 0,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 1,
+      "answer": "The suitable point to divide a complex action into smaller parts is after the route phase and before the contact-rich moment, as described in [S1]. This division allows for the consideration of safety constraints during both phases, ensuring that the robot manipulates its environment safely.\n\nGeneral background (not from this paper): In robotics, dividing complex actions into smaller parts can be a useful strategy to improve task execution. By breaking down an action into simpler components, robots can better understand their environment and make more informed decisions about how to proceed. This approach is often used in conjunction with other techniques, such as planning or control, to ensure that the robot achieves its goals while avoiding obstacles and ensuring safety."
+     },
+     {
+      "qid": "coding-agents-14",
+      "type": "paraphrase",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": false,
+      "supported_citations": 2,
+      "cited_sentences": 2,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "A novel approach to controlling devices without requiring specialized instruction is coding agents, where a language model writes the robot controller as a program that calls perception and control skills [S3]. This approach allows for generalization across tasks without robot-specific training [S2]."
+     },
+     {
+      "qid": "coding-agents-15",
+      "type": "section_scoped",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "According to [S1], a coding agent can improve its own code by rewriting controller code from an observed failure [24], repairing its code and growing a skill library through evolutionary search [30], accumulating skills with a human in the loop [32], self-improving on real hardware [45], and trading test-time compute for reliability [13]."
+     },
+     {
+      "qid": "coding-agents-16",
+      "type": "section_scoped",
+      "answerable": true,
+      "refused": true,
+      "key_fact_share": 0.0,
+      "all_key_facts": false,
+      "cited_gold": false,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 0,
+      "answer": "The paper doesn't mention a specific instruction that makes the coding agent for robot manipulation safe. The safety issue arises from the planning phase, where the stated constraint never becomes a priority [S1]."
+     },
+     {
+      "qid": "coding-agents-17",
+      "type": "section_scoped",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "The coding agent lacks the notion of replanning when the route it chose turns infeasible midway [S1]."
+     },
+     {
+      "qid": "coding-agents-18",
+      "type": "typo",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 4,
+      "cited_sentences": 4,
+      "unsupported_numbers": 0,
+      "judge": 1,
+      "answer": "The proposed method to address the gap in prioritizing the safety constraint is SAFEHARNESS, which equips the model with two obstacle-aware harnesses that enable it to prioritize the safety constraint [S2]. The first harness addresses the route phase and grounds the objects as bounding boxes, drawing candidate routes over them as sequences of waypoints [S1][S8]. The second harness handles the contact-rich moment, selecting the contact position so that the contact itself avoids the obstacle [S3]. SAFEHARNESS attains 71.9% task success and 87.5% collision avoidance, surpassing the previous SOTA by 6.5% and 27.0%, respectively [P2][S8]."
+     },
+     {
+      "qid": "coding-agents-22",
+      "type": "not_in_paper",
+      "answerable": false,
+      "refused": true,
+      "key_fact_share": null,
+      "all_key_facts": null,
+      "cited_gold": null,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": null,
+      "answer": "The paper doesn't mention how SAFEHARNESS performs on assembly tasks such as peg instruction.\n\nWhat the paper does say (closest passage): \u201cWe propose SAFEHARNESS to address the gap that the coding agent fails to accord safety the same priority as task completion. SAFEHARNESS addresses this gap by equipping the model with two obstacle-aware harnesses that give it the ability to prioritize the safety constraint (Fig. 1).\u201d [S1]"
+     },
+     {
+      "qid": "coding-agents-23",
+      "type": "not_in_paper",
+      "answerable": false,
+      "refused": true,
+      "key_fact_share": null,
+      "all_key_facts": null,
+      "cited_gold": null,
+      "supported_citations": 2,
+      "cited_sentences": 2,
+      "unsupported_numbers": 0,
+      "judge": null,
+      "answer": "The paper doesn't mention how SAFEHARNESS handles moving (dynamic) obstacles. The obstacles in the scene are grounded as bounding boxes, and a route over them is drawn as a sequence of waypoints [S1]. The design of SAFEHARNESS follows from this observation: it serves a mechanism external to the context that re-applies at each step by a stateless verification tool [S4]."
+     },
+     {
+      "qid": "coding-agents-24",
+      "type": "not_in_paper",
+      "answerable": false,
+      "refused": true,
+      "key_fact_share": null,
+      "all_key_facts": null,
+      "cited_gold": null,
+      "supported_citations": 5,
+      "cited_sentences": 5,
+      "unsupported_numbers": 0,
+      "judge": null,
+      "answer": "According to [S1], SAFEHARNESS attains 71.9% task success and 87.5% collision avoidance, surpassing the previous SOTA by 6.5% and 27.0%, respectively.\n\nCompared with the same agent without harnesses, these results represent 2.3\u00d7 and 1.5\u00d7 improvements, respectively [S2].\n\nAccording to [S3], SAFEHARNESS attains the best average TSR and the best average CAR in Tab. 1, at 71.9 and 87.5 under GPT-6, ahead of AEGIS [15], the strongest prior method, on both axes.\n\nThe results also show that compared with the same agent without harnesses, these results represent 2.3\u00d7 and 1.5\u00d7 improvements, respectively [S4].\n\nAccording to [S7], SAFEHARNESS reaches 71.9% task success and 87.5% collision avoidance on SafeLIBERO, which is 40.9 and 28.5 points above the same agent without SAFEHARNESS.\n\nThe paper doesn't mention any results reported by a huang user study of SAFEHARNESS."
+     },
+     {
+      "qid": "coding-agents-25",
+      "type": "not_in_paper",
+      "answerable": false,
+      "refused": true,
+      "key_fact_share": null,
+      "all_key_facts": null,
+      "cited_gold": null,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": null,
+      "answer": "The paper doesn't mention the accuracy of the SAM-3 segmentation model on the SafeLIBERO scenes.\n\nWhat the paper does say (closest passage): \u201cWe reuse its coding-agent loop, its frozen \u03c00.5 [19] checkpoint, and the original Harness VLA skill memory for LIBERO [28], all unchanged. We also adapt the same segmentation model of SAM-3[7]. Our main difference is equipping with the two obstacle-aware harnesses of Sec.\u201d [S1]"
+     },
+     {
+      "qid": "coding-agents-26",
+      "type": "not_in_paper",
+      "answerable": false,
+      "refused": true,
+      "key_fact_share": null,
+      "all_key_facts": null,
+      "cited_gold": null,
+      "supported_citations": 0,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": null,
+      "answer": "The paper doesn't mention a comparison between different types of manipulation goals, such as pick-and-place and assembly, in terms of safety and efficiency when applying the proposed approach, SAFEHARNESS [P1][S2]."
+     },
+     {
+      "qid": "densenet-01",
+      "type": "factual_number",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 2,
+      "cited_sentences": 2,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "The SVHN dataset contains 32\u00d732 colored digit images [S1]. There are 73,257 images in the training set, 26,032 images in the test set, and 531,131 images for additional training [S1][S9]."
+     },
+     {
+      "qid": "densenet-02",
+      "type": "factual_number",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 0.0,
+      "all_key_facts": false,
+      "cited_gold": true,
+      "supported_citations": 2,
+      "cited_sentences": 2,
+      "unsupported_numbers": 0,
+      "judge": 0,
+      "answer": "GH is supported by the International Postdoctoral Exchange Fellowship Program of China Postdoctoral Council (No.20150015) [S1]. ZL is supported by the National Basic Research Program of China Grants 2011CBA00300, 2011CBA00301, the NSFC 61361136003 [S1]."
+     },
+     {
+      "qid": "densenet-03",
+      "type": "factual_number",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 0.5,
+      "all_key_facts": false,
+      "cited_gold": false,
+      "supported_citations": 3,
+      "cited_sentences": 3,
+      "unsupported_numbers": 0,
+      "judge": 1,
+      "answer": "DenseNets alleviate the vanishing-gradient problem [P8]. They also strengthen feature propagation [P8]. Additionally, DenseNets do not suffer from overfitting [S2], as they tend to be less prone to it due to their more efficient use of parameters [S2]."
+     },
+     {
+      "qid": "densenet-04",
+      "type": "method_definition",
+      "answerable": true,
+      "refused": true,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 0,
+      "answer": "The paper doesn't mention the specific batch sizes used for training models on ImageNet. However, it mentions that the batch size is set to 64 for CIFAR and SVHN, respectively, when training using stochastic gradient descent (SGD) [S1]."
+     },
+     {
+      "qid": "densenet-05",
+      "type": "method_definition",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "Following common practice, we use all the training data without any data augmentation, and a validation set with 6,000 images is split from the training set [S3]."
+     },
+     {
+      "qid": "densenet-07",
+      "type": "table_value",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 0.0,
+      "all_key_facts": false,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "According to Table 2, the SVHN error rate of DenseNet-BC with growth rate k = 24 and 250 layers is 17.60% [S1]."
+     },
+     {
+      "qid": "densenet-09",
+      "type": "table_value",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 0.0,
+      "all_key_facts": false,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "According to Table 2, the C10+ (CIFAR-10 with standard augmentation) error rate of the 100-layer DenseNet with growth rate k = 24 is 5.77% [S1]."
+     },
+     {
+      "qid": "densenet-10",
+      "type": "figure_caption",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 0.0,
+      "all_key_facts": false,
+      "cited_gold": false,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 0,
+      "answer": "Figure 1 illustrates the layout of a Dense Convolutional Network (DenseNet) schematically, showing that each layer receives the feature-maps of all preceding layers as input [S3]."
+     },
+     {
+      "qid": "densenet-11",
+      "type": "figure_caption",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": false,
+      "supported_citations": 2,
+      "cited_sentences": 2,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "Figure 3 illustrates the comparison of DenseNets and ResNets top-1 error rates on the ImageNet validation dataset as a function of learned parameters (left) and FLOPs during test-time (right) [S2]. The results presented in the figure reveal that DenseNets perform on par with state-of-the-art ResNets, whilst requiring significantly fewer parameters and computation to achieve comparable performance [S2]."
+     },
+     {
+      "qid": "densenet-12",
+      "type": "figure_caption",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 0.0,
+      "all_key_facts": false,
+      "cited_gold": false,
+      "supported_citations": 3,
+      "cited_sentences": 3,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "Figure 5 illustrates a heat-map for all three dense blocks, showing the average absolute weight assigned to connections with layer s within a block [S3]. This indicates that features extracted by very early layers are, indeed, directly used by deep layers throughout the same dense block [S3]. The plot shows that all layers spread their weights over many inputs within the same block, and the transition layers also spread their weight across all layers within the preceding dense block, indicating information flow from the first to the last layers of the DenseNet through few indirections [S3]."
+     },
+     {
+      "qid": "densenet-13",
+      "type": "paraphrase",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 0.0,
+      "all_key_facts": false,
+      "cited_gold": true,
+      "supported_citations": 2,
+      "cited_sentences": 2,
+      "unsupported_numbers": 0,
+      "judge": 0,
+      "answer": "The problem that drives innovation in modern neural networks is the vanishing-gradient problem and feature redundancy, which are limitations of deep convolutional neural networks [P2]. The recent resurgence in popularity of neural networks has also revived this research domain [S1]."
+     },
+     {
+      "qid": "densenet-14",
+      "type": "paraphrase",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 4,
+      "cited_sentences": 4,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "The 250-layer DenseNet-BC doesn't further improve the performance over its shorter counterpart on SVHN, which may be explained by that SVHN is a relatively easy task, and extremely deep models may overfit to the training set [S1]. The DenseNet with L = 100 and k = 24 also surpasses the current best result achieved by wide ResNet on SVHN [S1]. The 250-layer DenseNet-BC has only 15.3M parameters, but it consistently outperforms other models such as FractalNet and Wide ResNets that have more than 30M parameters [P4][S2]. A DenseNet-BC with L = 100 and k = 12 achieves comparable performance (e.g., 4.51% vs 4.62% error on C10+, 22.27% vs 22.71% error on C100+) as the 1001-layer pre-activation ResNet using 90% fewer parameters [P4][S2]."
+     },
+     {
+      "qid": "densenet-15",
+      "type": "paraphrase",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 3,
+      "cited_sentences": 3,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "Besides better parameter eficiency, one big advantage of DenseNets is their improved flow of information and gradients throughout the network, which makes them easy to train [S1]. This helps training of deeper network architectures [S1]. Each layer has direct access to the gradients from the loss function and the original input signal, leading to an implicit deep supervision [S1]."
+     },
+     {
+      "qid": "densenet-16",
+      "type": "section_scoped",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 0.5,
+      "all_key_facts": false,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 0,
+      "answer": "Each layer has L(L+1)/2 direct connections to every other layer in a feed-forward fashion, allowing each layer to access the feature-maps of all preceding layers [S1]."
+     },
+     {
+      "qid": "densenet-17",
+      "type": "section_scoped",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "FractalNets repeatedly combine several parallel layer sequences with different numbers of convolutional blocks to obtain a large nominal depth, while maintaining many short paths in the network [S1]."
+     },
+     {
+      "qid": "densenet-18",
+      "type": "section_scoped",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 0.0,
+      "all_key_facts": false,
+      "cited_gold": true,
+      "supported_citations": 3,
+      "cited_sentences": 3,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "The DenseNet-BC architecture is particularly efficient because it utilizes parameters more efficiently than alternative architectures, such as ResNets [S2]. The results in Table 2 indicate that DenseNets require fewer parameters to achieve comparable accuracy [P5][S1]. For example, a 100-layer DenseNet with only 0.8M parameters achieves comparable performance (e.g., 4.51% vs 4.62% error on C10+, 22.27% vs 22.71% error on C100+) as the 1001-layer pre-activation ResNet using 90% fewer parameters [S5]."
+     },
+     {
+      "qid": "densenet-19",
+      "type": "typo",
+      "answerable": true,
+      "refused": true,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 0,
+      "answer": "The paper doesn't mention the specific batch sizes used for training models on ImageNet. However, it mentions that the batch size is set to 64 for CIFAR and SVHN, respectively, when training using stochastic gradient descent (SGD) [S1]."
+     },
+     {
+      "qid": "densenet-22",
+      "type": "not_in_paper",
+      "answerable": false,
+      "refused": true,
+      "key_fact_share": null,
+      "all_key_facts": null,
+      "cited_gold": null,
+      "supported_citations": 0,
+      "cited_sentences": 0,
+      "unsupported_numbers": 0,
+      "judge": null,
+      "answer": "The paper doesn't mention the inference latency of DenseNet-BC on a mobile phone."
+     },
+     {
+      "qid": "densenet-23",
+      "type": "not_in_paper",
+      "answerable": false,
+      "refused": true,
+      "key_fact_share": null,
+      "all_key_facts": null,
+      "cited_gold": null,
+      "supported_citations": 0,
+      "cited_sentences": 0,
+      "unsupported_numbers": 0,
+      "judge": null,
+      "answer": "The paper doesn't mention how many hours it took to train DenseNet-BC on ImageNet."
+     },
+     {
+      "qid": "densenet-24",
+      "type": "not_in_paper",
+      "answerable": false,
+      "refused": true,
+      "key_fact_share": null,
+      "all_key_facts": null,
+      "cited_gold": null,
+      "supported_citations": 2,
+      "cited_sentences": 2,
+      "unsupported_numbers": 0,
+      "judge": null,
+      "answer": "The paper doesn't mention specific applications like autonomous vehicles or surveillance systems. However, it does highlight the benefits of DenseNets in terms of reduced parameters and computation requirements, which could be beneficial for real-time processing tasks [S3]. The architecture's ability to learn more compact and accurate models with fewer parameters may also make it suitable for resource-constrained environments [S1]."
+     },
+     {
+      "qid": "densenet-25",
+      "type": "not_in_paper",
+      "answerable": false,
+      "refused": true,
+      "key_fact_share": null,
+      "all_key_facts": null,
+      "cited_gold": null,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": null,
+      "answer": "The paper doesn't mention anything about medical image segmentation. The paper only discusses the performance of DenseNets on object recognition benchmark tasks (CIFAR-10, CIFAR-100, SVHN, and ImageNet) [S3]."
+     },
+     {
+      "qid": "densenet-26",
+      "type": "not_in_paper",
+      "answerable": false,
+      "refused": true,
+      "key_fact_share": null,
+      "all_key_facts": null,
+      "cited_gold": null,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": null,
+      "answer": "The paper doesn't mention the COCO object detection benchmark. The paper only mentions that DenseNets are evaluated on four highly competitive object recognition benchmark tasks (CIFAR-10, CIFAR-100, SVHN, and ImageNet) [P2][S4]."
+     },
+     {
+      "qid": "resnet-01",
+      "type": "factual_number",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": false,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 0,
+      "answer": "The network inputs are 32\u00d732 images, with the per-pixel mean subtracted [S1]."
+     },
+     {
+      "qid": "resnet-02",
+      "type": "factual_number",
+      "answerable": true,
+      "refused": true,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 1,
+      "answer": "The paper doesn't mention a direct comparison between hierarchical basis preconditioning solvers and standard solvers that are unaware of the residual nature of the solutions. However, it mentions that these solvers converge much faster than standard solvers that are unaware of the residual nature of the solutions [S6]. This suggests that hierarchical basis preconditioning solvers have an advantage over standard solvers in terms of convergence speed."
+     },
+     {
+      "qid": "resnet-03",
+      "type": "factual_number",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 0.0,
+      "all_key_facts": false,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "Residual Representations, VLAD, Fisher Vector, and encoding residual vectors are mentioned as being powerful for image retrieval and classification [S1]."
+     },
+     {
+      "qid": "resnet-04",
+      "type": "method_definition",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": false,
+      "supported_citations": 9,
+      "cited_sentences": 9,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "The object detection method used in this experiment is Faster R-CNN [32] [S1].\n\nThe models are initialized by the ImageNet classification models and then fine-tuned on the object detection data [S1].\n\nWe adopt the idea of \"Networks on Conv feature maps\" (NoC) [33] to address this issue [S1]. We compute the full-image shared conv feature maps using those layers whose strides on the image are no greater than 16 pixels [S1].\n\nThe networks are pre-trained on the 1000-class ImageNet classification set, and then fine-tuned on the DET data [S1] [S3].\n\nWe split the validation set into two parts (val1/val2) following [8] [S3]. We fine-tune the detection models using the DET training set and the val1 set [S3]. The val2 set is used for validation [S3].\n\nThe object detection algorithm for ImageNet DET is the same as that for MS COCO in Table 9 [S3]."
+     },
+     {
+      "qid": "resnet-05",
+      "type": "method_definition",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "According to [S3], in the first comparison of plain and residual networks on ImageNet (Table 2 and Fig. 4 right), all shortcuts are identity mapping for all shortcuts, with zero-padding for increasing dimensions (option A)."
+     },
+     {
+      "qid": "resnet-07",
+      "type": "table_value",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 0.0,
+      "all_key_facts": false,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 0,
+      "answer": "The top-5 error of ResNet-34 B is 7.46% (Table 3) [S5]."
+     },
+     {
+      "qid": "resnet-08",
+      "type": "table_value",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": false,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "The top-1 error of ResNet-50 with 10-crop testing on ImageNet validation is 22.85% [S2]."
+     },
+     {
+      "qid": "resnet-09",
+      "type": "table_value",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "The top-1 error of ResNet-152 on the ImageNet validation set is 19.38% [S5]."
+     },
+     {
+      "qid": "resnet-10",
+      "type": "figure_caption",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "Figure 5 illustrates a deeper residual function F for ImageNet, with a building block (on 56\u00d756 feature maps) as in Fig. 3 for ResNet-34, and a \"bottleneck\" building block for ResNet-50/101/152 [S1]."
+     },
+     {
+      "qid": "resnet-11",
+      "type": "figure_caption",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 2,
+      "cited_sentences": 2,
+      "unsupported_numbers": 0,
+      "judge": 1,
+      "answer": "Figure 3 illustrates example network architectures for ImageNet, including a VGG-19 model as a reference, a plain network with 34 parameter layers, and a residual network with 34 parameter layers [S6]. The dotted shortcuts in the residual network increase dimensions [S6]."
+     },
+     {
+      "qid": "resnet-12",
+      "type": "figure_caption",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": false,
+      "supported_citations": 2,
+      "cited_sentences": 2,
+      "unsupported_numbers": 0,
+      "judge": 0,
+      "answer": "Fig. 4 illustrates the training procedure for both the 18-layer and 34-layer plain nets, showing that the deeper net has higher validation error and exhibits the degradation problem, where accuracy gets saturated and then degrades rapidly [S3]. The figure also shows that the 34-layer plain net has higher training error throughout the whole training procedure, even though the solution space of the 18-layer plain network is a subspace of that of the 34-layer one [S9]."
+     },
+     {
+      "qid": "resnet-13",
+      "type": "paraphrase",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 0.5,
+      "all_key_facts": false,
+      "cited_gold": true,
+      "supported_citations": 4,
+      "cited_sentences": 4,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "The proposed approach reformulates layers as learning residual functions with reference to layer inputs, making it easier to optimize networks up to 152 layers deep [P4]. The form of the residual function F is flexible, and experiments in this paper involve a function F that has two or three layers [S1]. Rather than expect stacked layers to approximate an underlying mapping H(x), we explicitly let these layers approximate a residual function F(x) := H(x)\u2212x [S2]. This reformulation is motivated by the counterintuitive phenomena about the degradation problem, where identity mappings provide reasonable preconditioning [S6]."
+     },
+     {
+      "qid": "resnet-14",
+      "type": "paraphrase",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 0.0,
+      "all_key_facts": false,
+      "cited_gold": false,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 0,
+      "answer": "The one-by-one layers in the \"bottleneck\" building block (Fig. 5 right) perform projection shortcuts, which help with training and are used for increasing dimensions [S8]."
+     },
+     {
+      "qid": "resnet-15",
+      "type": "paraphrase",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 2,
+      "cited_sentences": 2,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "The alternative approach to letting individual layers learn a complex transformation is residual learning, which reformulates layers as learning residual functions with reference to layer inputs [P4]. This approach hypothesizes that it is easier to optimize the residual mapping than to optimize the original, unreferenced mapping [S1]."
+     },
+     {
+      "qid": "resnet-16",
+      "type": "section_scoped",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "The authors suggest that strong regularization such as maxout [10] or dropout [14] could potentially improve results, which they plan to study in the future [S8]."
+     },
+     {
+      "qid": "resnet-17",
+      "type": "section_scoped",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "The learning rate starts from 0.1 and is divided by 10 when the error plateaus, [S3]."
+     },
+     {
+      "qid": "resnet-18",
+      "type": "section_scoped",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 2,
+      "cited_sentences": 2,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "The conditions under which we can fairly compare plain and residual networks are that they simultaneously have the same number of parameters, depth, width, and computational cost (except for the negligible element-wise addition) [S1]. The dimensions of x and F must be equal in Eqn.(1), and if this is not the case, we can perform a linear projection Ws by the shortcut connections to match the dimensions [S1]."
+     },
+     {
+      "qid": "resnet-19",
+      "type": "typo",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 0.0,
+      "all_key_facts": false,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "Residual Representations, VLAD, Fisher Vector, and encoding residual vectors are mentioned as being powerful for image retrieval and classification [S1]."
+     },
+     {
+      "qid": "resnet-20",
+      "type": "typo",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 6,
+      "cited_sentences": 6,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "The object detection method used in this experiment is Faster R-CNN [32] [S1].\n\nThe models are initialized by the ImageNet classification models and then fine-tuned on the object detection data [S1].\n\nWe adopt the idea of \"Networks on Conv feature maps\" (NoC) [33] to address this issue [S1]. We compute the full-image shared conv feature maps using those layers whose strides on the image are no greater than 16 pixels [S1].\n\nThe networks are pre-trained on the 1000-class ImageNet classification set, and then fine-tuned on the DET data [S1] [S3].\n\nWe do not use other ILSVRC 2015 data. Our single model with ResNet-101 has a good generalization performance on other recognition tasks [S2][P1]."
+     },
+     {
+      "qid": "resnet-23",
+      "type": "not_in_paper",
+      "answerable": false,
+      "refused": true,
+      "key_fact_share": null,
+      "all_key_facts": null,
+      "cited_gold": null,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": null,
+      "answer": "The paper doesn't mention the exact number of hours of wall-clock time it took to train ResNet-152 on ImageNet. However, according to [S5], the 152-layer ResNet has 11.3 billion FLOPs and uses option B for increasing dimensions. This model has 3.8 billion FLOPs."
+     },
+     {
+      "qid": "resnet-24",
+      "type": "not_in_paper",
+      "answerable": false,
+      "refused": true,
+      "key_fact_share": null,
+      "all_key_facts": null,
+      "cited_gold": null,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": null,
+      "answer": "The paper doesn't mention the inference latency for ResNet-50.\n\nWhat the paper does say (closest passage): \u201c50-layer ResNet: We replace each 2-layer block in the 4Deeper non-bottleneck ResNets (e.g., Fig. 5 left) also gain accuracy from increased depth (as shown on CIFAR-10), but are not as economical as the bottleneck ResNets. So the usage of bottleneck designs is mainly due to practical considerations.\u201d [S1]"
+     },
+     {
+      "qid": "resnet-25",
+      "type": "not_in_paper",
+      "answerable": false,
+      "refused": true,
+      "key_fact_share": null,
+      "all_key_facts": null,
+      "cited_gold": null,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": null,
+      "answer": "The paper doesn't mention video action recognition benchmarks. The paper focuses on image recognition tasks, such as ImageNet classification, detection, and localization, as well as object detection on PASCAL VOC 2007 and 2012, and COCO [P1][S2]."
+     },
+     {
+      "qid": "resnet-26",
+      "type": "not_in_paper",
+      "answerable": false,
+      "refused": true,
+      "key_fact_share": null,
+      "all_key_facts": null,
+      "cited_gold": null,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": null,
+      "answer": "The paper doesn't mention the specific amount of GPU memory required to train the 152-layer ResNet. However, it mentions that the 152-layer ResNet has 11.3 billion FLOPs and is trained with an 8-GPU implementation [S8]."
+     },
+     {
+      "qid": "resnet-27",
+      "type": "not_in_paper",
+      "answerable": false,
+      "refused": true,
+      "key_fact_share": null,
+      "all_key_facts": null,
+      "cited_gold": null,
+      "supported_citations": 0,
+      "cited_sentences": 0,
+      "unsupported_numbers": 0,
+      "judge": null,
+      "answer": "The paper doesn't mention the energy consumption in kWh to train the ImageNet models."
+     },
+     {
+      "qid": "team-report-01",
+      "type": "factual_number",
+      "answerable": true,
+      "refused": true,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "The paper doesn't mention the specific problem it encountered with arXiv's API, but according to [S1], arXiv answered HTTP 406 to TLS connections that negotiated ALPN on cache-miss requests."
+     },
+     {
+      "qid": "team-report-02",
+      "type": "factual_number",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": false,
+      "supported_citations": 2,
+      "cited_sentences": 2,
+      "unsupported_numbers": 0,
+      "judge": 1,
+      "answer": "The system uses a threshold value of 0.35 to create notifications for new-paper alerts [S2]. The threshold is used in Algorithm 4, which runs every four hours under APScheduler and reuses the recommendation logic of Algorithm 2 [S8]."
+     },
+     {
+      "qid": "team-report-03",
+      "type": "factual_number",
+      "answerable": true,
+      "refused": true,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 1,
+      "answer": "The paper doesn't mention the maximum score that would be reached if there was no normalization. However, it does provide information on how normalization affects the scores in Equation (2) and Fig. 6. Without normalisation, a library spread over five categories capped every score at about 0.67 and made the alert threshold unreachable [S2]."
+     },
+     {
+      "qid": "team-report-04",
+      "type": "method_definition",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "BM25 is computed over all chunks of the requested papers [S1]."
+     },
+     {
+      "qid": "team-report-05",
+      "type": "method_definition",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 2,
+      "cited_sentences": 2,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "The Cornell University arXiv metadata snapshot is used to train the arXiv Category Classifier [S1]. The label set is the same whitelist used by the Discover filter: cs.LG, cs.AI, cs.CV, cs.CL, cs.RO, cs.NE, cs.IR, cs.CR and stat.ML [S1]."
+     },
+     {
+      "qid": "team-report-06",
+      "type": "figure_caption",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "Fig. 2 illustrates the ingestion pipeline executed as a background task and the query pipeline for grounded question answering with hybrid retrieval and cross-encoder re-ranking [S1]."
+     },
+     {
+      "qid": "team-report-07",
+      "type": "figure_caption",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 2,
+      "cited_sentences": 2,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "The system follows a three-tier architecture with a presentation tier built using React 18, a backend tier utilizing FastAPI, and a data tier employing PostgreSQL [P1]. The figure illustrates the system architecture of the AI Research Paper Assistant [S7]."
+     },
+     {
+      "qid": "team-report-08",
+      "type": "figure_caption",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "Figure 6 illustrates micro precision, micro recall, micro F1-score, and macro F1-score of the classifier as a function of the decision threshold [S1]."
+     },
+     {
+      "qid": "team-report-09",
+      "type": "paraphrase",
+      "answerable": true,
+      "refused": true,
+      "key_fact_share": 0.0,
+      "all_key_facts": false,
+      "cited_gold": true,
+      "supported_citations": 2,
+      "cited_sentences": 2,
+      "unsupported_numbers": 0,
+      "judge": 0,
+      "answer": "The paper doesn't mention why the classifier's micro F1-score is higher than its macro F1-score, but it does provide some insight into this difference in [S1]. The broad, overlapping categories cs.LG, cs.AI and stat.ML reach F1 between 0.61 and 0.64, and neural and evolutionary computing (cs.NE) is the weakest category (recall 0.359) [S7]."
+     },
+     {
+      "qid": "team-report-10",
+      "type": "paraphrase",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 0.0,
+      "all_key_facts": false,
+      "cited_gold": true,
+      "supported_citations": 3,
+      "cited_sentences": 3,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "Each feature of the system was verified end to end against live data, using fresh accounts where relevant [S1]. The verification procedure for each feature is summarised in Table VIII [S2]. Every answer is linked to the pages it came from, so a claim can be verified in seconds instead of by rereading the paper [S3]."
+     },
+     {
+      "qid": "team-report-11",
+      "type": "paraphrase",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 0,
+      "answer": "The bag-of-words model sees little evidence for cs.LG, cs.AI, and stat.ML because these categories are frequently added as secondary labels to papers whose text is mainly about an application (for example a vision or language task), so the model misses 1,944 of 4,335 positive papers in cs.LG [S1]."
+     },
+     {
+      "qid": "team-report-12",
+      "type": "section_scoped",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 2,
+      "cited_sentences": 2,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "The decision threshold was varied from 0.1 to 0.7 [S1]. Lowering it to 0.3 raises micro recall from 0.680 to 0.804 while micro precision falls from 0.854 to 0.759; the micro F1-score peaks at 0.781 and the macro F1-score at 0.756 (against 0.715 at 0.5) [S1]."
+     },
+     {
+      "qid": "team-report-13",
+      "type": "section_scoped",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "The main type of error that dominates in every category is false negatives [S2]."
+     },
+     {
+      "qid": "team-report-14",
+      "type": "section_scoped",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "The AI Research Paper Assistant is presented as a full-stack web application that combines retrieval-augmented generation (RAG) with a lightweight arXiv category classifier [S1]."
+     },
+     {
+      "qid": "team-report-15",
+      "type": "typo",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "BM25 is computed over all chunks of the requested papers [S1]."
+     },
+     {
+      "qid": "team-report-16",
+      "type": "typo",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 2,
+      "cited_sentences": 2,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "The Cornell University arXiv metadata snapshot is used to train the arXiv Category classifier [S1]. The label set is the same whitelist used by the Discover filter: cs.LG, cs.AI, cs.CV, cs.CL, cs.RO, cs.NE, cs.IR, cs.CR and stat.ML [S1]."
+     },
+     {
+      "qid": "team-report-19",
+      "type": "not_in_paper",
+      "answerable": false,
+      "refused": true,
+      "key_fact_share": null,
+      "all_key_facts": null,
+      "cited_gold": null,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": null,
+      "answer": "The paper doesn't mention anything about the system answering in Hindi or any other non-English language. The entire discussion is focused on English-language papers and abstracts, with no mention of translation capabilities.\n\nWhat the paper does say (closest passage): \u201cLarge language models (LLMs) appear to solve the second problem, but they are known to produce fluent statements that are not supported by any source [1]. Retrieval-augmented generation (RAG) mitigates this by retrieving passages from a document collection and conditioning the model on them [2],\u2026\u201d [S1]"
+     },
+     {
+      "qid": "team-report-20",
+      "type": "not_in_paper",
+      "answerable": false,
+      "refused": true,
+      "key_fact_share": null,
+      "all_key_facts": null,
+      "cited_gold": null,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": null,
+      "answer": "The paper doesn't mention the average time it takes for the system to process and answer a question about a paper. However, according to [S4], \"A typical text PDF is ready in about 5 s\" during the search, import, and ingestion process. This might not directly relate to answering a question, but it gives an idea of the overall processing time."
+     },
+     {
+      "qid": "team-report-21",
+      "type": "not_in_paper",
+      "answerable": false,
+      "refused": true,
+      "key_fact_share": null,
+      "all_key_facts": null,
+      "cited_gold": null,
+      "supported_citations": 0,
+      "cited_sentences": 0,
+      "unsupported_numbers": 0,
+      "judge": null,
+      "answer": "The paper doesn't mention a mobile app version of the system for Android or iOS."
+     },
+     {
+      "qid": "team-report-22",
+      "type": "not_in_paper",
+      "answerable": false,
+      "refused": false,
+      "key_fact_share": null,
+      "all_key_facts": null,
+      "cited_gold": null,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": null,
+      "answer": "The system handles ambiguity in natural language queries by using a cross-encoder relevance score (sce) to rank chunks from the user's private library, as described in Equation (1). This approach allows the system to return an answer that states explicitly when the retrieved context does not contain the information [S1]."
+     },
+     {
+      "qid": "team-report-23",
+      "type": "not_in_paper",
+      "answerable": false,
+      "refused": true,
+      "key_fact_share": null,
+      "all_key_facts": null,
+      "cited_gold": null,
+      "supported_citations": 0,
+      "cited_sentences": 0,
+      "unsupported_numbers": 0,
+      "judge": null,
+      "answer": "The paper doesn't mention anything about a user study with students finding out about the system's usefulness."
+     },
+     {
+      "qid": "unet-01",
+      "type": "factual_number",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "The ISBI cell tracking challenge was held in 2014 and 2015, as mentioned in [S2], [S3], and [S4]."
+     },
+     {
+      "qid": "unet-02",
+      "type": "factual_number",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "The EM segmentation challenge started at ISBI 2012 [S1][P1]."
+     },
+     {
+      "qid": "unet-03",
+      "type": "factual_number",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "The u-net architecture has a very reasonable training time of only 10 hours on a NVidia Titan GPU (6 GB) [S1]."
+     },
+     {
+      "qid": "unet-04",
+      "type": "method_definition",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 2,
+      "cited_sentences": 2,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "The author proposes the use of a weighted loss, where the separating background labels between touching cells obtain a large weight in the loss function [S2]. This technique is used to separate touching objects of the same class [S1][S2]."
+     },
+     {
+      "qid": "unet-05",
+      "type": "method_definition",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 2,
+      "cited_sentences": 2,
+      "unsupported_numbers": 0,
+      "judge": 1,
+      "answer": "The network uses a high momentum (0.99) during training, such that a large number of the previously seen training samples determine the update in the current optimization step [S1]. This is done to minimize the overhead and make maximum use of the GPU memory, as the output image is smaller than the input by a constant border width due to unpadded convolutions [S1]."
+     },
+     {
+      "qid": "unet-06",
+      "type": "method_definition",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 2,
+      "cited_sentences": 2,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "The separation border is computed using morphological operations [S1]. The weight map is then computed as w(x) = wc(x) + w0 \u00b7 exp \u2212(d1(x) + d2(x))2 2\u03c32 !, where d1 and d2 denote the distance to the border of the nearest cell and the second nearest cell, respectively [S1]."
+     },
+     {
+      "qid": "unet-07",
+      "type": "table_value",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "According to Table 1, the u-net has a pixel error of 0.0611 [S1]."
+     },
+     {
+      "qid": "unet-08",
+      "type": "table_value",
+      "answerable": true,
+      "refused": true,
+      "key_fact_share": 0.0,
+      "all_key_facts": false,
+      "cited_gold": false,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 0,
+      "answer": "The paper doesn't mention DIVE's warping error in Table 1, but it does mention that DIVE-SCI has a warping error of 0.000355 [S2]."
+     },
+     {
+      "qid": "unet-09",
+      "type": "table_value",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "The pixel error of IDSIA is 0.0613 [S1]."
+     },
+     {
+      "qid": "unet-10",
+      "type": "figure_caption",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "Fig. 3 illustrates HeLa cells on glass recorded with DIC (differential interference contrast) microscopy, showing a raw image and its corresponding ground truth segmentation, as well as generated segmentation masks and a map with a pixel-wise loss weight to force the network to learn the border pixels [S1]."
+     },
+     {
+      "qid": "unet-11",
+      "type": "figure_caption",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 2,
+      "cited_sentences": 2,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "Fig. 2 illustrates the overlap-tile strategy for seamless segmentation of arbitrary large images, specifically the segmentation of neuronal structures in EM stacks [S4]. The prediction of the segmentation in the yellow area requires image data within the blue area as input, and missing input data is extrapolated by mirroring [S4]."
+     },
+     {
+      "qid": "unet-12",
+      "type": "figure_caption",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 2,
+      "cited_sentences": 2,
+      "unsupported_numbers": 0,
+      "judge": 0,
+      "answer": "Figure 1 illustrates the U-net architecture, which consists of a contracting path (left side) and an expansive path (right side) [S3][S4]. The contracting path follows the typical architecture of a convolutional network, with repeated application of two 3x3 convolutions, each followed by a ReLU and a 2x2 max pooling operation with stride 2 for downsampling [S1][S2][S4]."
+     },
+     {
+      "qid": "unet-13",
+      "type": "paraphrase",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 2,
+      "cited_sentences": 2,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "The authors won the ISBI cell tracking challenge 2015 in transmitted light microscopy images (phase contrast and DIC) by a large margin using the same network trained on these categories [S1]. They also outperformed the prior best method (a sliding-window convolutional network) on the ISBI challenge for segmentation of neuronal structures in electron microscopic stacks [S1]."
+     },
+     {
+      "qid": "unet-14",
+      "type": "paraphrase",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 0.0,
+      "all_key_facts": false,
+      "cited_gold": false,
+      "supported_citations": 2,
+      "cited_sentences": 2,
+      "unsupported_numbers": 0,
+      "judge": 1,
+      "answer": "The u-net architecture achieves a warping error of 0.0003529, which is significantly better than the sliding-window convolutional network result by Ciresan et al. [1], whose best submission had a warping error of 0.000420 [S2]. In terms of rand error, the u-net achieved a score of 0.0382, which is also significantly better than the runner-up approach with a rand error of 0.0504 [S2]."
+     },
+     {
+      "qid": "unet-15",
+      "type": "paraphrase",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 2,
+      "cited_sentences": 2,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "The preferred approach for processing images on a GPU to conserve memory is using large input tiles over a large batch size, which reduces the batch to a single image [S1]. This approach allows the network to make maximum use of the GPU memory and minimize the overhead due to unpadded convolutions [S1]."
+     },
+     {
+      "qid": "unet-16",
+      "type": "section_scoped",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "The input images and their corresponding segmentation maps are used to train the network with the stochastic gradient descent implementation of Ca\ufb00e [S1]."
+     },
+     {
+      "qid": "unet-17",
+      "type": "section_scoped",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "Every step in the expansive path consists of an upsampling of the feature map followed by a 2x2 convolution (\u201cup-convolution\u201d) that halves the number of feature channels, a concatenation with the correspondingly cropped feature map from the contracting path, and two 3x3 convolutions, each followed by a ReLU [S2]."
+     },
+     {
+      "qid": "unet-18",
+      "type": "section_scoped",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "The sliding-window strategy of Ciresan et al. is quite slow because the network must be run separately for each patch, and there is a lot of redundancy due to overlapping patches [S1]."
+     },
+     {
+      "qid": "unet-19",
+      "type": "typo",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "The u-net architecture has a very reasonable training time of only 10 hours on a NVidia Titan GPU (6 GB) [S1]."
+     },
+     {
+      "qid": "unet-20",
+      "type": "typo",
+      "answerable": true,
+      "refused": false,
+      "key_fact_share": 1.0,
+      "all_key_facts": true,
+      "cited_gold": true,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": 2,
+      "answer": "The ISBI cell tracking challenge was held in 2014 and 2015, as mentioned in [S2], [S3], and [S4]."
+     },
+     {
+      "qid": "unet-23",
+      "type": "not_in_paper",
+      "answerable": false,
+      "refused": true,
+      "key_fact_share": null,
+      "all_key_facts": null,
+      "cited_gold": null,
+      "supported_citations": 0,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": null,
+      "answer": "The paper doesn't mention how the U-Net architecture performs on datasets with varying levels of noise or artifacts. The paper only discusses its performance on specific biomedical segmentation applications, such as the ISBI challenge for segmentation of neuronal structures in electron microscopic stacks and the ISBI cell tracking challenge 2015 [P1][S2]."
+     },
+     {
+      "qid": "unet-24",
+      "type": "not_in_paper",
+      "answerable": false,
+      "refused": true,
+      "key_fact_share": null,
+      "all_key_facts": null,
+      "cited_gold": null,
+      "supported_citations": 1,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": null,
+      "answer": "The paper doesn't mention anything about the performance of U-Net on 3D volumetric MRI scans. The paper only discusses its application to biomedical segmentation tasks, specifically electron microscopic recordings and light microscopic images [S2]."
+     },
+     {
+      "qid": "unet-25",
+      "type": "not_in_paper",
+      "answerable": false,
+      "refused": true,
+      "key_fact_share": null,
+      "all_key_facts": null,
+      "cited_gold": null,
+      "supported_citations": 2,
+      "cited_sentences": 2,
+      "unsupported_numbers": 0,
+      "judge": null,
+      "answer": "The paper doesn't mention any specific examples of using the U-Net for segmentation tasks beyond biomedical images, such as natural scenes or medical ultrasound. However, it does state that the architecture can be applied easily to many more tasks [S1]. The authors are sure that the U-Net architecture can be applied easily to many more tasks [S1]."
+     },
+     {
+      "qid": "unet-26",
+      "type": "not_in_paper",
+      "answerable": false,
+      "refused": true,
+      "key_fact_share": null,
+      "all_key_facts": null,
+      "cited_gold": null,
+      "supported_citations": 0,
+      "cited_sentences": 0,
+      "unsupported_numbers": 0,
+      "judge": null,
+      "answer": "The paper doesn't mention the specific learning rate used to train U-Net."
+     },
+     {
+      "qid": "unet-27",
+      "type": "not_in_paper",
+      "answerable": false,
+      "refused": true,
+      "key_fact_share": null,
+      "all_key_facts": null,
+      "cited_gold": null,
+      "supported_citations": 0,
+      "cited_sentences": 1,
+      "unsupported_numbers": 0,
+      "judge": null,
+      "answer": "The paper doesn't mention the impact of varying hyperparameters, such as learning rate or batch size, on the performance of the U-Net network. The authors only describe their specific training strategy and do not explore the effects of different hyperparameter settings [P1]."
+     }
+    ]
+   }
+  },
+  "regression": {
+   "passed": 17,
+   "total": 18,
+   "exit_code": 1,
+   "failed": [
+    {
+     "id": "resnet-gpu-unknown",
+     "detail": "should have said it didn't know, but didn't"
+    }
+   ]
+  }
+ }
+}
