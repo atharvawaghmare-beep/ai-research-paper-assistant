@@ -35,3 +35,29 @@ line-break hyphens normalized):
 1. Validator + freeze tooling (`validate_v2.py`, `import_v2.py`, `run_all.py --gold v2`) — Claude CLI.
 2. Repair of the rows the validator lists, and the freeze — Codex, as the independent agent.
 3. Scores on gold v1 vs gold v2 side by side — Claude CLI.
+
+## Tooling (2026-10-17, Claude CLI — no row repaired, edited or approved by it)
+- `validate_v2.py [CSV] [--report R]` — read-only check of every row against `eval/corpus/pdfs/<paper>.pdf`
+  (NFKC — ligatures and sub/superscripts —, lowercase, all hyphen/dash characters and whitespace removed
+  on both sides): gold sentence(s) in the PDF (`not_in_pdf`), ≤ 400 characters (`too_long`), every key
+  fact (split on ` | `) inside the gold sentence(s) (`key_fact_missing`), on the stated page ±1
+  (`wrong_page`), answerable rows have gold + page + key facts (`missing_gold`, `no_key_facts`),
+  `not_in_paper` rows have empty answer/gold columns (`not_in_paper_has_gold`). One line per problem row
+  in `validation_report.csv`.
+- `import_v2.py` — freezes `repaired.csv` into `data/questions.jsonl` + `data/manifest.json`; refuses if
+  the validator reports any problem in it, if a paper's split differs from v1's, or if v2 is already
+  frozen.
+- `eval/run_all.py --gold v2` — scores retrieval + answers on the frozen v2 questions (with the v2
+  normalization); classifier and sections stay on v1; results saved as `results/<date>_<split>_goldv2.json`.
+
+## Validation of `source.csv` (2026-10-17)
+84 of 200 answerable rows have at least one problem (116 clean); 0 `not_in_paper` problems:
+- `too_long` 42 rows — the 36 page dumps over 600 characters found by the pre-check, plus 6 rows of
+  401–600 characters (the validator's limit is 400).
+- `not_in_pdf` 29 rows — all of them dumps (column/figure text in a different order than the PDF);
+  every gold sentence of ≤ 400 characters occurs in its PDF.
+- `key_fact_missing` 56 rows — 42 rows that are not dumps (pre-check: 40; the two extra come from the
+  stricter rule that a key fact must appear inside the gold sentence after normalization, e.g. "two hidden
+  layers" vs "two fully connected hidden layers") plus 14 of the dump rows.
+- `wrong_page` 0, `missing_gold` 0, `no_key_facts` 0.
+So 124 (pre-check) − 6 (dumps of 401–600 chars) − 2 (key facts) = 116 clean rows.

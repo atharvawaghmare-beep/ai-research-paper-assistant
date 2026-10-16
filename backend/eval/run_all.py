@@ -1,7 +1,7 @@
 """Phase 21: run every benchmark on one split and record the results.
 
     python eval/run_all.py --split dev|test [--base-url http://127.0.0.1:8000/api/v1]
-                           [--skip-answer] [--label "Baseline"] [--with-regression]
+                           [--skip-answer] [--label "Baseline"] [--with-regression] [--gold v1|v2]
 
 Benchmarks (each skipped with "pending review" until its gold is frozen):
   classifier  eval/classifier  temporal split (dev = 2023, test = 2024-2025)
@@ -33,6 +33,7 @@ sys.path.insert(0, str(BACKEND))
 from common.stats import fmt  # noqa: E402
 
 RESULTS = EVAL / "results"
+GOLD_V2_QUESTIONS = EVAL / "gold_v2" / "data" / "questions.jsonl"
 
 
 def git_commit() -> str:
@@ -42,9 +43,9 @@ def git_commit() -> str:
         return "?"
 
 
-def run(split: str, base_url: str, skip_answer: bool, label: str, with_regression: bool) -> dict:
+def run(split: str, base_url: str, skip_answer: bool, label: str, with_regression: bool, gold: str = "v1") -> dict:
     RESULTS.mkdir(parents=True, exist_ok=True)
-    out = {"label": label, "date": time.strftime("%Y-%m-%d %H:%M"), "split": split, "git_commit": git_commit(), "benchmarks": {}}
+    out = {"label": label, "date": time.strftime("%Y-%m-%d %H:%M"), "split": split, "git_commit": git_commit(), "gold": gold, "benchmarks": {}}
     from classifier import score as classifier
 
     print("[classifier]", flush=True)
@@ -67,17 +68,25 @@ def run(split: str, base_url: str, skip_answer: bool, label: str, with_regressio
 
     from retrieval import score as retrieval
 
-    if retrieval.QUESTIONS.exists():
+    # --gold v2: the frozen gold-v2 questions (gold_v2/data/questions.jsonl) with
+    # the normalization they were validated with; the classifier and sections
+    # benchmarks have no v2 set and stay on v1. Default v1: unchanged.
+    questions_path = GOLD_V2_QUESTIONS if gold == "v2" else None
+    if gold == "v2":
+        retrieval.GOLD_NORMALIZATION = "v2"
+    if (questions_path or retrieval.QUESTIONS).exists():
         print("[retrieval]", flush=True)
         out["benchmarks"]["retrieval"] = {
-            "chat": retrieval.score(split, "chat"),
-            "retrieve_chunks_top5": retrieval.score(split, "retrieve_chunks_top5"),
+            "chat": retrieval.score(split, "chat", questions_path=questions_path),
+            "retrieve_chunks_top5": retrieval.score(split, "retrieve_chunks_top5", questions_path=questions_path),
         }
         if not skip_answer:
             from answer import score as answer
 
             print("[answer]", flush=True)
-            out["benchmarks"]["answer"] = {"chat": answer.score(split, base_url)}
+            out["benchmarks"]["answer"] = {"chat": answer.score(split, base_url, questions_path=questions_path)}
+    elif gold == "v2":
+        raise SystemExit(f"{GOLD_V2_QUESTIONS} not found — gold v2 is not frozen yet (eval/gold_v2/import_v2.py)")
     else:
         out["benchmarks"]["retrieval"] = {"status": "pending review (eval/review/questions_review.csv)"}
         out["benchmarks"]["answer"] = {"status": "pending review (eval/review/questions_review.csv)"}
@@ -101,7 +110,7 @@ def run(split: str, base_url: str, skip_answer: bool, label: str, with_regressio
 
 def save(result: dict) -> Path:
     RESULTS.mkdir(parents=True, exist_ok=True)
-    stem = f"{time.strftime('%Y-%m-%d')}_{result['split']}"
+    stem = f"{time.strftime('%Y-%m-%d')}_{result['split']}" + ("_goldv2" if result.get("gold") == "v2" else "")
     path, n = RESULTS / f"{stem}.json", 2
     while path.exists():
         path, n = RESULTS / f"{stem}_{n}.json", n + 1
@@ -134,7 +143,8 @@ def write_results_md() -> None:
         "",
     ]
     for run_ in runs:
-        lines += [f"## {run_['label']} — {run_['split']} ({run_['date']}, commit {run_['git_commit']})", ""]
+        gold_note = " · gold v2 (classifier and sections on v1)" if run_.get("gold") == "v2" else ""
+        lines += [f"## {run_['label']} — {run_['split']}{gold_note} ({run_['date']}, commit {run_['git_commit']})", ""]
         b = run_["benchmarks"]
         systems = {k: v for k, v in b.get("classifier", {}).items() if isinstance(v, dict) and "macro_f1" in v}
         if systems:
@@ -277,8 +287,9 @@ def main() -> int:
     parser.add_argument("--skip-answer", action="store_true")
     parser.add_argument("--with-regression", action="store_true")
     parser.add_argument("--label", default="Run")
+    parser.add_argument("--gold", choices=["v1", "v2"], default="v1", help="answer key for retrieval + answers (default v1)")
     args = parser.parse_args()
-    result = run(args.split, args.base_url, args.skip_answer, args.label, args.with_regression)
+    result = run(args.split, args.base_url, args.skip_answer, args.label, args.with_regression, args.gold)
     path = save(result)
     write_results_md()
     print(f"saved {path} and eval/RESULTS.md")

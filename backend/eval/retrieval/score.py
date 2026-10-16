@@ -45,7 +45,17 @@ PAPER_IDS = EVAL / "corpus" / "paper_ids.json"
 KS = (1, 3, 5, 8)
 
 
+# Which gold's normalization the scorers use: "v1" (the rule below, the frozen
+# v1 gold was checked with it) or "v2" (gold_v2/validate_v2.py's rule, which the
+# v2 gold was checked with). run_all.py --gold v2 sets "v2"; default unchanged.
+GOLD_NORMALIZATION = "v1"
+
+
 def norm(text: str) -> str:
+    if GOLD_NORMALIZATION == "v2":
+        from gold_v2.validate_v2 import norm as norm_v2
+
+        return norm_v2(text)
     # One rule everywhere (gold sentences, paper text, chunks): a hyphen followed
     # by whitespace is a line-break hyphen ("lay-\ners", or "lay- ers" once
     # lines are joined) and is dropped with the whitespace.
