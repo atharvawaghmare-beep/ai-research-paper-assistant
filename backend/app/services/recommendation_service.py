@@ -11,6 +11,7 @@ from app.models.user import User
 from app.schemas.paper import ExternalPaperResult
 from app.services import external_paper_service
 from app.services.classification_service import get_classification_service
+from app.services.paper_category_service import annotate_external, predicted_categories
 from app.services.external_paper_service import ARXIV_CATEGORIES
 
 
@@ -24,22 +25,26 @@ def build_interest_profile(papers: list[UploadedPaper]) -> dict[str, float]:
     """Aggregates paper categories with a modest view recency weight.
 
     Papers without arXiv category metadata (manual uploads, pre-Phase-14
-    imports) are classified locally from their title instead — weaker than
-    classifying from the full abstract, but it keeps every paper in the
-    library contributing to the profile rather than silently dropping out.
+    imports) are classified from their title + abstract (paper_category_service:
+    the same prediction the paper page shows): their primary and also-relevant
+    categories count with their calibrated probability — an expected label count,
+    where an arXiv-labelled paper's own categories count 1 each — so every paper
+    in the library contributes rather than silently dropping out.
     """
     profile: Counter[str] = Counter()
-    classifier = get_classification_service()
     for paper in papers:
         weight = 2.0 if paper.last_viewed_at is not None else 1.0
         categories = _paper_categories(paper)
-        if not categories:
-            categories = [
-                category
-                for category, _ in classifier.predict_categories(paper.title, "", threshold=0.3)[:3]
-            ]
-        for category in categories:
-            profile[category] += weight
+        if categories:
+            for category in categories:
+                profile[category] += weight
+            continue
+        detailed = predicted_categories(paper)
+        if not detailed["available"]:
+            continue
+        chosen = [detailed["primary"][0], *(c for c, _ in detailed["also_relevant"])]
+        for category in chosen:
+            profile[category] += weight * detailed["scores"].get(category, 0.0)
 
     total = sum(profile.values())
     if not total:
@@ -81,13 +86,15 @@ def get_recommendations(
         if (metadata := (paper.paper_metadata or {})).get("external_id")
     }
 
-    classifier = get_classification_service()
+    # One batch for all candidates: the classifier's calibrated probability for
+    # each of the 9 categories (ranking) and its primary / also-relevant view
+    # (shown on the card). A topic counts as "matched" when the candidate's
+    # probability passes that category's own tuned threshold.
+    candidates = [c for c in candidates if (c.source, c.external_id) not in imported_ids]
+    thresholds = get_classification_service().thresholds
     scored: list[ExternalPaperResult] = []
-    for candidate in candidates:
-        if (candidate.source, candidate.external_id) in imported_ids:
-            continue
-        predictions = classifier.predict_categories(candidate.title, candidate.abstract or "", threshold=0.0)
-        category_scores = dict(predictions)
+    for candidate, detailed in zip(candidates, annotate_external(candidates)):
+        category_scores = detailed["scores"]
         score = (
             sum(interest_profile.get(category, 0.0) * category_scores.get(category, 0.0) for category in top_categories)
             / top_weight
@@ -96,7 +103,7 @@ def get_recommendations(
             continue
         candidate.recommendation_score = round(score, 4)
         candidate.matched_categories = [
-            category for category in top_categories if category_scores.get(category, 0.0) >= 0.3
+            category for category in top_categories if category_scores.get(category, 0.0) >= thresholds.get(category, 1.0)
         ]
         scored.append(candidate)
 

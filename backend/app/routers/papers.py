@@ -117,6 +117,12 @@ def search_external_papers(
     results, warnings = external_paper_service.search_papers(
         query, bounded_limit, settings, categories=category or None, sort=sort
     )
+    # Every result shows the category classifier's primary + also-relevant
+    # categories (as on the paper page and recommendation cards), next to the
+    # source's own labels in `categories`.
+    from app.services.paper_category_service import annotate_external
+
+    annotate_external(results)
     return PaperSearchResponse(query=query or "", results=results, warnings=warnings)
 
 
@@ -255,8 +261,8 @@ def get_paper_categories(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> dict:
-    """Phase 27: predicted arXiv categories (primary + also relevant) from the
-    active classifier (CLASSIFIER_VERSION), owner-only like every paper route."""
+    """Predicted arXiv categories (primary + also relevant, calibrated) from the
+    category classifier, owner-only like every paper route."""
     from app.services.paper_category_service import paper_categories
 
     return paper_categories(get_user_paper_by_id(db, current_user, paper_id))

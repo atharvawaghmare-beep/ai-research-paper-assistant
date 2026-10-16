@@ -1,4 +1,5 @@
 import type { UploadedPaper } from './auth';
+import type { CategoryPredictions } from '../components/CategoryLine';
 
 export type ExternalPaperSource = 'arxiv' | 'semantic_scholar';
 
@@ -16,6 +17,8 @@ export type ExternalPaperResult = {
   categories: string[];
   recommendation_score: number | null;
   matched_categories: string[];
+  // The category classifier's primary + also-relevant categories (search results, recommendations).
+  predicted_categories?: CategoryPredictions | null;
 };
 
 export type PaperSearchResponse = {

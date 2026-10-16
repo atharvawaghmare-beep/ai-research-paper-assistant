@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import CategoryLine from './CategoryLine';
 import {
   listNotificationsApi,
   markNotificationReadApi,
@@ -106,6 +107,7 @@ export default function NotificationBell() {
                   <span className="shrink-0 text-[11px] text-slate-400">{timeLabel(notification.created_at)}</span>
                 </div>
                 <p className="mt-1 text-xs leading-5 text-slate-600">{notification.message}</p>
+                <CategoryLine predictions={notification.predicted_categories} className="mt-1" />
                 <div className="mt-2 flex items-center gap-3">
                   {notification.external_url && <a href={notification.external_url} target="_blank" rel="noreferrer" className="text-xs font-medium text-brand-600 hover:text-brand-700">Open paper</a>}
                   {!notification.is_read && <button type="button" onClick={() => void markRead(notification)} className="text-xs font-medium text-slate-500 hover:text-slate-800">Mark read</button>}

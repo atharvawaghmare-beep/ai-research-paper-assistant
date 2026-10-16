@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import CategoryLine from './CategoryLine';
 import {
   getPaperRecommendationsApi,
   importExternalPaperApi,
@@ -119,6 +120,7 @@ export default function RecommendationsPanel() {
                   </div>
                   <h3 className="mt-2 text-base font-semibold text-slate-900">{paper.title}</h3>
                   {paper.authors.length > 0 && <p className="mt-1 text-sm text-slate-500">{paper.authors.join(', ')}</p>}
+                  <CategoryLine predictions={paper.predicted_categories} className="mt-1.5" />
                 </div>
                 {state === 'imported' ? (
                   <span className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700">Added</span>

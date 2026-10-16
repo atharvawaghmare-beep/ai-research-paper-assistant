@@ -27,6 +27,9 @@ class Notification(Base):
     pdf_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     categories: Mapped[list] = mapped_column(JSONB, default=list, nullable=False)
     recommendation_score: Mapped[float | None] = mapped_column(nullable=True)
+    # The category classifier's primary + also-relevant categories for the paper
+    # (schemas.paper.CategoryPredictions as JSON); None on alerts made before it.
+    predicted_categories: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     is_read: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
 

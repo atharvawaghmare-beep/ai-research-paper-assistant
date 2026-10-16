@@ -251,6 +251,23 @@ class ConceptExplanationResponse(BaseModel):
     language: str = "en"
 
 
+class CategoryScore(BaseModel):
+    category: str
+    name: str
+    probability: float = Field(description="Calibrated probability (0-1) from the category classifier.")
+
+
+class CategoryPredictions(BaseModel):
+    """The classifier's view of a paper, shown the same way on every page:
+    primary category (softmax over the 9) + also-relevant categories (each
+    above its own tuned threshold), with calibrated percentages."""
+
+    available: bool = True
+    calibrated: bool = True
+    primary: CategoryScore | None = None
+    also_relevant: list[CategoryScore] = Field(default_factory=list)
+
+
 class ExternalPaperResult(BaseModel):
     source: Literal["arxiv", "semantic_scholar"]
     external_id: str
@@ -273,6 +290,11 @@ class ExternalPaperResult(BaseModel):
     )
     recommendation_score: float | None = None
     matched_categories: list[str] = Field(default_factory=list)
+    predicted_categories: CategoryPredictions | None = Field(
+        default=None,
+        description="The category classifier's primary + also-relevant categories for this "
+        "paper (from its title and abstract); set on recommendations and search results.",
+    )
     categories: list[str] = Field(
         default_factory=list,
         description="Topic labels for this result: real arXiv category codes "
