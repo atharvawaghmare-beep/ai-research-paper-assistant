@@ -35,12 +35,16 @@ class Settings(BaseSettings):
     external_api_max_retries: int = 2
     notification_check_interval_hours: int = 4
     notification_candidate_limit: int = 20
-    notification_score_threshold: float = 0.35
-    # Phase 27: which arXiv category classifier serves predictions — "v1" (the
-    # original TF-IDF model, default) or "v2" (ml_models/category_classifier_v2.joblib:
-    # retrained on a temporal split, calibrated, per-label thresholds, separate
-    # primary category). Switching the default is the project owner's decision.
-    classifier_version: str = "v1"
+    # 0.50 goes with classifier v2 (its calibrated scores run higher): measured on
+    # dev it keeps v1's alert rate with precision 0.81 / recall 0.61
+    # (ml_models/v2/recommendation_recheck.json). With CLASSIFIER_VERSION=v1 use 0.35.
+    notification_score_threshold: float = 0.50
+    # Phase 27: which arXiv category classifier serves predictions — "v2"
+    # (ml_models/category_classifier_v2.joblib: retrained on a temporal split,
+    # calibrated, per-label thresholds, separate primary category; default since
+    # the owner's switch rule was met on 2026-10-16) or "v1" (the original TF-IDF
+    # model; set NOTIFICATION_SCORE_THRESHOLD=0.35 with it).
+    classifier_version: str = "v2"
     # Phase 26: which retrieval index chat uses — "v1" (the original chunks and
     # FAISS index, default) or "v2" (structure-aware chunks in document_chunks_v2
     # with their own FAISS index per embedder; a paper without a ready v2 index

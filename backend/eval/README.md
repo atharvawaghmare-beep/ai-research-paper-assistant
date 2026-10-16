@@ -168,3 +168,10 @@ recording both checks in `review/second_check_codex.csv` and
 and fixed 3; it also fixed the separately confirmed `bert-16` section reference.
 Across the adjudication, 43 were agreed, 4 fixed, and 0 rejected. Codex ran a clean
 dry-run and froze the gold files locally.
+
+**Regression rule (owner's decision, 2026-10-16, option A).** The 18 original
+chat cases depend on the 8B model's wording, which varies between runs (the
+unchanged system scored 18/18, 17/18 and 17/18 on one day). A case therefore
+counts as passing when it passes in at least 2 of 3 runs:
+`python eval/regression_majority.py --label "<configuration>"` runs the
+unchanged suite 3 times and writes `results/<date>_regression_<label>.json`.
