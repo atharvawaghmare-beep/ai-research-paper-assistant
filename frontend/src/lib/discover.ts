@@ -32,6 +32,10 @@ export type PaperRecommendationResponse = {
   interest_profile: Record<string, number>;
   warnings: string[];
   message: string | null;
+  // Same library -> same set; a new set only when the library's categories change.
+  library_changed?: boolean | null;
+  generated_at?: string | null;
+  note?: string | null;
 };
 
 export type PaperCitationsResponse = {
@@ -99,8 +103,8 @@ export async function importExternalPaperApi(token: string, paper: ExternalPaper
   });
 }
 
-export async function getPaperRecommendationsApi(token: string, limit = 10): Promise<PaperRecommendationResponse> {
-  return requestJson<PaperRecommendationResponse>(`/papers/recommendations?limit=${limit}`, token);
+export async function getPaperRecommendationsApi(token: string, limit = 10, refresh = false): Promise<PaperRecommendationResponse> {
+  return requestJson<PaperRecommendationResponse>(`/papers/recommendations?limit=${limit}${refresh ? '&refresh=true' : ''}`, token);
 }
 
 export async function getPaperCitationsApi(

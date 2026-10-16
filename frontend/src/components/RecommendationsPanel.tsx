@@ -24,8 +24,13 @@ function scoreLabel(score: number | null): string {
   return score === null ? '' : `${Math.round(score * 100)}% match`;
 }
 
-export default function RecommendationsPanel() {
+// `libraryKey` changes whenever papers are added to or removed from the library;
+// the panel then asks again — the backend keeps the same set unless the library's
+// categories changed. `onLibraryChanged` lets the dashboard reload its paper list
+// after a recommendation is added.
+export default function RecommendationsPanel({ libraryKey = '', onLibraryChanged }: { libraryKey?: string; onLibraryChanged?: () => void }) {
   const { token } = useAuth();
+  const [refreshing, setRefreshing] = useState(false);
   const [data, setData] = useState<PaperRecommendationResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -40,7 +45,20 @@ export default function RecommendationsPanel() {
       .then(setData)
       .catch((requestError) => setError(requestError instanceof Error ? requestError.message : 'Unable to load recommendations'))
       .finally(() => setLoading(false));
-  }, [token]);
+  }, [token, libraryKey]);
+
+  async function handleRefresh() {
+    if (!token) return;
+    setRefreshing(true);
+    setError('');
+    try {
+      setData(await getPaperRecommendationsApi(token, 10, true));
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : 'Unable to refresh recommendations');
+    } finally {
+      setRefreshing(false);
+    }
+  }
 
   async function handleImport(paper: ExternalPaperResult) {
     if (!token) return;
@@ -51,6 +69,7 @@ export default function RecommendationsPanel() {
     try {
       await importExternalPaperApi(token, paper);
       setImportStates((current) => ({ ...current, [key]: 'imported' }));
+      onLibraryChanged?.();
     } catch (requestError) {
       setImportStates((current) => ({ ...current, [key]: 'error' }));
       setImportErrors((current) => ({
@@ -67,10 +86,25 @@ export default function RecommendationsPanel() {
           <h2 className="text-lg font-semibold text-slate-900">Recommended for you</h2>
           <p className="text-sm text-slate-500">Recent arXiv papers matched to the topics of papers you've imported, uploaded and viewed — from their categories, or from their content when the AI model has read them.</p>
         </div>
-        <Link to="/discover" className="text-sm font-medium text-brand-600 hover:text-brand-700">
-          Browse all papers
-        </Link>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            data-testid="recommendations-refresh"
+            onClick={() => void handleRefresh()}
+            disabled={refreshing || loading}
+            className="rounded-full border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {refreshing ? 'Refreshing...' : 'Refresh'}
+          </button>
+          <Link to="/discover" className="text-sm font-medium text-brand-600 hover:text-brand-700">
+            Browse all papers
+          </Link>
+        </div>
       </div>
+
+      {!loading && !error && data?.note && (
+        <p data-testid="recommendations-note" className="text-xs text-slate-500">{data.note}</p>
+      )}
 
       {loading && <p className="text-sm text-slate-500">Finding papers for you...</p>}
       {error && <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-700">{error}</div>}

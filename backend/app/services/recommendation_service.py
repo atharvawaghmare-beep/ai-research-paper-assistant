@@ -109,3 +109,125 @@ def get_recommendations(
 
     scored.sort(key=lambda paper: paper.recommendation_score or 0.0, reverse=True)
     return scored[:limit], interest_profile, warnings, None
+
+# --- Stable recommendations for the dashboard ---------------------------------
+# get_recommendations() above is live (the alert job needs newly published
+# papers). The dashboard instead shows a snapshot per library composition:
+# the same library gives the same set — on reload, on Refresh, after a restart —
+# and a new set is built only when papers that add or remove categories are
+# inserted or deleted.
+
+SNAPSHOT_POOL = 50  # candidates kept per snapshot, best first (imports are backfilled from it)
+SNAPSHOTS_KEPT = 10  # recent library compositions remembered per user
+
+
+def _library_categories(paper: UploadedPaper) -> tuple[str, ...]:
+    """A paper's categories for the library fingerprint: its arXiv labels, or
+    the classifier's primary + also-relevant categories when it has none."""
+    categories = _paper_categories(paper)
+    if categories:
+        return tuple(sorted(set(categories)))
+    detailed = predicted_categories(paper)
+    if not detailed["available"]:
+        return ()
+    return tuple(sorted({detailed["primary"][0], *(c for c, _ in detailed["also_relevant"])}))
+
+
+def library_signature(papers: list[UploadedPaper]) -> str:
+    """Fingerprint of the categories present in the library (not of view
+    counts, titles or how many papers share a category): adding a paper whose
+    categories the library already covers keeps the recommendations; a paper
+    that introduces a category, or deleting the last paper of one, changes them."""
+    import hashlib
+    import json
+
+    from app.services.classification_service import MODEL_ID
+
+    present = sorted({category for p in papers for category in _library_categories(p)})
+    return hashlib.sha256(json.dumps([MODEL_ID, present]).encode("utf-8")).hexdigest()
+
+
+def get_stable_recommendations(
+    db: Session,
+    current_user: User,
+    *,
+    limit: int = 10,
+    refresh: bool = False,
+    settings: Settings | None = None,
+) -> dict:
+    """{"recommendations", "interest_profile", "warnings", "message",
+    "library_changed", "generated_at", "note"} for the dashboard.
+
+    The stored snapshot for the library's current signature is returned when
+    there is one — also when `refresh` is set, since an unchanged library must
+    give an unchanged set; otherwise a new snapshot is computed from live arXiv
+    candidates and stored. Papers already imported are left out at serve time
+    (the next-best ones move up, nothing else reshuffles)."""
+    from datetime import datetime, timezone
+
+    from app.models.recommendation_snapshot import RecommendationSnapshot
+
+    settings = settings or get_settings()
+    papers = list(db.scalars(select(UploadedPaper).where(UploadedPaper.user_id == current_user.id)))
+    signature = library_signature(papers)
+    snapshot = db.scalar(
+        select(RecommendationSnapshot).where(RecommendationSnapshot.user_id == current_user.id, RecommendationSnapshot.library_signature == signature)
+    )
+    latest = db.scalar(
+        select(RecommendationSnapshot).where(RecommendationSnapshot.user_id == current_user.id).order_by(RecommendationSnapshot.last_used_at.desc()).limit(1)
+    )
+    library_changed = latest is None or latest.library_signature != signature
+    warnings: list[str] = []
+    message = None
+    if snapshot is None:
+        ranked, profile, warnings, message = get_recommendations(db, current_user, limit=SNAPSHOT_POOL, settings=settings)
+        if message is not None or not ranked:
+            # Nothing to recommend yet (empty profile, or arXiv unavailable):
+            # don't store an empty set — the next request tries again.
+            return {"recommendations": [], "interest_profile": profile, "warnings": warnings, "message": message,
+                    "library_changed": library_changed, "generated_at": None, "note": None}
+        snapshot = RecommendationSnapshot(
+            user_id=current_user.id,
+            library_signature=signature,
+            interest_profile=profile,
+            items=[r.model_dump(mode="json") for r in ranked],
+        )
+        db.add(snapshot)
+        note = "New recommendations for your library's current topics." if latest is not None else None
+    else:
+        note = (
+            "Your library's topics haven't changed, so these are the same recommendations."
+            if refresh and not library_changed
+            else ("Recommendations for this library composition (shown before)." if library_changed else None)
+        )
+    snapshot.last_used_at = datetime.now(timezone.utc)
+    db.commit()
+    # Keep only the most recent compositions.
+    old = list(
+        db.scalars(
+            select(RecommendationSnapshot).where(RecommendationSnapshot.user_id == current_user.id)
+            .order_by(RecommendationSnapshot.last_used_at.desc()).offset(SNAPSHOTS_KEPT)
+        )
+    )
+    for row in old:
+        db.delete(row)
+    if old:
+        db.commit()
+
+    imported_ids = {
+        (metadata.get("source", "").removesuffix("-import"), metadata.get("external_id"))
+        for paper in papers
+        if (metadata := (paper.paper_metadata or {})).get("external_id")
+    }
+    items = [ExternalPaperResult(**item) for item in snapshot.items]
+    items = [r for r in items if (r.source, r.external_id) not in imported_ids][:limit]
+    return {
+        "recommendations": items,
+        # JSONB does not keep key order; the dashboard shows the top topics first.
+        "interest_profile": dict(sorted(snapshot.interest_profile.items(), key=lambda kv: (-kv[1], kv[0]))),
+        "warnings": warnings,
+        "message": None,
+        "library_changed": library_changed,
+        "generated_at": snapshot.created_at,
+        "note": note,
+    }

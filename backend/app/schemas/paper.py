@@ -318,6 +318,13 @@ class PaperRecommendationResponse(BaseModel):
     interest_profile: dict[str, float]
     warnings: list[str] = Field(default_factory=list)
     message: str | None = None
+    library_changed: bool | None = Field(
+        default=None,
+        description="True when the library's category composition differs from the one last shown "
+        "(papers adding or removing categories were inserted/deleted); the set is then rebuilt.",
+    )
+    generated_at: datetime | None = Field(default=None, description="When this recommendation set was computed.")
+    note: str | None = Field(default=None, description="Why the set did or didn't change (shown next to Refresh).")
 
 
 class PaperImportRequest(BaseModel):

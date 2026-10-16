@@ -197,17 +197,16 @@ def import_external_paper(
 def get_paper_recommendations(
     request: Request,
     limit: int = Query(default=10, ge=1, le=25),
+    refresh: bool = False,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> PaperRecommendationResponse:
-    recommendations, interest_profile, warnings, message = recommendation_service.get_recommendations(
-        db, current_user, limit=limit, settings=settings
-    )
+    """The dashboard's recommendations: the same set for the same library (also
+    on reload, refresh and restart); a new set when papers that add or remove
+    categories are inserted or deleted. `refresh=true` re-checks the library
+    (the Refresh button) — an unchanged library still returns the same set."""
     return PaperRecommendationResponse(
-        recommendations=recommendations,
-        interest_profile=interest_profile,
-        warnings=warnings,
-        message=message,
+        **recommendation_service.get_stable_recommendations(db, current_user, limit=limit, refresh=refresh, settings=settings)
     )
 
 
