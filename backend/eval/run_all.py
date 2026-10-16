@@ -49,14 +49,14 @@ def run(split: str, base_url: str, skip_answer: bool, label: str, with_regressio
     from classifier import score as classifier
 
     print("[classifier]", flush=True)
-    result = classifier.score(split, classifier.v1_predictor(), "v1")
-    out["benchmarks"]["classifier"] = {"v1": result}
-    (RESULTS / f"reliability_{split}_v1.svg").write_text(classifier.reliability_svg(result["reliability_labels"], f"v1 per-label calibration ({split})"), encoding="utf-8")
+    # The app's only classifier (v2). v1 was removed from the app on 2026-10-17;
+    # its scores stay in the earlier results files as the before/after record.
     v2 = classifier.v2_predictor()
-    if v2 is not None:
-        result_v2 = classifier.score(split, v2, "v2")
-        out["benchmarks"]["classifier"]["v2"] = result_v2
-        (RESULTS / f"reliability_{split}_v2.svg").write_text(classifier.reliability_svg(result_v2["reliability_labels"], f"v2 per-label calibration ({split})"), encoding="utf-8")
+    if v2 is None:
+        raise SystemExit("ml_models/category_classifier_v2.joblib not found")
+    result_v2 = classifier.score(split, v2, "v2")
+    out["benchmarks"]["classifier"] = {"v2": result_v2}
+    (RESULTS / f"reliability_{split}_v2.svg").write_text(classifier.reliability_svg(result_v2["reliability_labels"], f"v2 per-label calibration ({split})"), encoding="utf-8")
 
     from sections import score as sections
 

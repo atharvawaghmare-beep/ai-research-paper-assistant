@@ -201,28 +201,15 @@ def score(split: str, predict, name: str) -> dict:
     return result
 
 
-def v1_predictor():
-    """The current classifier (classification_service, unchanged): its
-    one-vs-rest probabilities, decision threshold 0.5 per label (the
-    estimator's own), no separate primary distribution."""
+def v2_predictor():
+    """The app's classifier (classification_service, ml_models/category_classifier_v2.joblib):
+    calibrated per-label probabilities with its own per-label thresholds, and its
+    separate primary-category distribution. None when the artifact doesn't exist.
+    (The original v1 classifier was removed from the app on 2026-10-17; its scores
+    on this benchmark are kept in eval/results/, not re-computed.)"""
     from app.services.classification_service import ClassificationModel
 
     model = ClassificationModel()
-
-    def predict(texts: list[str]) -> Prediction:
-        scores = model.model.predict_proba(model.vectorizer.transform(texts))
-        return Prediction(label_scores=np.asarray(scores), thresholds=np.full(len(CATEGORIES), 0.5))
-
-    return predict
-
-
-def v2_predictor():
-    """Phase 27 classifier (ml_models/category_classifier_v2.joblib): calibrated
-    per-label probabilities with its own per-label thresholds, and its separate
-    primary-category distribution. None when the artifact doesn't exist."""
-    from app.services.classification_service import ClassificationModelV2
-
-    model = ClassificationModelV2()
     if not model.available:
         return None
 
@@ -235,6 +222,5 @@ def v2_predictor():
 
 if __name__ == "__main__":
     split = sys.argv[1] if len(sys.argv) > 1 else "dev"
-    version = sys.argv[2] if len(sys.argv) > 2 else "v1"
-    out = score(split, v2_predictor() if version == "v2" else v1_predictor(), version)
+    out = score(split, v2_predictor(), "v2")
     print(json.dumps({k: v for k, v in out.items() if not k.startswith("reliability")}, indent=1))

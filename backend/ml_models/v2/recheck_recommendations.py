@@ -32,7 +32,7 @@ import numpy as np
 BACKEND = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(BACKEND))
 sys.path.insert(0, str(BACKEND / "eval"))
-from classifier.score import CATEGORIES, load_split, load_texts, v1_predictor, v2_predictor  # noqa: E402
+from classifier.score import CATEGORIES, load_split, load_texts, v2_predictor  # noqa: E402
 
 THRESHOLD = 0.35
 
@@ -68,33 +68,35 @@ def at(threshold: float, s: np.ndarray, rel: np.ndarray) -> dict:
     return {"threshold": round(float(threshold), 3), "precision": round(float(p), 3), "recall": round(float(r), 3), "f1": round(float(2 * p * r / (p + r)) if p + r else 0.0, 3), "alert_rate": round(float(alert.mean()), 3)}
 
 
+RECORD = BACKEND / "ml_models" / "v2" / "recommendation_recheck.json"  # v1 vs v2, 2026-10-15 — a record, never overwritten
+CURRENT = BACKEND / "ml_models" / "v2" / "recommendation_recheck_current.json"
+
+
 def main() -> int:
+    """Re-check the app's classifier (v2). v1 was removed from the app on
+    2026-10-17, so its numbers come from the recorded RECORD file."""
     rows = load_split("dev")
     texts = load_texts("dev", rows)
-    report = {}
-    for name, factory in (("v1", v1_predictor), ("v2", v2_predictor)):
-        predictor = factory()
-        if predictor is None:
-            continue
-        s, rel = simulate(predictor(texts).label_scores, rows)
-        entry = {
-            "score_percentiles": {f"p{q}": round(float(np.percentile(s, q)), 3) for q in (10, 50, 75, 90, 99)},
-            "max_score": round(float(s.max()), 3),
-            "at_0.35": at(THRESHOLD, s, rel),
-        }
-        grid = np.round(np.arange(0.05, 0.96, 0.01), 2)
-        entry["f1_optimal"] = max((at(t, s, rel) for t in grid), key=lambda x: x["f1"])
-        report[name] = entry
-        report[f"_{name}_scores"] = (s, rel)
-    if "v2" in report:
-        target_rate = report["v1"]["at_0.35"]["alert_rate"]
-        s2, rel2 = report["_v2_scores"]
-        grid = np.round(np.arange(0.05, 0.96, 0.01), 2)
-        report["v2"]["same_alert_rate_as_v1"] = min((at(t, s2, rel2) for t in grid), key=lambda x: abs(x["alert_rate"] - target_rate))
-    for key in [k for k in report if k.startswith("_")]:
-        report.pop(key)
+    predictor = v2_predictor()
+    if predictor is None:
+        print("ml_models/category_classifier_v2.joblib not found", file=sys.stderr)
+        return 1
+    s, rel = simulate(predictor(texts).label_scores, rows)
+    grid = np.round(np.arange(0.05, 0.96, 0.01), 2)
+    entry = {
+        "score_percentiles": {f"p{q}": round(float(np.percentile(s, q)), 3) for q in (10, 50, 75, 90, 99)},
+        "max_score": round(float(s.max()), 3),
+        "at_0.35": at(THRESHOLD, s, rel),
+        "at_0.50": at(0.50, s, rel),
+        "f1_optimal": max((at(t, s, rel) for t in grid), key=lambda x: x["f1"]),
+    }
+    record = json.loads(RECORD.read_text(encoding="utf-8")) if RECORD.exists() else {}
+    if "v1" in record:
+        target_rate = record["v1"]["at_0.35"]["alert_rate"]
+        entry["same_alert_rate_as_v1_record"] = min((at(t, s, rel) for t in grid), key=lambda x: abs(x["alert_rate"] - target_rate))
+    report = {"v2": entry, "v1_recorded": record.get("v1")}
     print(json.dumps(report, indent=1))
-    (BACKEND / "ml_models" / "v2" / "recommendation_recheck.json").write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
+    CURRENT.write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
     return 0
 
 

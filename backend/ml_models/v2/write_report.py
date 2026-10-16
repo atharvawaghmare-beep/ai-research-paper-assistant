@@ -29,7 +29,10 @@ def latest_with_v2(split: str) -> dict | None:
         if path.name.endswith(".details.json"):
             continue
         run = json.loads(path.read_text(encoding="utf-8"))
-        if "v2" in run["benchmarks"].get("classifier", {}):
+        # The v1-vs-v2 record: runs scored both (v1 left the app on 2026-10-17,
+        # so later runs carry v2 only and are not a comparison).
+        classifier = run.get("benchmarks", {}).get("classifier", {})
+        if "v1" in classifier and "v2" in classifier:
             found = run | {"_file": path.name}
     return found
 
