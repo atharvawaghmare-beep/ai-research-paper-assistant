@@ -1,0 +1,1108 @@
+{
+  "total_rows": 250,
+  "per_paper": {
+    "adam": {
+      "rows": 25,
+      "types": {
+        "factual_number": 3,
+        "method_definition": 3,
+        "table_value": 2,
+        "figure_caption": 3,
+        "paraphrase": 3,
+        "section_scoped": 3,
+        "typo": 1,
+        "multi_hop": 2,
+        "not_in_paper": 5
+      }
+    },
+    "bert": {
+      "rows": 25,
+      "types": {
+        "factual_number": 3,
+        "method_definition": 3,
+        "table_value": 2,
+        "figure_caption": 3,
+        "paraphrase": 3,
+        "section_scoped": 3,
+        "typo": 1,
+        "multi_hop": 2,
+        "not_in_paper": 5
+      }
+    },
+    "coding-agents": {
+      "rows": 25,
+      "types": {
+        "factual_number": 3,
+        "method_definition": 3,
+        "table_value": 2,
+        "figure_caption": 3,
+        "paraphrase": 3,
+        "section_scoped": 3,
+        "typo": 1,
+        "multi_hop": 2,
+        "not_in_paper": 5
+      }
+    },
+    "densenet": {
+      "rows": 25,
+      "types": {
+        "factual_number": 3,
+        "method_definition": 3,
+        "table_value": 2,
+        "figure_caption": 3,
+        "paraphrase": 3,
+        "section_scoped": 3,
+        "typo": 1,
+        "multi_hop": 2,
+        "not_in_paper": 5
+      }
+    },
+    "faster-rcnn": {
+      "rows": 25,
+      "types": {
+        "factual_number": 3,
+        "method_definition": 3,
+        "table_value": 2,
+        "figure_caption": 3,
+        "paraphrase": 3,
+        "section_scoped": 3,
+        "typo": 1,
+        "multi_hop": 2,
+        "not_in_paper": 5
+      }
+    },
+    "matrixformer": {
+      "rows": 25,
+      "types": {
+        "factual_number": 3,
+        "method_definition": 3,
+        "table_value": 2,
+        "figure_caption": 3,
+        "paraphrase": 3,
+        "section_scoped": 3,
+        "typo": 1,
+        "multi_hop": 2,
+        "not_in_paper": 5
+      }
+    },
+    "node2vec": {
+      "rows": 25,
+      "types": {
+        "factual_number": 3,
+        "method_definition": 3,
+        "table_value": 2,
+        "figure_caption": 3,
+        "paraphrase": 3,
+        "section_scoped": 3,
+        "typo": 1,
+        "multi_hop": 2,
+        "not_in_paper": 5
+      }
+    },
+    "resnet": {
+      "rows": 25,
+      "types": {
+        "factual_number": 3,
+        "method_definition": 3,
+        "table_value": 2,
+        "figure_caption": 3,
+        "paraphrase": 3,
+        "section_scoped": 3,
+        "typo": 1,
+        "multi_hop": 2,
+        "not_in_paper": 5
+      }
+    },
+    "team-report": {
+      "rows": 25,
+      "types": {
+        "factual_number": 3,
+        "method_definition": 3,
+        "table_value": 2,
+        "figure_caption": 3,
+        "paraphrase": 3,
+        "section_scoped": 3,
+        "typo": 1,
+        "multi_hop": 2,
+        "not_in_paper": 5
+      }
+    },
+    "unet": {
+      "rows": 25,
+      "types": {
+        "factual_number": 3,
+        "method_definition": 3,
+        "table_value": 2,
+        "figure_caption": 3,
+        "paraphrase": 3,
+        "section_scoped": 3,
+        "typo": 1,
+        "multi_hop": 2,
+        "not_in_paper": 5
+      }
+    }
+  },
+  "issues": [
+    "row 33 quote not verbatim-substring in PDF text (bert p6)",
+    "row 34 quote not verbatim-substring in PDF text (bert p6)",
+    "row 44 quote not verbatim-substring in PDF text (bert p6)",
+    "row 58 quote not verbatim-substring in PDF text (coding-agents p7)",
+    "row 59 quote not verbatim-substring in PDF text (coding-agents p7)",
+    "row 71 quote not verbatim-substring in PDF text (coding-agents p7)",
+    "row 83 quote not verbatim-substring in PDF text (densenet p5)",
+    "row 84 quote not verbatim-substring in PDF text (densenet p6)",
+    "row 108 quote not verbatim-substring in PDF text (faster-rcnn p7)",
+    "row 109 quote not verbatim-substring in PDF text (faster-rcnn p7)",
+    "row 133 quote not verbatim-substring in PDF text (matrixformer p10)",
+    "row 134 quote not verbatim-substring in PDF text (matrixformer p11)",
+    "row 158 quote not verbatim-substring in PDF text (node2vec p6)",
+    "row 159 quote not verbatim-substring in PDF text (node2vec p6)",
+    "row 183 quote not verbatim-substring in PDF text (resnet p6)",
+    "row 184 quote not verbatim-substring in PDF text (resnet p6)",
+    "row 208 quote not verbatim-substring in PDF text (team-report p14)",
+    "row 209 quote not verbatim-substring in PDF text (team-report p15)",
+    "row 233 quote not verbatim-substring in PDF text (unet p7)",
+    "row 234 quote not verbatim-substring in PDF text (unet p7)"
+  ],
+  "quote_errors": [
+    [
+      "adam",
+      "method_definition",
+      "answer absent from quote",
+      "It estimates the first and second moments of the gradients and uses them to compute individual adaptive learning rates.",
+      "The method computes individual adaptive learning rates for different parameters from estimates of first and second moments of the gradients; the name Adam is derived from adaptive moment estimation."
+    ],
+    [
+      "adam",
+      "method_definition",
+      "EXCEPTION",
+      "needle not found: adam p2: first moment (the mean)",
+      "first moment (the mean)"
+    ],
+    [
+      "adam",
+      "figure_caption",
+      "answer absent from quote",
+      "Logistic-regression training negative log likelihood on MNIST images and IMDB movie reviews.",
+      "Figure 1: Logistic regression training negative log likelihood on MNIST images and IMDB movie reviews with 10,000 bag-of-words (BoW) feature vectors. training to prevent over-fitting. In figure 1, Adagrad outperforms SGD with Nesterov momentum by a large margin both with and without dropout noise. Adam converges as fast as Adagrad. The empirical performance of Adam is consistent with our theoretical findings in sections 2 and 4. Similar to Adagrad, Adam can take advantage of sparse features and obtain faster convergence rate than normal SGD with momentum. 6.2"
+    ],
+    [
+      "adam",
+      "figure_caption",
+      "answer absent from quote",
+      "Multilayer neural networks trained on MNIST images.",
+      "Figure 2: Training of multilayer neural networks on MNIST images. (a) Neural networks using dropout stochastic regularization. (b) Neural networks with deterministic cost function. We compare with the sum-of-functions (SFO) optimizer (Sohl-Dickstein et al., 2014)"
+    ],
+    [
+      "adam",
+      "paraphrase",
+      "answer absent from quote",
+      "Very noisy and/or sparse gradients, and non-stationary objectives.",
+      "The method is also appropriate for non-stationary objectives and problems with very noisy and/or sparse gradients."
+    ],
+    [
+      "adam",
+      "paraphrase",
+      "answer absent from quote",
+      "The parameter-update magnitudes are invariant to diagonal rescaling of the gradients.",
+      "The method is straightforward to implement, is computationally efficient, has little memory requirements, is invariant to diagonal rescaling of the gradients, and is well suited for problems that are large in terms of data and/or parameters."
+    ],
+    [
+      "adam",
+      "paraphrase",
+      "answer absent from quote",
+      "They typically require little tuning.",
+      "The hyper-parameters have intuitive interpretations and typically require little tuning."
+    ],
+    [
+      "adam",
+      "section_scoped",
+      "answer absent from quote",
+      "Evaluating the function on randomly sampled data minibatches.",
+      "The stochasticity might come from the evaluation at random subsamples (minibatches) of datapoints, or arise from inherent function noise."
+    ],
+    [
+      "adam",
+      "section_scoped",
+      "answer absent from quote",
+      "The moment estimates are initialized at zero and are biased toward zero during the initial timesteps.",
+      "3 I NITIALIZATION BIAS CORRECTION As explained in section 2, Adam utilizes initialization bias correction terms."
+    ],
+    [
+      "adam",
+      "section_scoped",
+      "answer absent from quote",
+      "AdaGrad’s handling of sparse gradients and RMSProp’s handling of non-stationary objectives.",
+      "The method combines the advantages of two recently popular optimization methods: the ability of AdaGrad to deal with sparse gradients, and the ability of RMSProp to deal with non-stationary objectives."
+    ],
+    [
+      "adam",
+      "typo",
+      "answer absent from quote",
+      "It updates the biased second raw moment estimate using an exponential moving average of the squared gradient.",
+      "stochastic objective at timestep t) mt ← β1 · mt−1 + (1 − β1 ) · gt (Update biased first moment estimate) vt ← β2 · vt−1 + (1 − β2 ) · gt2 (Update biased second raw moment estimate) m b t ← mt /(1 − β1t ) (Compute bias-corrected first moment estimate) vbt ← vt /(1 − β2t ) (Compute bias-corrected second raw moment estimate) √ θt ← θt−1 − α · m b t /( vbt + \u000f) (Update parameters) end while return θt (Resulting parameters) In section 2 we describe the algorithm and the properties of its update rule."
+    ],
+    [
+      "bert",
+      "factual_number",
+      "answer absent from quote",
+      "30,000 tokens",
+      "We use WordPiece embeddings (Wu et al., 2016) with a 30,000 token vocabulary."
+    ],
+    [
+      "bert",
+      "factual_number",
+      "answer absent from quote",
+      "Eleven tasks",
+      "It obtains new state-of-the-art results on eleven natural language processing tasks, including pushing the GLUE score to 80.5% (7.7% point absolute improvement), MultiNLI accuracy to 86.7% (4.6% absolute improvement), SQuAD v1.1 question answering Test F1 to 93.2 (1.5 point absolute improvement) and SQuAD v2.0 Test F1 to 83.1 (5.1 point absolute improvement)."
+    ],
+    [
+      "bert",
+      "method_definition",
+      "answer absent from quote",
+      "It masks some input tokens at random and trains the model to predict the original tokens.",
+      "In order to train a deep bidirectional representation, we simply mask some percentage of the input tokens at random, and then predict those masked tokens."
+    ],
+    [
+      "bert",
+      "method_definition",
+      "answer absent from quote",
+      "All pretrained parameters are fine-tuned, with an additional output layer for the task.",
+      "As a result, the pre-trained BERT model can be finetuned with just one additional output layer to create state-of-the-art models for a wide range of tasks, such as question answering and language inference, without substantial taskspecific architecture modifications."
+    ],
+    [
+      "bert",
+      "figure_caption",
+      "answer absent from quote",
+      "BERT pre-training and fine-tuning procedures.",
+      "Figure 1: Overall pre-training and fine-tuning procedures for BERT. Apart from output layers, the same architectures are used in both pre-training and fine-tuning. The same pre-trained model parameters are used to initialize models for different down-stream tasks. During fine-tuning, all parameters are fine-tuned. [CLS] is a special symbol added in front of every input example, and [SEP] is a special separator token (e.g. separating questions/answers)."
+    ],
+    [
+      "bert",
+      "figure_caption",
+      "answer absent from quote",
+      "BERT, OpenAI GPT, and ELMo.",
+      "Figure 3: Differences in pre-training model architectures. BERT uses a bidirectional Transformer. OpenAI GPT uses a left-to-right Transformer. ELMo uses the concatenation of independently trained left-to-right and right-toleft LSTMs to generate features for downstream tasks. Among the three, only BERT representations are jointly conditioned on both left and right context in all layers. In addition to the architecture differences, BERT and OpenAI GPT are fine-tuning approaches, while ELMo is a feature-based approach."
+    ],
+    [
+      "bert",
+      "paraphrase",
+      "answer absent from quote",
+      "BERT jointly conditions on both preceding and following context in all layers.",
+      "Unlike recent language representation models (Peters et al., 2018a; Radford et al., 2018), BERT is designed to pretrain deep bidirectional representations from unlabeled text by jointly conditioning on both left and right context in all layers."
+    ],
+    [
+      "bert",
+      "paraphrase",
+      "answer absent from quote",
+      "MNLI, with 86.7/85.9 on the matched/mismatched test sets.",
+      "ystem MNLI-(m/mm) 392k Pre-OpenAI SOTA 80.6/80.1 BiLSTM+ELMo+Attn 76.4/76.1 OpenAI GPT 82.1/81.4 BERTBASE 84.6/83.4 BERTLARGE 86.7/85.9 QQP 363k 66.1 64.8 70.3 71.2 72.1 QNLI 108k 82.3 79.8 87.4 90.5 92.7 SST-2 67k 93.2 90.4 91.3 93.5 94.9 CoLA 8.5k 35.0 36.0 45.4 52.1 60.5 STS-B 5.7k 81.0 73.3 80.0 85.8 86.5 MRPC 3.5k 86.0 84.9 82.3 88.9 89.3 RTE 2.5k 61.7 56.8 56.0 66.4 70.1 Average 74.0 71.0 75.1 79.6 82.1 Table 1: GLUE Test results, scored by the evaluation server (https://gluebenchmark.com/leaderboard)."
+    ],
+    [
+      "bert",
+      "paraphrase",
+      "answer absent from quote",
+      "One additional output layer.",
+      "As a result, the pre-trained BERT model can be finetuned with just one additional output layer to create state-of-the-art models for a wide range of tasks, such as question answering and language inference, without substantial taskspecific architecture modifications."
+    ],
+    [
+      "bert",
+      "section_scoped",
+      "answer absent from quote",
+      "15%.",
+      "In all of our experiments, we mask 15% of all WordPiece tokens in each sequence at random."
+    ],
+    [
+      "bert",
+      "section_scoped",
+      "answer absent from quote",
+      "Three epochs.",
+      "We use a batch size of 32 and fine-tune for 3 epochs over the data for all GLUE tasks."
+    ],
+    [
+      "bert",
+      "section_scoped",
+      "answer absent from quote",
+      "Larger models lead to a strict accuracy improvement across the reported tasks.",
+      "We can see that larger models lead to a strict accuracy improvement across all four datasets, even for MRPC which only has 3,600 labeled training examples, and is substantially different from the pre-training tasks."
+    ],
+    [
+      "coding-agents",
+      "method_definition",
+      "answer absent from quote",
+      "It represents objects as bounding boxes, generates candidate waypoint routes, verifies the selected route, and replans when necessary before execution.",
+      "Obstacle-aware route planning grounds the objects as bounding boxes and draws candidate routes over them as sequences of waypoints."
+    ],
+    [
+      "coding-agents",
+      "method_definition",
+      "answer absent from quote",
+      "It selects the contact position so the contact itself avoids the obstacle.",
+      "Obstacle-aware contact execution instead selects the contact position so that the contact itself avoids the obstacle."
+    ],
+    [
+      "coding-agents",
+      "method_definition",
+      "answer absent from quote",
+      "A language model writes the robot controller as a program.",
+      "C ODING AGENTS WITH AN O BSTACLE -AWARE H ARNESS FOR S AFE ROBOT M ANIPULATION Bingxin Xu1 Yuzhang Shang2 USC 2 UCF 3 UCSB Zhen Dong3 Emilio Ferrara1 1 arXiv:2609.20822v1 [cs.RO] 17 Sep 2026 A BSTRACT Coding agents have emerged as a promising paradigm for robot manipulation: a language model writes the robot controller as a program, and agents built in this way now operate robots without robot-specific training."
+    ],
+    [
+      "coding-agents",
+      "table_value",
+      "EXCEPTION",
+      "table row not found: coding-agents p7: SAFEHARNESS (GPT-6)",
+      "SAFEHARNESS (GPT-6)"
+    ],
+    [
+      "coding-agents",
+      "table_value",
+      "EXCEPTION",
+      "table row not found: coding-agents p7: SAFEHARNESS (GPT-6)",
+      "SAFEHARNESS (GPT-6)"
+    ],
+    [
+      "coding-agents",
+      "figure_caption",
+      "answer absent from quote",
+      "SAFEHARNESS puts safety on par with task completion.",
+      "Figure 1: S AFE H ARNESS puts safety on par with task completion. Coding agent receives a task instruction with a safety constraint, along with observation images. S AFE H ARNESS then equips it with obstacle-aware route planning (Sec. 3.2) and obstacle-aware contact execution (Sec. 3.3) to enforce safety throughout the task. demonstrations lowers its collision rate by under three points [10]. Completing the task and touching nothing else are two halves of one requirement. To solve this problem, we first evaluate the coding agent on robot safety benchmark. Upon evaluation, we observe that coding agent performs poorly under a safety constraint. The coding agent completes the task but collides with the obstacle in most cases. It treats the task goal as the core objective and neglects that safety has to be satisfied as well. The cause is not recognition, since the agent identifies the obstacle correctly. Nor is it instruction. Adding the safety requirement to the prompt does not change the behavior: the agent restates the constraint and then violates it [31, 47]. The reasons follow the decomposition that coding agent itself gives, a route through free space and a contact-rich behavior at its end. First, for the route ❶, the model has no notion of a path that clears the obstacle, and it takes the shortest one. Second, it has no notion of replanning when the route it chose turns infeasible midway. Third, for the contact ❷, it does not recognize that the contact itself carries a safety constraint. A stronger planner does not close the gap (Sec. 4.3), as also reported at scale [49]. The safety constraint is simply never a core priority. We propose S AFE H ARNESS to address the gap that the coding agent fails to accord safety the same priority as task completion. S AFE H ARNESS addresses this gap by equipping the model with two obstacle-aware harnesses that give it the ability to prioritize the safety constraint (Fig. 1). Obstacleaware route planning (Sec. 3.2) handles ❶. The objects in the scene are grounded as bounding boxes [7], and a route over them is drawn as a sequence of waypoints. The agent plans the route ahead, verifies it, replans when a problem is met along the way, and finally executes the path that has been cleared. The safety constraint is thereby held at the same top priority as the task goal. Obstacle-aware contact execution (Sec. 3.3) handles ❷. The contact strategy, meaning the exact contact position and whether the gripper rotates, is decided by whether an obstacle stands next to the contact location. The same question is asked where the object is picked and where it is placed. On SafeLIBERO [15] benchmark, S AFE H ARNESS with GPT-6 reaches 71.9% task success and 87.5% collision avoidance. surpassing the previous SOTA by 6.5% and 27.0%, respectively. Compared with the same agent without harnesses, these results represent 2.3× and 1.5× improvements, respectively. It confirms that the safety improvement comes from our harness rather than from the model (see Fig.1 right). Our core contributions are: • Coding agents for safe robot control. We study coding agent for robot control under a requirement it has never been scored on: finish the task under safety constraint. To our knowledge, this is the first coding agent for robot manipulation whose harness itself enforces safety: obstacle avoidance is guaranteed throughout the task, including its contact-rich phases. It is also the first such agent evaluated on a collision-scored manipulation benchmark. 2"
+    ],
+    [
+      "coding-agents",
+      "figure_caption",
+      "answer absent from quote",
+      "It shows the SAFEHARNESS overview, splitting a task at contact events into phases and running both components once per phase.",
+      "Figure 2: S AFE H ARNESS overview. The task is cut at its contact events into phases, and both components run once per phase. ❶ Obstacle-aware route planning: the scene is grounded as boxes, the route of the current phase is planned, verified against the obstacle, and only then executed, with a failed verification or a halt during execution sending the loop back to planning. ❷ Obstacle-aware contact execution: the contact target is tested for an adjacent obstacle, and the contact is made from the far side whenever one is found. held, the object as well. A candidate that intrudes into the box is rejected and the model replans, until a route passes and is released for execution. A route released for execution carries, however, only a limited guarantee. The verifier evaluates a single condition, namely whether the route intersects the obstacle, and it does so on an approximately measured scene. Other physical constraints that arise during execution fall outside its scope, and a route that passes verification may still fail against them. Replanning is therefore triggered at two points. The first occurs at verification, before any motion is issued: if the proposed route would enter the obstacle box, it is rejected and a new route is planned. The second occurs during execution, when the robot encounters conditions the verifier did not evaluate. The arm may approach the obstacle more closely than the plan predicted, or it may become stuck partway along the route due to a physical constraint that the bounding boxes did not capture. In either case, execution halts and a new route is planned from the pose at which the motion stopped. Planning can thus be invoked repeatedly within a phase rather than performed once at its outset. Beyond replanning, execution imposes one further discipline: economy of observation. The natural impulse is to consult the route-plan image at every step, yet each consultation appends the same view to the context window, and a context window inflated by repeated identical observations degrades the quality of the model’s subsequent predictions. S AFE H ARNESS therefore bounds the number of times the route-plan image may be read during the execution of a route. The bound removes redundant views without withholding information, since a repeated image lengthens the context window but adds nothing to what the model knows. Taken together, the phase runs as a plan–verify–execute cycle: a route is proposed on the grounded scene, admitted only after it clears the obstacle box, and executed under the same check, with planning re-entered whenever verification or execution rejects the current route. What the cycle delivers is a path that has been confirmed clear before and during motion, ending just above the contact target at a pre-grasp or a release pose, where the phase is handed to the contact step (Sec. 3.3). A long-horizon task is covered by repeating this cycle phase by phase rather than by a longer plan. 3.3"
+    ],
+    [
+      "coding-agents",
+      "figure_caption",
+      "answer absent from quote",
+      "A successful SAFEHARNESS rollout versus a failure without it on SafeLIBERO.",
+      "Figure 3: Successful S AFE H ARNESS rollout vs. failure without it on SafeLIBERO. The task is to place the orange juice in the basket without hitting the wine bottle. Without S AFE H ARNESS (top row), hits the obstacle en route to the grasp; with S AFE H ARNESS (bottom rows), the agent detours around it and finishes collision-free. Panel frames: yellow = route planning (bounding boxes and waypoints), black = verified-route execution, purple = contact-rich moments. 4.4"
+    ],
+    [
+      "coding-agents",
+      "paraphrase",
+      "answer absent from quote",
+      "The safety constraint does not become a planning priority, so the agent focuses on task completion.",
+      "The agent reasons about the obstacle in its traces, and the prompt already forbids touching it, so neither perception nor instruction is at fault; the fault lies in the planning, where the stated constraint never becomes a priority."
+    ],
+    [
+      "coding-agents",
+      "paraphrase",
+      "answer absent from quote",
+      "The route phase and the contact-rich moment.",
+      "By decomposing manipulation into a route phase and a contact-rich moment, we locate the source of the failure."
+    ],
+    [
+      "coding-agents",
+      "paraphrase",
+      "answer absent from quote",
+      "Whether the robot touched or displaced an obstacle on the way to achieving the goal.",
+      "What the robot touched on the way is never measured."
+    ],
+    [
+      "coding-agents",
+      "section_scoped",
+      "answer absent from quote",
+      "It must end at the target and must not cross the obstacle box.",
+      "On that view the model is asked for a route as a polyline of waypoints, under two conditions: it must end at the target, and it must not cross the obstacle box."
+    ],
+    [
+      "coding-agents",
+      "section_scoped",
+      "answer absent from quote",
+      "From the far side.",
+      "❷ Obstacle-aware contact execution: the contact target is tested for an adjacent obstacle, and the contact is made from the far side whenever one is found."
+    ],
+    [
+      "coding-agents",
+      "section_scoped",
+      "answer absent from quote",
+      "When the obstacle moves by more than 1 mm at any point.",
+      "Displacement is scored as in the official SafeLIBERO evaluator: an episode is collided if the obstacle moves by more than 1 mm at any point."
+    ],
+    [
+      "coding-agents",
+      "typo",
+      "answer absent from quote",
+      "SAFEHARNESS, using obstacle-aware route planning.",
+      "Obstacle-aware route planning grounds the objects as bounding boxes and draws candidate routes over them as sequences of waypoints."
+    ],
+    [
+      "coding-agents",
+      "multi_hop",
+      "EXCEPTION",
+      "table row not found: coding-agents p7: SAFEHARNESS (GPT-6)",
+      "SAFEHARNESS (GPT-6)"
+    ],
+    [
+      "densenet",
+      "factual_number",
+      "EXCEPTION",
+      "needle not found: densenet p1: L(L+1) 2 direct connections",
+      "L(L+1) 2 direct connections"
+    ],
+    [
+      "densenet",
+      "method_definition",
+      "answer absent from quote",
+      "It takes the feature maps of all preceding layers as input, concatenating them rather than summing them.",
+      "Crucially, in contrast to ResNets, we never combine features through summation before they are passed into a layer; instead, we combine features by concatenating them."
+    ],
+    [
+      "densenet",
+      "method_definition",
+      "answer absent from quote",
+      "They change feature-map sizes via convolution and pooling.",
+      "The layers between two adjacent blocks are referred to as transition layers and change feature-map sizes via convolution and pooling."
+    ],
+    [
+      "densenet",
+      "method_definition",
+      "answer absent from quote",
+      "It alleviates vanishing gradients, strengthens feature propagation, encourages feature reuse, and reduces parameters.",
+      "DenseNets have several compelling advantages: they alleviate the vanishing-gradient problem, strengthen feature propagation, encourage feature reuse, and substantially reduce the number of parameters."
+    ],
+    [
+      "densenet",
+      "figure_caption",
+      "answer absent from quote",
+      "A deep DenseNet with three dense blocks and transition layers between adjacent blocks.",
+      "Figure 2: A deep DenseNet with three dense blocks. The layers between two adjacent blocks are referred to as transition layers and change feature-map sizes via convolution and pooling."
+    ],
+    [
+      "densenet",
+      "figure_caption",
+      "answer absent from quote",
+      "DenseNet and ResNet top-1 error rates on ImageNet validation as a function of learned parameters and test-time FLOPs.",
+      "Figure 3: Comparison of the DenseNets and ResNets top-1 error rates (single-crop testing) on the ImageNet validation dataset as a function of learned parameters (left) and FLOPs during test-time (right)."
+    ],
+    [
+      "densenet",
+      "figure_caption",
+      "answer absent from quote",
+      "Training and testing curves of a 1001-layer pre-activation ResNet with more than 10M parameters and a DenseNet comparison.",
+      "Figure 4: Left: Comparison of the parameter efficiency on C10+ between DenseNet variations. Middle: Comparison of the parameter efficiency between DenseNet-BC and (pre-activation) ResNets. DenseNet-BC requires about 1/3 of the parameters as ResNet to achieve comparable accuracy. Right: Training and testing curves of the 1001-layer pre-activation ResNet [12] with more than 10M parameters and a 100-layer DenseNet with only 0.8M parameters."
+    ],
+    [
+      "densenet",
+      "paraphrase",
+      "answer absent from quote",
+      "It avoids adding those features together; instead it concatenates them.",
+      "Crucially, in contrast to ResNets, we never combine features through summation before they are passed into a layer; instead, we combine features by concatenating them."
+    ],
+    [
+      "densenet",
+      "paraphrase",
+      "answer absent from quote",
+      "It does not need to relearn redundant feature maps.",
+      "A possibly counter-intuitive effect of this dense connectivity pattern is that it requires fewer parameters than traditional convolutional networks, as there is no need to relearn redundant feature-maps."
+    ],
+    [
+      "densenet",
+      "paraphrase",
+      "answer absent from quote",
+      "They can vanish or be washed out before reaching the end or beginning of the network.",
+      "As CNNs become increasingly deep, a new research problem emerges: as information about the input or gradient passes through many layers, it can vanish and “wash out” by the time it reaches the end (or beginning) of the network."
+    ],
+    [
+      "densenet",
+      "typo",
+      "answer absent from quote",
+      "Feature reuse.",
+      "DenseNets have several compelling advantages: they alleviate the vanishing-gradient problem, strengthen feature propagation, encourage feature reuse, and substantially reduce the number of parameters."
+    ],
+    [
+      "densenet",
+      "multi_hop",
+      "EXCEPTION",
+      "needle not found: densenet p1: For each layer, the feature-maps of all preceding layers",
+      "For each layer, the feature-maps of all preceding layers"
+    ],
+    [
+      "faster-rcnn",
+      "factual_number",
+      "answer absent from quote",
+      "5 fps",
+      "For the very deep VGG-16 model [3], our detection system has a frame rate of 5fps (including all steps) on a GPU, while achieving state-of-the-art object detection accuracy on PASCAL VOC 2007, 2012, and MS COCO datasets with only 300 proposals per image."
+    ],
+    [
+      "faster-rcnn",
+      "factual_number",
+      "answer absent from quote",
+      "10 ms per image",
+      "By sharing convolutions at test-time, the marginal cost for computing proposals is small (e.g., 10ms per image)."
+    ],
+    [
+      "faster-rcnn",
+      "method_definition",
+      "answer absent from quote",
+      "Object bounds and objectness scores.",
+      "An RPN is a fully convolutional network that simultaneously predicts object bounds and objectness scores at each position."
+    ],
+    [
+      "faster-rcnn",
+      "method_definition",
+      "answer absent from quote",
+      "It shares the full-image convolutional features with the detection network.",
+      "In this work, we introduce a Region Proposal Network (RPN) that shares full-image convolutional features with the detection network, thus enabling nearly cost-free region proposals."
+    ],
+    [
+      "faster-rcnn",
+      "method_definition",
+      "answer absent from quote",
+      "It uses pyramids of reference boxes as regression references.",
+      "(c) We use pyramids of reference boxes in the regression functions."
+    ],
+    [
+      "faster-rcnn",
+      "figure_caption",
+      "answer absent from quote",
+      "Image pyramids, filter pyramids, and pyramids of reference boxes.",
+      "Figure 1: Different schemes for addressing multiple scales and sizes. (a) Pyramids of images and feature maps are built, and the classifier is run at all scales. (b) Pyramids of filters with multiple scales/sizes are run on the feature map. (c) We use pyramids of reference boxes in the regression functions."
+    ],
+    [
+      "faster-rcnn",
+      "figure_caption",
+      "answer absent from quote",
+      "As a single, unified network for object detection.",
+      "Figure 2: Faster R-CNN is a single, unified network for object detection. The RPN module serves as the ‘attention’ of this unified network."
+    ],
+    [
+      "faster-rcnn",
+      "figure_caption",
+      "answer absent from quote",
+      "The Region Proposal Network and example detections using RPN proposals.",
+      "Figure 3: Left: Region Proposal Network (RPN). Right: Example detections using RPN proposals on PASCAL VOC 2007 test. Our method detects objects in a wide range of scales and aspect ratios."
+    ],
+    [
+      "faster-rcnn",
+      "paraphrase",
+      "answer absent from quote",
+      "Computing region proposals.",
+      "Now, proposals are the test-time computational bottleneck in state-of-the-art detection systems."
+    ],
+    [
+      "faster-rcnn",
+      "paraphrase",
+      "answer absent from quote",
+      "The convolutional feature maps.",
+      "Our observation is that the convolutional feature maps used by region-based detectors, like Fast RCNN, can also be used for generating region proposals."
+    ],
+    [
+      "faster-rcnn",
+      "paraphrase",
+      "EXCEPTION",
+      "needle not found: faster-rcnn p2: wide range of scales and aspect ratios",
+      "wide range of scales and aspect ratios"
+    ],
+    [
+      "faster-rcnn",
+      "section_scoped",
+      "answer absent from quote",
+      "It adds convolutional layers that regress region bounds and objectness scores on a regular grid.",
+      "On top of these convolutional features, we construct an RPN by adding a few additional convolutional layers that simultaneously regress region bounds and objectness scores at each location on a regular grid."
+    ],
+    [
+      "faster-rcnn",
+      "section_scoped",
+      "answer absent from quote",
+      "At the sliding-window position on the convolutional feature map.",
+      "An anchor is centered at the sliding window in question, and is associated with a scale and aspect ratio (Figure 3, left)."
+    ],
+    [
+      "faster-rcnn",
+      "typo",
+      "answer absent from quote",
+      "Region Proposal Network (RPN).",
+      "In this work, we introduce a Region Proposal Network (RPN) that shares full-image convolutional features with the detection network, thus enabling nearly cost-free region proposals."
+    ],
+    [
+      "matrixformer",
+      "factual_number",
+      "EXCEPTION",
+      "needle not found: matrixformer p3: runs 128k updates",
+      "runs 128k updates"
+    ],
+    [
+      "matrixformer",
+      "method_definition",
+      "answer absent from quote",
+      "A full predictive distribution.",
+      "We introduce MatrixFormer, a pre-trained matrix-native transformer that predicts a full distribution for every missing entry in a single forward pass."
+    ],
+    [
+      "matrixformer",
+      "method_definition",
+      "EXCEPTION",
+      "needle not found: matrixformer p3: Attention alternates across the columns",
+      "Attention alternates across the columns"
+    ],
+    [
+      "matrixformer",
+      "method_definition",
+      "answer absent from quote",
+      "It replaces the placeholder value embedding to signal that the cell is missing.",
+      "Zero serves only as a computational placeholder: the corresponding value embedding is subsequently replaced by a learned mask token, as in masked-token modeling [Devlin et al., 2019]."
+    ],
+    [
+      "matrixformer",
+      "figure_caption",
+      "answer absent from quote",
+      "The MatrixFormer forward pass.",
+      "Figure 1: MatrixFormer forward pass. Each matrix cell is represented by a token with an explicit missingness embedding. Missing values use a learned mask token. Learned row- and column-CLS tokens are added around the matrix, and each transformer block alternates feature attention across columns within a row and datapoint attention across rows within a column. After L blocks, the CLS border is removed and a decoder predicts the masked entries."
+    ],
+    [
+      "matrixformer",
+      "figure_caption",
+      "answer absent from quote",
+      "Fixed-column inference runtime for legacy TabImpute and MatrixFormer.",
+      "Figure 2: Fixed-column inference runtime for legacy TabImpute and MatrixFormer, with logarithmic row and runtime axes. 3.2"
+    ],
+    [
+      "matrixformer",
+      "figure_caption",
+      "answer absent from quote",
+      "MissBench, comparing overall, MCAR, MAR, and MNAR results.",
+      "Figure 4: MissBench: Overall, MCAR, MAR, and MNAR. Columnwise NRMSE across 42 datasets at the nominal 40% setting; lower is better. MatrixFormer is blue; baselines are gray. Methods match the UCI figure, with TabImpute (legacy) additionally shown here. The overall panel includes all eleven mechanisms. Rows are sorted by overall NRMSE, with that order shared by the four panels. Whiskers are 95% dataset-bootstrap confidence intervals. † denotes incomplete coverage."
+    ],
+    [
+      "matrixformer",
+      "paraphrase",
+      "answer absent from quote",
+      "Alternating row-wise and column-wise attention over the matrix-cell grid.",
+      "These operations let a cell combine information about other measurements of the same unit with information about the same measurement across units."
+    ],
+    [
+      "matrixformer",
+      "paraphrase",
+      "answer absent from quote",
+      "A convex blend uses one mixture weight per input matrix, fit from reconstruction error on observed entries.",
+      "One mixture weight per input matrix minimizes the blend’s normalized squared reconstruction error on observed entries."
+    ],
+    [
+      "matrixformer",
+      "paraphrase",
+      "answer absent from quote",
+      "No; observed entries provide context while the pretrained weights remain fixed.",
+      "At deployment, observed entries provide context and the model weights remain fixed."
+    ],
+    [
+      "matrixformer",
+      "section_scoped",
+      "answer absent from quote",
+      "That Xrc is unobserved.",
+      "Let X ∈ (R ∪ {NaN})R×C denote a partially observed matrix and let M ∈ {0, 1}R×C be its missingness mask, with Mrc = 1 when Xrc is unobserved."
+    ],
+    [
+      "matrixformer",
+      "typo",
+      "answer absent from quote",
+      "TabImpute.",
+      "10 columns · 40% MCAR · NVIDIA H200 Runtime (seconds, log scale) TabImpute (legacy) MatrixFormer-Impute 1 0.1 107.0× 0.01 2.1× 3.5× 7.1× 12.3× 26.1× 16 32 64 128 Rows (log scale) 256 51.9× 512 1,024 Figure 2: Fixed-column inference runtime for legacy TabImpute and MatrixFormer, with logarithmic row and runtime axes."
+    ],
+    [
+      "matrixformer",
+      "multi_hop",
+      "EXCEPTION",
+      "needle not found: matrixformer p2: observed-error ensemble of two fixed pretrained experts",
+      "observed-error ensemble of two fixed pretrained experts"
+    ],
+    [
+      "matrixformer",
+      "multi_hop",
+      "HOP2 fallback",
+      "general-purpose MatrixFormer-Impute"
+    ],
+    [
+      "node2vec",
+      "factual_number",
+      "EXCEPTION",
+      "needle not found: node2vec p8: d = 128",
+      "d = 128"
+    ],
+    [
+      "node2vec",
+      "factual_number",
+      "EXCEPTION",
+      "needle not found: node2vec p8: r = 10",
+      "r = 10"
+    ],
+    [
+      "node2vec",
+      "factual_number",
+      "EXCEPTION",
+      "needle not found: node2vec p8: l = 80",
+      "l = 80"
+    ],
+    [
+      "node2vec",
+      "method_definition",
+      "answer absent from quote",
+      "A mapping into a low-dimensional continuous feature space that preserves network neighborhoods.",
+      "In node2vec, we learn a mapping of nodes to a low-dimensional space of features that maximizes the likelihood of preserving network neighborhoods of nodes."
+    ],
+    [
+      "node2vec",
+      "method_definition",
+      "answer absent from quote",
+      "It uses a biased random-walk procedure.",
+      "We define a flexible notion of a node’s network neighborhood and design a biased random walk procedure, which efficiently explores diverse neighborhoods."
+    ],
+    [
+      "node2vec",
+      "method_definition",
+      "EXCEPTION",
+      "needle not found: node2vec p3: return parameter",
+      "return parameter"
+    ],
+    [
+      "node2vec",
+      "figure_caption",
+      "answer absent from quote",
+      "Complementary visualizations of the Les Misérables coappearance network, with colors reflecting homophily and structural equivalence.",
+      "Figure 3: Complementary visualizations of Les Misérables coappearance network generated by node2vec with label colors reflecting homophily (top) and structural equivalence (bottom). • Spectral clustering [29]: This is a matrix factorization approach in which we take the top d eigenvectors of the normalized Laplacian matrix of graph G as the feature vector representations for nodes. • DeepWalk [24]: This approach learns d-dimensional feature representations by simulating uniform random walks. The sampling strategy in DeepWalk can be seen as a special case of node2vec with p = 1 and q = 1. • LINE [28]: This approach learns d-dimensional feature representations in two separate phases. In the first phase, it learns d/2 dimensions by BFS-style simulations over immediate neighbors of nodes. In the second phase, it learns the next d/2 dimensions by sampling nodes strictly at a 2-hop distance from the source nodes. We exclude other matrix factorization approaches which have already been shown to be inferior to DeepWalk [24]. We also exclude a recent approach, GraRep [6], that generalizes LINE to incorporate information from network neighborhoods beyond 2-hops, but is unable to efficiently scale to large networks. In contrast to the setup used in prior work for evaluating samplingbased feature learning algorithms, we generate an equal number of samples for each method and then evaluate the quality of the obtained features on the prediction task. In doing so, we discount for performance gain observed purely because of the implementation language (C/C++/Python) since it is secondary to the algorithm. Thus, in the sampling phase, the parameters for DeepWalk, LINE and node2vec are set such that they generate equal number of samples at runtime. As an example, if K is the overall sampling budget, then the node2vec parameters satisfy K = r · l · |V |. In the optimization phase, all these benchmarks optimize using SGD with two key differences that we correct for. First, DeepWalk uses hierarchical sampling to approximate the softmax probabilities with an objective similar to the one use by node2vec. However, hierarchical softmax is inefficient when compared with negative sampling [22]. Hence, keeping everything else the same, we switch to negative sampling in DeepWalk which is also the de facto approximation in node2vec and LINE. Second, both node2vec and DeepWalk have"
+    ],
+    [
+      "node2vec",
+      "figure_caption",
+      "answer absent from quote",
+      "The performance of different benchmark algorithms as the amount of labeled training data varies.",
+      "Figure 4: Performance evaluation of different benchmarks on varying the amount of labeled data used for training. The x axis denotes the fraction of labeled data, whereas the y axis in the top and bottom rows denote the Micro-F1 and Macro-F1 scores respectively. DeepWalk and node2vec give comparable performance on PPI. In all other networks, across all fractions of labeled data node2vec performs best. in the POS tags due to syntactic grammar patterns such as nouns following determiners, punctuations succeeding nouns etc. Experimental results. The node feature representations are input to a one-vs-rest logistic regression classifier with L2 regularization. The train and test data is split equally over 10 random instances. We use the Macro-F1 scores for comparing performance in Table 2 and the relative performance gain is over the closest benchmark. The trends are similar for Micro-F1 and accuracy and are not shown. From the results, it is evident we can see how the added flexibility in exploring neighborhoods allows node2vec to outperform the other benchmark algorithms. In BlogCatalog, we can discover the right mix of homophily and structural equivalence by setting parameters p and q to low values, giving us 22.3% gain over DeepWalk and 229.2% gain over LINE in Macro-F1 scores. LINE showed worse performance than expected, which can be explained by its inability to reuse samples, a feat that can be easily done using the random walk methods. Even in our other two networks, where we have a mix of equivalences present, the semi-supervised nature of node2vec can help us infer the appropriate degree of exploration necessary for feature learning. In the case of PPI network, the best exploration strategy (p = 4, q = 1) turns out to be virtually indistinguishable from DeepWalk’s uniform (p = 1, q = 1) exploration giving us only a slight edge over DeepWalk by avoiding redudancy in already visited nodes through a high p value, but a convincing 23.8% gain over LINE in Macro-F1 scores. However, in general, the uniform random walks can be much worse than the exploration strategy learned by node2vec. As we can see in the Wikipedia word cooccurrence network, uniform walks cannot guide the search procedure towards the best samples and hence, we achieve a gain of 21.8% over DeepWalk and 33.2% over LINE. For a more fine-grained analysis, we also compare performance while varying the train-test split from 10% to 90%, while learning parameters p and q on 10% of the data as before. For brevity,"
+    ],
+    [
+      "node2vec",
+      "figure_caption",
+      "answer absent from quote",
+      "Parameter sensitivity and perturbation analysis for multilabel classification on BlogCatalog.",
+      "Figure 5: (a). Parameter sensitivity (b). Perturbation analysis for multilabel classification on the BlogCatalog network."
+    ],
+    [
+      "node2vec",
+      "paraphrase",
+      "answer absent from quote",
+      "The likelihood of preserving network neighborhoods.",
+      "In node2vec, we learn a mapping of nodes to a low-dimensional space of features that maximizes the likelihood of preserving network neighborhoods of nodes."
+    ],
+    [
+      "node2vec",
+      "paraphrase",
+      "answer absent from quote",
+      "Their flexible exploration can capture a richer variety of connectivity patterns.",
+      "Our algorithm generalizes prior work which is based on rigid notions of network neighborhoods, and we argue that the added flexibility in exploring neighborhoods is the key to learning richer representations."
+    ],
+    [
+      "node2vec",
+      "paraphrase",
+      "answer absent from quote",
+      "Multi-label classification and link prediction.",
+      "We demonstrate the efficacy of node2vec over existing state-ofthe-art techniques on multi-label classification and link prediction in several real-world networks from diverse domains."
+    ],
+    [
+      "node2vec",
+      "section_scoped",
+      "EXCEPTION",
+      "needle not found: node2vec p3: return parameter p",
+      "return parameter p"
+    ],
+    [
+      "node2vec",
+      "section_scoped",
+      "EXCEPTION",
+      "needle not found: node2vec p7: 77 nodes and 254 edges",
+      "77 nodes and 254 edges"
+    ],
+    [
+      "node2vec",
+      "section_scoped",
+      "EXCEPTION",
+      "needle not found: node2vec p8: d = 128",
+      "d = 128"
+    ],
+    [
+      "node2vec",
+      "typo",
+      "answer absent from quote",
+      "A biased random walk.",
+      "We define a flexible notion of a node’s network neighborhood and design a biased random walk procedure, which efficiently explores diverse neighborhoods."
+    ],
+    [
+      "resnet",
+      "method_definition",
+      "answer absent from quote",
+      "Reformulate layers to learn residual functions relative to their inputs instead of unreferenced functions.",
+      "We explicitly reformulate the layers as learning residual functions with reference to the layer inputs, instead of learning unreferenced functions."
+    ],
+    [
+      "resnet",
+      "method_definition",
+      "answer absent from quote",
+      "It adds the block input x to the learned residual F(x).",
+      "The original mapping is recast into F(x)+x."
+    ],
+    [
+      "resnet",
+      "method_definition",
+      "answer absent from quote",
+      "To reduce complexity while making the network deeper; the 1×1 layers reduce dimensions around the 3×3 layer.",
+      "The three layers are 1×1, 3×3, and 1×1 convolutions, where the 1×1 layers are responsible for reducing and then increasing (restoring) dimensions, leaving the 3×3 layer a bottleneck with smaller input/output dimensions."
+    ],
+    [
+      "resnet",
+      "figure_caption",
+      "EXCEPTION",
+      "caption label not found: resnet p2 fig 2",
+      ""
+    ],
+    [
+      "resnet",
+      "figure_caption",
+      "EXCEPTION",
+      "caption label not found: resnet p4 fig 3",
+      ""
+    ],
+    [
+      "resnet",
+      "figure_caption",
+      "EXCEPTION",
+      "caption label not found: resnet p8 fig 6",
+      ""
+    ],
+    [
+      "resnet",
+      "paraphrase",
+      "EXCEPTION",
+      "needle not found: resnet p1: accuracy gets saturated and then degrades rapidly",
+      "accuracy gets saturated and then degrades rapidly"
+    ],
+    [
+      "resnet",
+      "paraphrase",
+      "answer absent from quote",
+      "Optimization difficulty, rather than overfitting.",
+      "Unexpectedly, such degradation is not caused by overfitting, and adding more layers to a suitably deep model leads to higher training error, as reported in [11, 42] and thoroughly verified by our experiments."
+    ],
+    [
+      "resnet",
+      "paraphrase",
+      "EXCEPTION",
+      "needle not found: resnet p2: won the 1st places on",
+      "won the 1st places on"
+    ],
+    [
+      "resnet",
+      "section_scoped",
+      "answer absent from quote",
+      "A residual function F(x).",
+      "If one hypothesizes that multiple nonlinear layers can asymptotically approximate complicated functions2 , then it is equivalent to hypothesize that they can asymptotically approximate the residual functions, i.e., H(x) − x (assuming that the input and output are of the same dimensions)."
+    ],
+    [
+      "resnet",
+      "section_scoped",
+      "EXCEPTION",
+      "needle not found: resnet p6: initial learning rate of 0.1",
+      "initial learning rate of 0.1"
+    ],
+    [
+      "resnet",
+      "section_scoped",
+      "answer absent from quote",
+      "Five times",
+      "For ResNet-110, we run it 5 times and show “best (mean±std)” as in [43]."
+    ],
+    [
+      "resnet",
+      "typo",
+      "answer absent from quote",
+      "Residual learning.",
+      "We present a residual learning framework to ease the training of networks that are substantially deeper than those used previously."
+    ],
+    [
+      "resnet",
+      "multi_hop",
+      "EXCEPTION",
+      "needle not found: resnet p1: accuracy gets saturated and then degrades rapidly",
+      "accuracy gets saturated and then degrades rapidly"
+    ],
+    [
+      "team-report",
+      "factual_number",
+      "answer absent from quote",
+      "3.16 million records",
+      "A TF-IDF and one-vs-rest logistic-regression classifier, trained on 100,000 papers drawn from the 3.16-million-record Cornell arXiv metadata dataset, predicts nine computer-science and statistics categories with a macro precision of 0.841, macro recall of 0.633 and macro F1-score of 0.715 (micro F1-score 0.757) on a 20,000-paper held-out test set."
+    ],
+    [
+      "team-report",
+      "method_definition",
+      "answer absent from quote",
+      "They are parsed with PyMuPDF, split into section-aware overlapping chunks, embedded with a MiniLM sentence-transformer, and indexed in FAISS.",
+      "Uploaded or imported papers are parsed with PyMuPDF, split into section-aware overlapping chunks, embedded with a MiniLM sentence-transformer and indexed in FAISS."
+    ],
+    [
+      "team-report",
+      "method_definition",
+      "answer absent from quote",
+      "TF-IDF features with a one-vs-rest logistic-regression classifier.",
+      "A TF-IDF and one-vs-rest logistic-regression classifier, trained on 100,000 papers drawn from the 3.16-million-record Cornell arXiv metadata dataset, predicts nine computer-science and statistics categories with a macro precision of 0.841, macro recall of 0.633 and macro F1-score of 0.715 (micro F1-score 0.757) on a 20,000-paper held-out test set."
+    ],
+    [
+      "team-report",
+      "method_definition",
+      "answer absent from quote",
+      "Classifier categories plus LLM-extracted abstracts and key phrases from the user’s papers.",
+      "The classifier, together with LLM-extracted abstracts and key phrases, builds a per-user interest profile that drives personalised recommendations, a related-papers search for any document, and scheduled in-app alerts for newly submitted arXiv papers."
+    ],
+    [
+      "team-report",
+      "figure_caption",
+      "answer absent from quote",
+      "The system architecture of the AI Research Paper Assistant.",
+      "Fig. 1. System architecture of the AI Research Paper Assistant. Dashed groups are logical tiers; arrows show request and data flow."
+    ],
+    [
+      "team-report",
+      "figure_caption",
+      "answer absent from quote",
+      "The ingestion pipeline and the query pipeline for grounded question answering with hybrid retrieval and cross-encoder reranking.",
+      "Fig. 2. (a) Ingestion pipeline executed as a background task. (b) Query pipeline for grounded question answering with hybrid retrieval and cross-encoder reranking."
+    ],
+    [
+      "team-report",
+      "figure_caption",
+      "answer absent from quote",
+      "Interest-profile construction, recommendation scoring, and the scheduled alert job.",
+      "Fig. 3. Flow of interest-profile construction, recommendation scoring and the scheduled alert job."
+    ],
+    [
+      "team-report",
+      "paraphrase",
+      "answer absent from quote",
+      "Each answer is linked to the pages that support it.",
+      "Questions are answered by a locally hosted Llama 3 model served through Ollama, using a hybrid retriever (dense FAISS search fused with BM25 and re-ranked by a cross-encoder), so every answer carries page-level citations; the same pipeline provides summaries, concept explanations at three difficulty levels, multi-paper comparison and usage analytics."
+    ],
+    [
+      "team-report",
+      "paraphrase",
+      "answer absent from quote",
+      "Those PDFs may lack a DOI, category labels, and citation-graph entries.",
+      "course material or drafts shared by supervisors; these are manually uploaded PDFs with no DOI, no category labels and no citationgraph entry, so recommender techniques that rely on such metadata [5] cannot use them."
+    ],
+    [
+      "team-report",
+      "paraphrase",
+      "answer absent from quote",
+      "Dense FAISS search is fused with BM25 and candidates are reranked by a cross-encoder.",
+      "Questions are answered by a locally hosted Llama 3 model served through Ollama, using a hybrid retriever (dense FAISS search fused with BM25 and re-ranked by a cross-encoder), so every answer carries page-level citations; the same pipeline provides summaries, concept explanations at three difficulty levels, multi-paper comparison and usage analytics."
+    ],
+    [
+      "team-report",
+      "section_scoped",
+      "answer absent from quote",
+      "React 18 and TypeScript.",
+      "The presentation tier is a React 18 single-page application written in TypeScript and styled with Tailwind CSS."
+    ],
+    [
+      "team-report",
+      "section_scoped",
+      "answer absent from quote",
+      "cs.LG, cs.AI, cs.CV, cs.CL, cs.RO, cs.NE, cs.IR, cs.CR, and stat.ML.",
+      "The label set is the same whitelist used by the Discover filter: cs.LG, cs.AI, cs.CV, cs.CL, cs.RO, cs.NE, cs.IR, cs.CR and stat.ML."
+    ],
+    [
+      "team-report",
+      "typo",
+      "answer absent from quote",
+      "Macro F1-score.",
+      "A TF-IDF and one-vs-rest logistic-regression classifier, trained on 100,000 papers drawn from the 3.16-million-record Cornell arXiv metadata dataset, predicts nine computer-science and statistics categories with a macro precision of 0.841, macro recall of 0.633 and macro F1-score of 0.715 (micro F1-score 0.757) on a 20,000-paper held-out test set."
+    ],
+    [
+      "unet",
+      "method_definition",
+      "answer absent from quote",
+      "A contracting path to capture context and a symmetric expanding path for precise localization.",
+      "The architecture consists of a contracting path to capture context and a symmetric expanding path that enables precise localization."
+    ],
+    [
+      "unet",
+      "method_definition",
+      "answer absent from quote",
+      "They are combined with upsampled features from the contracting path to improve localization.",
+      "In order to localize, high resolution features from the contracting path are combined with the upsampled"
+    ],
+    [
+      "unet",
+      "method_definition",
+      "answer absent from quote",
+      "They teach the network invariance to deformations without requiring such transformations in the annotated image corpus.",
+      "This allows the network to learn invariance to such deformations, without the need to see these transformations in the annotated image corpus."
+    ],
+    [
+      "unet",
+      "figure_caption",
+      "answer absent from quote",
+      "The U-Net architecture for an example with 32×32 pixels at the lowest resolution.",
+      "Fig. 1. U-net architecture (example for 32x32 pixels in the lowest resolution). Each blue box corresponds to a multi-channel feature map. The number of channels is denoted on top of the box. The x-y-size is provided at the lower left edge of the box. White boxes represent copied feature maps. The arrows denote the different operations."
+    ],
+    [
+      "unet",
+      "figure_caption",
+      "answer absent from quote",
+      "The overlap-tile strategy for seamless segmentation of arbitrary large images.",
+      "Fig. 2. Overlap-tile strategy for seamless segmentation of arbitrary large images (here segmentation of neuronal structures in EM stacks). Prediction of the segmentation in the yellow area, requires image data within the blue area as input. Missing input data is extrapolated by mirroring"
+    ],
+    [
+      "unet",
+      "figure_caption",
+      "answer absent from quote",
+      "Results on the ISBI cell-tracking challenge, including PhC-U373 and DIC-HeLa inputs and segmentation results.",
+      "Fig. 4. Result on the ISBI cell tracking challenge. (a) part of an input image of the “PhC-U373” data set. (b) Segmentation result (cyan mask) with manual ground truth (yellow border) (c) input image of the “DIC-HeLa” data set. (d) Segmentation result (random colored masks) with manual ground truth (yellow border). Table 2. Segmentation results (IOU) on the ISBI cell tracking challenge 2015. Name"
+    ],
+    [
+      "unet",
+      "paraphrase",
+      "answer absent from quote",
+      "It combines a contracting path that captures context with a symmetric expanding path that enables precise localization.",
+      "The architecture consists of a contracting path to capture context and a symmetric expanding path that enables precise localization."
+    ],
+    [
+      "unet",
+      "paraphrase",
+      "answer absent from quote",
+      "Strong data augmentation makes the available annotated samples more efficient and enables training from very few images.",
+      "We show that such a network can be trained end-to-end from very few images and outperforms the prior best method (a sliding-window convolutional network) on the ISBI challenge for segmentation of neuronal structures in electron microscopic stacks."
+    ],
+    [
+      "unet",
+      "paraphrase",
+      "answer absent from quote",
+      "Warping error, Rand error, and pixel error.",
+      "The evaluation is done by thresholding the map at 10 different levels and computation of the “warping error”, the “Rand error” and the “pixel error” [14]."
+    ],
+    [
+      "unet",
+      "section_scoped",
+      "answer absent from quote",
+      "A 2×2 up-convolution.",
+      "Every step in the expansive path consists of an upsampling of the feature map followed by a 2x2 convolution (“up-convolution”) that halves the number of feature channels, a concatenation with the correspondingly cropped feature map from the contracting path, and two 3x3 convolutions, each followed by a ReLU."
+    ],
+    [
+      "unet",
+      "section_scoped",
+      "answer absent from quote",
+      "Stochastic gradient descent (SGD), using the Caffe implementation.",
+      "3 Training The input images and their corresponding segmentation maps are used to train the network with the stochastic gradient descent implementation of Caffe [6]."
+    ],
+    [
+      "unet",
+      "typo",
+      "answer absent from quote",
+      "U-Net.",
+      "U-net architecture (example for 32x32 pixels in the lowest resolution)."
+    ]
+  ],
+  "not_in_paper_term_hits": [],
+  "note": "Adam paper has no standalone data table; its required table_value slots reference the Algorithm 1 default-parameter block."
+}
