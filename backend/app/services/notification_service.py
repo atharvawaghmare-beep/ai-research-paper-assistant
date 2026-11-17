@@ -66,6 +66,7 @@ def create_notifications_for_user(
             continue
 
         categories = paper.matched_categories or paper.categories
+        predicted = paper.predicted_categories.model_dump() if paper.predicted_categories else None
         db.add(
             Notification(
                 user_id=user.id,
@@ -79,6 +80,7 @@ def create_notifications_for_user(
                 pdf_url=paper.pdf_url,
                 categories=categories,
                 recommendation_score=paper.recommendation_score,
+                predicted_categories=predicted,
             )
         )
         created_count += 1

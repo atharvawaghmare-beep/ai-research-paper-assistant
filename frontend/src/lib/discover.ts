@@ -1,4 +1,5 @@
 import type { UploadedPaper } from './auth';
+import type { CategoryPredictions } from '../components/CategoryLine';
 
 export type ExternalPaperSource = 'arxiv' | 'semantic_scholar';
 
@@ -16,6 +17,8 @@ export type ExternalPaperResult = {
   categories: string[];
   recommendation_score: number | null;
   matched_categories: string[];
+  // The category classifier's primary + also-relevant categories (search results, recommendations).
+  predicted_categories?: CategoryPredictions | null;
 };
 
 export type PaperSearchResponse = {
@@ -29,6 +32,10 @@ export type PaperRecommendationResponse = {
   interest_profile: Record<string, number>;
   warnings: string[];
   message: string | null;
+  // Same library -> same set; a new set only when the library's categories change.
+  library_changed?: boolean | null;
+  generated_at?: string | null;
+  note?: string | null;
 };
 
 export type PaperCitationsResponse = {
@@ -96,8 +103,8 @@ export async function importExternalPaperApi(token: string, paper: ExternalPaper
   });
 }
 
-export async function getPaperRecommendationsApi(token: string, limit = 10): Promise<PaperRecommendationResponse> {
-  return requestJson<PaperRecommendationResponse>(`/papers/recommendations?limit=${limit}`, token);
+export async function getPaperRecommendationsApi(token: string, limit = 10, refresh = false): Promise<PaperRecommendationResponse> {
+  return requestJson<PaperRecommendationResponse>(`/papers/recommendations?limit=${limit}${refresh ? '&refresh=true' : ''}`, token);
 }
 
 export async function getPaperCitationsApi(

@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import NotificationBell from '../components/NotificationBell';
 
@@ -10,6 +10,9 @@ const navLinkClass = ({ isActive }: { isActive: boolean }) =>
 
 export default function AppLayout() {
   const { isAuthenticated, logout, user } = useAuth();
+  // Compare lays papers side by side, so it gets the full window width; every
+  // other page keeps the standard reading width.
+  const isWidePage = useLocation().pathname.startsWith('/compare');
 
   return (
     <div className="flex min-h-screen flex-col bg-white">
@@ -65,7 +68,9 @@ export default function AppLayout() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6 lg:px-8">
+      <main
+        className={`mx-auto w-full flex-1 px-4 py-10 sm:px-6 lg:px-8 ${isWidePage ? 'max-w-[1800px]' : 'max-w-6xl'}`}
+      >
         <Outlet />
       </main>
 

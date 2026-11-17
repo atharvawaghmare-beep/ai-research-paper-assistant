@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import CategoryLine from '../components/CategoryLine';
 import {
   getDiscoverCategoriesApi,
   importExternalPaperApi,
@@ -207,6 +208,7 @@ export default function DiscoverPage() {
                   {paper.authors.length > 0 && (
                     <p className="mt-0.5 text-sm text-slate-500">{paper.authors.join(', ')}</p>
                   )}
+                  <CategoryLine predictions={paper.predicted_categories} className="mt-1" />
                   {paper.abstract && (
                     <p className="mt-2 text-sm text-slate-600">{truncate(paper.abstract, 320)}</p>
                   )}

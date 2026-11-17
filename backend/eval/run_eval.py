@@ -13,6 +13,12 @@ idempotent: fixture papers are uploaded once and reused (checksum-matched)
 on every subsequent run rather than re-uploaded, and a fresh chat session is
 created per question so one case's context can never leak into another's.
 
+Phase 23 additions: a paper whose PDF isn't committed under eval/fixtures/
+(the ResNet paper, the team's own report) is reused if the eval account
+already has it (matched by original filename); otherwise its cases are
+skipped and reported as SKIP, not as failures. A case with "follow_up_of"
+continues that earlier case's chat session instead of starting a new one.
+
 Writes a JSON report to eval/report.json and prints a summary table.
 """
 
@@ -127,11 +133,18 @@ class EvalClient:
             time.sleep(POLL_INTERVAL_S)
         raise TimeoutError(f"Paper {paper_id} did not finish processing within {POLL_TIMEOUT_S}s")
 
-    def ask(self, anchor_paper_id: int, question: str, additional_paper_ids: list[int]) -> dict:
+    def find_existing(self, file_name: str) -> dict | None:
+        return next((paper for paper in self.list_papers() if paper["original_filename"] == file_name), None)
+
+    def ask(
+        self, anchor_paper_id: int, question: str, additional_paper_ids: list[int], session_id: int | None = None
+    ) -> dict:
         response = self.client.post(
             f"{self.base_url}/papers/{anchor_paper_id}/chat",
             headers=self._headers(),
-            json={"message": question, "session_id": None, "additional_paper_ids": additional_paper_ids},
+            # fresh: every run measures newly generated answers, never the
+            # eval account's remembered ones (per-user answer memory).
+            json={"message": question, "session_id": session_id, "additional_paper_ids": additional_paper_ids, "fresh": True},
         )
         response.raise_for_status()
         return response.json()
@@ -211,7 +224,13 @@ def main() -> int:
     paper_ids: dict[str, int] = {}
     for paper in dataset["papers"]:
         file_path = FIXTURES_DIR / paper["file"]
-        record = client.upload_paper(file_path)
+        if not file_path.exists():
+            record = client.find_existing(paper["file"])
+            if record is None:
+                print(f"  {paper['id']} -> not available (no fixture file, not in the eval account); its cases are skipped")
+                continue
+        else:
+            record = client.upload_paper(file_path)
         status = record["processing_status"]
         if status not in ("ready", "failed"):
             print(f"Waiting for '{paper['id']}' (paper {record['id']}) to finish processing...")
@@ -223,14 +242,21 @@ def main() -> int:
         print(f"  {paper['id']} -> paper_id={record['id']} ({status})")
 
     results: list[CaseResult] = []
+    skipped: list[str] = []
+    sessions: dict[str, int] = {}
     for case in dataset["cases"]:
+        if any(key not in paper_ids for key in case["papers"]):
+            skipped.append(case["id"])
+            print(f"\n[{case['id']}] SKIP (paper not available)")
+            continue
         real_ids = [paper_ids[key] for key in case["papers"]]
         anchor, additional = real_ids[0], real_ids[1:]
 
         print(f"\n[{case['id']}] {case['question']}")
         start = time.perf_counter()
-        turn = client.ask(anchor, case["question"], additional)
+        turn = client.ask(anchor, case["question"], additional, sessions.get(case.get("follow_up_of", "")))
         elapsed = time.perf_counter() - start
+        sessions[case["id"]] = turn["session_id"]
 
         answer = turn["assistant_message"]["content"]
         citations = turn["assistant_message"]["citations"] or []
@@ -252,6 +278,8 @@ def main() -> int:
     for r in results:
         mark = "PASS" if r.passed else "FAIL"
         print(f"  [{mark}] {r.case_id}")
+    for case_id in skipped:
+        print(f"  [SKIP] {case_id}")
 
     report = {
         "base_url": args.base_url,
@@ -261,6 +289,7 @@ def main() -> int:
         "pass_rate": passed_count / total if total else 0.0,
         "avg_keyword_coverage": avg_coverage,
         "total_elapsed_s": total_time,
+        "skipped": skipped,
         "cases": [
             {
                 "id": r.case_id,

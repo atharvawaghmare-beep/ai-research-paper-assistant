@@ -1,6 +1,8 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.schemas.paper import UploadedPaperRead
 
@@ -18,6 +20,9 @@ class ChatMessageCreate(BaseModel):
     # on demand (not persisted; the same question asked again without `lang`
     # shows the original English answer untouched).
     lang: str | None = None
+    # Per-user answer memory: True skips the user's remembered answer to the
+    # same question and always generates a new one.
+    fresh: bool = False
 
 
 class ChatMessageRead(BaseModel):
@@ -34,6 +39,25 @@ class ChatMessageRead(BaseModel):
     # and translation succeeded — citations are extracted from (and still
     # refer to) the English `content` either way.
     translated_content: str | None = None
+    # Phase 23 (assistant answers only; None on user messages and on answers
+    # written before Phase 23): what kind of question it was, whether general
+    # background outside the paper was added (labelled in the text), and 2-3
+    # follow-up questions to offer. Read from ChatMessage.message_metadata.
+    intent: str | None = None
+    used_general_knowledge: bool | None = None
+    suggested_questions: list[str] | None = None
+    # True when this answer is the user's own earlier answer to the same
+    # question (same papers, unchanged since), returned without a model run.
+    from_memory: bool | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _assistant_metadata(cls, data: Any) -> Any:
+        metadata = getattr(data, "message_metadata", None)
+        if isinstance(metadata, dict) and isinstance(metadata.get("assistant"), dict):
+            fields = {name: getattr(data, name) for name in ("id", "session_id", "message_index", "role", "content", "citations", "created_at")}
+            return {**fields, **{k: v for k, v in metadata["assistant"].items() if k in cls.model_fields}}
+        return data
 
 
 class ChatSessionRead(BaseModel):

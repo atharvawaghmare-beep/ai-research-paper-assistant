@@ -1,3 +1,4 @@
+import type { CategoryPredictions } from '../components/CategoryLine';
 export type NotificationItem = {
   id: number;
   user_id: number;
@@ -9,6 +10,8 @@ export type NotificationItem = {
   pdf_url: string | null;
   categories: string[];
   recommendation_score: number | null;
+  // The category classifier's view of the paper (null on alerts made before it existed).
+  predicted_categories?: CategoryPredictions | null;
   is_read: boolean;
   created_at: string;
 };

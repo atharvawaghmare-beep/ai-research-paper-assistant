@@ -97,6 +97,15 @@ def _page_line_spans(page: "pymupdf.Page") -> list[dict]:
     return lines
 
 
+def page_plain_text(page: "pymupdf.Page") -> str:
+    """Plain text of one page, exactly as chunk content and character offsets are
+    computed. Shared with paper_structure_service so section offsets and
+    DocumentChunk.character_start live in the same coordinate space."""
+    # Strip NUL (0x00) characters PyMuPDF emits for some embedded fonts —
+    # Postgres TEXT columns reject them and the whole chunk insert fails.
+    return page.get_text("text").replace("\x00", "").strip()
+
+
 def _is_heading(line: dict, body_size: float) -> bool:
     text = line["text"].strip()
     if not text or len(text) > _MAX_HEADING_LINE_LENGTH:
@@ -201,9 +210,7 @@ def _extract_pages_and_headings(
             lines = _page_line_spans(page)
             page_lines.append((page_number, lines))
             all_sizes.extend(line["size"] for line in lines)
-            # Strip NUL (0x00) characters PyMuPDF emits for some embedded fonts —
-            # Postgres TEXT columns reject them and the whole chunk insert fails.
-            pages.append({"page_number": page_number, "text": page.get_text("text").replace("\x00", "").strip()})
+            pages.append({"page_number": page_number, "text": page_plain_text(page)})
     finally:
         document.close()
 

@@ -1,0 +1,2099 @@
+{
+  "frozen": "2026-10-15",
+  "source_csv_sha256": "18d08a37d047162aaf1447bac559a684d8f36e8f39e2ef1ebafda37067be340d",
+  "scope": "main-text headings up to (not including) References/Bibliography/Appendix; level 1 = section/chapter, level 2 = subsection; slides: titles of slides where a new topic starts",
+  "decisions": {
+    "reject": 335,
+    "accept": 261,
+    "add": 73
+  },
+  "reviewers": {
+    "Claude (AI reviewer, approved by the project owner 2026-10-15)": 334
+  },
+  "documents": {
+    "resnet": {
+      "headings": [
+        {
+          "page": 1,
+          "line": 7,
+          "level": 1,
+          "heading": "Abstract"
+        },
+        {
+          "page": 1,
+          "line": 31,
+          "level": 1,
+          "heading": "1. Introduction"
+        },
+        {
+          "page": 2,
+          "line": 65,
+          "level": 1,
+          "heading": "2. Related Work"
+        },
+        {
+          "page": 3,
+          "line": 2,
+          "level": 1,
+          "heading": "3. Deep Residual Learning"
+        },
+        {
+          "page": 3,
+          "line": 3,
+          "level": 2,
+          "heading": "3.1. Residual Learning"
+        },
+        {
+          "page": 3,
+          "line": 40,
+          "level": 2,
+          "heading": "3.2. Identity Mapping by Shortcuts"
+        },
+        {
+          "page": 3,
+          "line": 83,
+          "level": 2,
+          "heading": "3.3. Network Architectures"
+        },
+        {
+          "page": 4,
+          "line": 135,
+          "level": 2,
+          "heading": "3.4. Implementation"
+        },
+        {
+          "page": 4,
+          "line": 155,
+          "level": 1,
+          "heading": "4. Experiments"
+        },
+        {
+          "page": 4,
+          "line": 156,
+          "level": 2,
+          "heading": "4.1. ImageNet Classiﬁcation"
+        },
+        {
+          "page": 7,
+          "line": 25,
+          "level": 2,
+          "heading": "4.2. CIFAR-10 and Analysis"
+        },
+        {
+          "page": 8,
+          "line": 164,
+          "level": 2,
+          "heading": "4.3. Object Detection on PASCAL and MS COCO"
+        }
+      ]
+    },
+    "densenet": {
+      "headings": [
+        {
+          "page": 1,
+          "line": 13,
+          "level": 1,
+          "heading": "Abstract"
+        },
+        {
+          "page": 1,
+          "line": 41,
+          "level": 1,
+          "heading": "1. Introduction"
+        },
+        {
+          "page": 2,
+          "line": 58,
+          "level": 1,
+          "heading": "2. Related Work"
+        },
+        {
+          "page": 3,
+          "line": 96,
+          "level": 1,
+          "heading": "3. DenseNets"
+        },
+        {
+          "page": 4,
+          "line": 173,
+          "level": 1,
+          "heading": "4. Experiments"
+        },
+        {
+          "page": 5,
+          "line": 177,
+          "level": 2,
+          "heading": "4.1. Datasets"
+        },
+        {
+          "page": 5,
+          "line": 211,
+          "level": 2,
+          "heading": "4.2. Training"
+        },
+        {
+          "page": 6,
+          "line": 78,
+          "level": 2,
+          "heading": "4.3. Classiﬁcation Results on CIFAR and SVHN"
+        },
+        {
+          "page": 6,
+          "line": 146,
+          "level": 2,
+          "heading": "4.4. Classiﬁcation Results on ImageNet"
+        },
+        {
+          "page": 7,
+          "line": 98,
+          "level": 1,
+          "heading": "5. Discussion"
+        },
+        {
+          "page": 8,
+          "line": 43,
+          "level": 1,
+          "heading": "6. Conclusion"
+        }
+      ]
+    },
+    "matrixformer": {
+      "headings": [
+        {
+          "page": 1,
+          "line": 12,
+          "level": 1,
+          "heading": "Abstract"
+        },
+        {
+          "page": 1,
+          "line": 25,
+          "level": 1,
+          "heading": "Introduction"
+        },
+        {
+          "page": 2,
+          "line": 22,
+          "level": 1,
+          "heading": "Architecture and Training"
+        },
+        {
+          "page": 4,
+          "line": 37,
+          "level": 2,
+          "heading": "Synthetic pre-training"
+        },
+        {
+          "page": 6,
+          "line": 12,
+          "level": 1,
+          "heading": "Results"
+        },
+        {
+          "page": 6,
+          "line": 17,
+          "level": 2,
+          "heading": "Inference runtime scaling"
+        },
+        {
+          "page": 6,
+          "line": 48,
+          "level": 2,
+          "heading": "Observed-error ensembling: MatrixFormer"
+        },
+        {
+          "page": 7,
+          "line": 10,
+          "level": 2,
+          "heading": "Causal panel data: counterfactual completion"
+        },
+        {
+          "page": 7,
+          "line": 43,
+          "level": 2,
+          "heading": "Tabular imputation: MissBench and UCI"
+        },
+        {
+          "page": 9,
+          "line": 140,
+          "level": 2,
+          "heading": "Recommender-system rating prediction"
+        },
+        {
+          "page": 10,
+          "line": 78,
+          "level": 2,
+          "heading": "Benchmark-score completion for language-model evaluation"
+        },
+        {
+          "page": 11,
+          "line": 68,
+          "level": 1,
+          "heading": "Conclusion"
+        }
+      ]
+    },
+    "coding-agents": {
+      "headings": [
+        {
+          "page": 1,
+          "line": 10,
+          "level": 1,
+          "heading": "ABSTRACT"
+        },
+        {
+          "page": 1,
+          "line": 36,
+          "level": 1,
+          "heading": "Introduction"
+        },
+        {
+          "page": 3,
+          "line": 9,
+          "level": 1,
+          "heading": "Related Work"
+        },
+        {
+          "page": 4,
+          "line": 18,
+          "level": 1,
+          "heading": "Method"
+        },
+        {
+          "page": 4,
+          "line": 20,
+          "level": 2,
+          "heading": "Preliminary"
+        },
+        {
+          "page": 4,
+          "line": 41,
+          "level": 2,
+          "heading": "Obstacle-Aware Route Planning"
+        },
+        {
+          "page": 5,
+          "line": 78,
+          "level": 2,
+          "heading": "OBSTACLE-AWARE CONTACT EXECUTION"
+        },
+        {
+          "page": 6,
+          "line": 17,
+          "level": 2,
+          "heading": "Discussion: Long-horizon coding agent"
+        },
+        {
+          "page": 6,
+          "line": 41,
+          "level": 1,
+          "heading": "Experiments"
+        },
+        {
+          "page": 7,
+          "line": 76,
+          "level": 2,
+          "heading": "Experimental Setup"
+        },
+        {
+          "page": 7,
+          "line": 92,
+          "level": 2,
+          "heading": "Main Results"
+        },
+        {
+          "page": 8,
+          "line": 53,
+          "level": 2,
+          "heading": "Ablation: Where the Coding Agent Fails, and What Fixes It"
+        },
+        {
+          "page": 9,
+          "line": 7,
+          "level": 2,
+          "heading": "Qualitative Analysis"
+        },
+        {
+          "page": 9,
+          "line": 30,
+          "level": 1,
+          "heading": "Conclusion"
+        }
+      ]
+    },
+    "team-report": {
+      "headings": [
+        {
+          "page": 6,
+          "line": 2,
+          "level": 1,
+          "heading": "Abstract"
+        },
+        {
+          "page": 6,
+          "line": 26,
+          "level": 1,
+          "heading": "I. INTRODUCTION"
+        },
+        {
+          "page": 6,
+          "line": 40,
+          "level": 2,
+          "heading": "A. Motivation"
+        },
+        {
+          "page": 7,
+          "line": 6,
+          "level": 2,
+          "heading": "B. Contributions"
+        },
+        {
+          "page": 7,
+          "line": 23,
+          "level": 1,
+          "heading": "II. LITERATURE WORK"
+        },
+        {
+          "page": 8,
+          "line": 86,
+          "level": 2,
+          "heading": "A. Research Gaps, Issues and Challenges"
+        },
+        {
+          "page": 8,
+          "line": 98,
+          "level": 1,
+          "heading": "III. PROBLEM DEFINITION"
+        },
+        {
+          "page": 9,
+          "line": 1,
+          "level": 1,
+          "heading": "IV. PROPOSED FRAMEWORK"
+        },
+        {
+          "page": 9,
+          "line": 2,
+          "level": 2,
+          "heading": "A. System Architecture"
+        },
+        {
+          "page": 9,
+          "line": 12,
+          "level": 2,
+          "heading": "B. Paper Ingestion Pipeline"
+        },
+        {
+          "page": 10,
+          "line": 4,
+          "level": 2,
+          "heading": "C. Hybrid Retrieval and Grounded Generation"
+        },
+        {
+          "page": 10,
+          "line": 32,
+          "level": 2,
+          "heading": "D. Summaries, Concept Explanations and Comparison"
+        },
+        {
+          "page": 10,
+          "line": 40,
+          "level": 2,
+          "heading": "E. External Paper Search, Import and Citation Graph"
+        },
+        {
+          "page": 11,
+          "line": 4,
+          "level": 2,
+          "heading": "F. arXiv Category Classifier"
+        },
+        {
+          "page": 11,
+          "line": 26,
+          "level": 2,
+          "heading": "G. Interest Profile and Recommendations"
+        },
+        {
+          "page": 12,
+          "line": 18,
+          "level": 2,
+          "heading": "H. Content Insight and Related Papers"
+        },
+        {
+          "page": 12,
+          "line": 46,
+          "level": 2,
+          "heading": "I. New-Paper Alerts"
+        },
+        {
+          "page": 13,
+          "line": 1,
+          "level": 2,
+          "heading": "J. Database Design and Security"
+        },
+        {
+          "page": 13,
+          "line": 47,
+          "level": 2,
+          "heading": "K. Technology Stack"
+        },
+        {
+          "page": 13,
+          "line": 71,
+          "level": 1,
+          "heading": "V. EXPERIMENTAL RESULT AND DISCUSSION"
+        },
+        {
+          "page": 13,
+          "line": 72,
+          "level": 2,
+          "heading": "A. Experimental Setup and Model Settings"
+        },
+        {
+          "page": 14,
+          "line": 15,
+          "level": 2,
+          "heading": "B. Benchmark Setting"
+        },
+        {
+          "page": 14,
+          "line": 36,
+          "level": 2,
+          "heading": "C. Evaluation Measures"
+        },
+        {
+          "page": 14,
+          "line": 47,
+          "level": 2,
+          "heading": "D. Classifier Performance Analysis"
+        },
+        {
+          "page": 15,
+          "line": 35,
+          "level": 2,
+          "heading": "E. Confusion Matrix Analysis"
+        },
+        {
+          "page": 16,
+          "line": 3,
+          "level": 2,
+          "heading": "F. Threshold Analysis"
+        },
+        {
+          "page": 16,
+          "line": 11,
+          "level": 2,
+          "heading": "G. Data Distribution and Sampling Bias"
+        },
+        {
+          "page": 17,
+          "line": 3,
+          "level": 2,
+          "heading": "H. Training and Validation Behaviour"
+        },
+        {
+          "page": 17,
+          "line": 9,
+          "level": 2,
+          "heading": "I. System-Level Functional Evaluation"
+        },
+        {
+          "page": 18,
+          "line": 1,
+          "level": 2,
+          "heading": "J. Discussion"
+        },
+        {
+          "page": 18,
+          "line": 17,
+          "level": 1,
+          "heading": "VI. CONCLUSION AND FUTURE DIRECTIONS"
+        }
+      ]
+    },
+    "adam": {
+      "headings": [
+        {
+          "page": 1,
+          "line": 8,
+          "level": 1,
+          "heading": "ABSTRACT"
+        },
+        {
+          "page": 1,
+          "line": 24,
+          "level": 1,
+          "heading": "INTRODUCTION"
+        },
+        {
+          "page": 2,
+          "line": 35,
+          "level": 1,
+          "heading": "ALGORITHM"
+        },
+        {
+          "page": 2,
+          "line": 59,
+          "level": 2,
+          "heading": "2.1 ADAM’S UPDATE RULE"
+        },
+        {
+          "page": 3,
+          "line": 25,
+          "level": 1,
+          "heading": "INITIALIZATION BIAS CORRECTION"
+        },
+        {
+          "page": 4,
+          "line": 2,
+          "level": 1,
+          "heading": "CONVERGENCE ANALYSIS"
+        },
+        {
+          "page": 4,
+          "line": 105,
+          "level": 1,
+          "heading": "RELATED WORK"
+        },
+        {
+          "page": 5,
+          "line": 42,
+          "level": 1,
+          "heading": "EXPERIMENTS"
+        },
+        {
+          "page": 5,
+          "line": 51,
+          "level": 2,
+          "heading": "6.1 EXPERIMENT: LOGISTIC REGRESSION"
+        },
+        {
+          "page": 6,
+          "line": 54,
+          "level": 2,
+          "heading": "6.2 EXPERIMENT: MULTI-LAYER NEURAL NETWORKS"
+        },
+        {
+          "page": 6,
+          "line": 75,
+          "level": 2,
+          "heading": "6.3 EXPERIMENT: CONVOLUTIONAL NEURAL NETWORKS"
+        },
+        {
+          "page": 8,
+          "line": 18,
+          "level": 2,
+          "heading": "6.4 EXPERIMENT: BIAS-CORRECTION TERM"
+        },
+        {
+          "page": 8,
+          "line": 34,
+          "level": 1,
+          "heading": "EXTENSIONS"
+        },
+        {
+          "page": 8,
+          "line": 36,
+          "level": 2,
+          "heading": "7.1 ADAMAX"
+        },
+        {
+          "page": 9,
+          "line": 80,
+          "level": 2,
+          "heading": "7.2 TEMPORAL AVERAGING"
+        },
+        {
+          "page": 9,
+          "line": 93,
+          "level": 1,
+          "heading": "CONCLUSION"
+        }
+      ]
+    },
+    "bert": {
+      "headings": [
+        {
+          "page": 1,
+          "line": 8,
+          "level": 1,
+          "heading": "Abstract"
+        },
+        {
+          "page": 1,
+          "line": 36,
+          "level": 1,
+          "heading": "Introduction"
+        },
+        {
+          "page": 2,
+          "line": 32,
+          "level": 1,
+          "heading": "Related Work"
+        },
+        {
+          "page": 2,
+          "line": 37,
+          "level": 2,
+          "heading": "Unsupervised Feature-based Approaches"
+        },
+        {
+          "page": 2,
+          "line": 88,
+          "level": 2,
+          "heading": "Unsupervised Fine-tuning Approaches"
+        },
+        {
+          "page": 3,
+          "line": 75,
+          "level": 2,
+          "heading": "Transfer Learning from Supervised Data"
+        },
+        {
+          "page": 3,
+          "line": 86,
+          "level": 1,
+          "heading": "BERT"
+        },
+        {
+          "page": 4,
+          "line": 32,
+          "level": 2,
+          "heading": "Pre-training BERT"
+        },
+        {
+          "page": 5,
+          "line": 71,
+          "level": 2,
+          "heading": "Fine-tuning BERT"
+        },
+        {
+          "page": 5,
+          "line": 109,
+          "level": 1,
+          "heading": "Experiments"
+        },
+        {
+          "page": 5,
+          "line": 113,
+          "level": 2,
+          "heading": "GLUE"
+        },
+        {
+          "page": 6,
+          "line": 104,
+          "level": 2,
+          "heading": "SQuAD v1.1"
+        },
+        {
+          "page": 7,
+          "line": 82,
+          "level": 2,
+          "heading": "SQuAD v2.0"
+        },
+        {
+          "page": 7,
+          "line": 138,
+          "level": 2,
+          "heading": "SWAG"
+        },
+        {
+          "page": 7,
+          "line": 159,
+          "level": 1,
+          "heading": "Ablation Studies"
+        },
+        {
+          "page": 8,
+          "line": 41,
+          "level": 2,
+          "heading": "Effect of Pre-training Tasks"
+        },
+        {
+          "page": 8,
+          "line": 90,
+          "level": 2,
+          "heading": "Effect of Model Size"
+        },
+        {
+          "page": 9,
+          "line": 15,
+          "level": 2,
+          "heading": "Feature-based Approach with BERT"
+        },
+        {
+          "page": 9,
+          "line": 147,
+          "level": 1,
+          "heading": "Conclusion"
+        }
+      ]
+    },
+    "unet": {
+      "headings": [
+        {
+          "page": 1,
+          "line": 7,
+          "level": 1,
+          "heading": "Abstract"
+        },
+        {
+          "page": 1,
+          "line": 24,
+          "level": 1,
+          "heading": "Introduction"
+        },
+        {
+          "page": 4,
+          "line": 6,
+          "level": 1,
+          "heading": "Network Architecture"
+        },
+        {
+          "page": 4,
+          "line": 25,
+          "level": 1,
+          "heading": "Training"
+        },
+        {
+          "page": 5,
+          "line": 42,
+          "level": 2,
+          "heading": "Data Augmentation"
+        },
+        {
+          "page": 6,
+          "line": 11,
+          "level": 1,
+          "heading": "Experiments"
+        },
+        {
+          "page": 7,
+          "line": 43,
+          "level": 1,
+          "heading": "Conclusion"
+        }
+      ]
+    },
+    "node2vec": {
+      "headings": [
+        {
+          "page": 1,
+          "line": 7,
+          "level": 1,
+          "heading": "ABSTRACT"
+        },
+        {
+          "page": 1,
+          "line": 36,
+          "level": 1,
+          "heading": "1 Introduction"
+        },
+        {
+          "page": 2,
+          "line": 95,
+          "level": 1,
+          "heading": "2 Related work"
+        },
+        {
+          "page": 3,
+          "line": 30,
+          "level": 1,
+          "heading": "3 Feature learning framework"
+        },
+        {
+          "page": 3,
+          "line": 101,
+          "level": 2,
+          "heading": "3.1 Classic search strategies"
+        },
+        {
+          "page": 4,
+          "line": 23,
+          "level": 2,
+          "heading": "3.2 node2vec"
+        },
+        {
+          "page": 5,
+          "line": 65,
+          "level": 2,
+          "heading": "3.3 Learning edge features"
+        },
+        {
+          "page": 5,
+          "line": 85,
+          "level": 1,
+          "heading": "4 Experiments"
+        },
+        {
+          "page": 5,
+          "line": 91,
+          "level": 2,
+          "heading": "4.1 Case Study: Les Misérables network"
+        },
+        {
+          "page": 5,
+          "line": 130,
+          "level": 2,
+          "heading": "4.2 Experimental setup"
+        },
+        {
+          "page": 6,
+          "line": 87,
+          "level": 2,
+          "heading": "4.3 Multi-label classification"
+        },
+        {
+          "page": 7,
+          "line": 135,
+          "level": 2,
+          "heading": "4.4 Parameter sensitivity"
+        },
+        {
+          "page": 8,
+          "line": 101,
+          "level": 2,
+          "heading": "4.5 Perturbation Analysis"
+        },
+        {
+          "page": 8,
+          "line": 125,
+          "level": 2,
+          "heading": "4.6 Scalability"
+        },
+        {
+          "page": 9,
+          "line": 20,
+          "level": 2,
+          "heading": "4.7 Link prediction"
+        },
+        {
+          "page": 9,
+          "line": 66,
+          "level": 1,
+          "heading": "5 Discussion and Conclusion"
+        }
+      ]
+    },
+    "faster-rcnn": {
+      "headings": [
+        {
+          "page": 1,
+          "line": 4,
+          "level": 1,
+          "heading": "Abstract"
+        },
+        {
+          "page": 1,
+          "line": 19,
+          "level": 1,
+          "heading": "INTRODUCTION"
+        },
+        {
+          "page": 2,
+          "line": 76,
+          "level": 1,
+          "heading": "RELATED WORK"
+        },
+        {
+          "page": 3,
+          "line": 38,
+          "level": 1,
+          "heading": "FASTER R-CNN"
+        },
+        {
+          "page": 3,
+          "line": 53,
+          "level": 2,
+          "heading": "Region Proposal Networks"
+        },
+        {
+          "page": 5,
+          "line": 135,
+          "level": 2,
+          "heading": "Sharing Features for RPN and Fast R-CNN"
+        },
+        {
+          "page": 6,
+          "line": 73,
+          "level": 2,
+          "heading": "Implementation Details"
+        },
+        {
+          "page": 7,
+          "line": 94,
+          "level": 1,
+          "heading": "EXPERIMENTS"
+        },
+        {
+          "page": 7,
+          "line": 96,
+          "level": 2,
+          "heading": "Experiments on PASCAL VOC"
+        },
+        {
+          "page": 10,
+          "line": 130,
+          "level": 2,
+          "heading": "Experiments on MS COCO"
+        },
+        {
+          "page": 11,
+          "line": 112,
+          "level": 2,
+          "heading": "From MS COCO to PASCAL VOC"
+        },
+        {
+          "page": 11,
+          "line": 144,
+          "level": 1,
+          "heading": "CONCLUSION"
+        }
+      ]
+    },
+    "solartrack": {
+      "headings": [
+        {
+          "page": 1,
+          "line": 1,
+          "level": 1,
+          "heading": "Abstract"
+        },
+        {
+          "page": 1,
+          "line": 5,
+          "level": 1,
+          "heading": "Introduction"
+        },
+        {
+          "page": 2,
+          "line": 0,
+          "level": 1,
+          "heading": "Method"
+        },
+        {
+          "page": 2,
+          "line": 3,
+          "level": 1,
+          "heading": "Results"
+        },
+        {
+          "page": 2,
+          "line": 7,
+          "level": 1,
+          "heading": "Conclusion"
+        }
+      ]
+    },
+    "attention": {
+      "headings": [
+        {
+          "page": 1,
+          "line": 27,
+          "level": 1,
+          "heading": "Abstract"
+        },
+        {
+          "page": 2,
+          "line": 1,
+          "level": 1,
+          "heading": "Introduction"
+        },
+        {
+          "page": 2,
+          "line": 24,
+          "level": 1,
+          "heading": "Background"
+        },
+        {
+          "page": 2,
+          "line": 46,
+          "level": 1,
+          "heading": "Model Architecture"
+        },
+        {
+          "page": 3,
+          "line": 5,
+          "level": 2,
+          "heading": "Encoder and Decoder Stacks"
+        },
+        {
+          "page": 3,
+          "line": 17,
+          "level": 2,
+          "heading": "Attention"
+        },
+        {
+          "page": 5,
+          "line": 38,
+          "level": 2,
+          "heading": "Position-wise Feed-Forward Networks"
+        },
+        {
+          "page": 5,
+          "line": 49,
+          "level": 2,
+          "heading": "Embeddings and Softmax"
+        },
+        {
+          "page": 6,
+          "line": 25,
+          "level": 2,
+          "heading": "Positional Encoding"
+        },
+        {
+          "page": 6,
+          "line": 45,
+          "level": 1,
+          "heading": "Why Self-Attention"
+        },
+        {
+          "page": 7,
+          "line": 19,
+          "level": 1,
+          "heading": "Training"
+        },
+        {
+          "page": 7,
+          "line": 22,
+          "level": 2,
+          "heading": "Training Data and Batching"
+        },
+        {
+          "page": 7,
+          "line": 31,
+          "level": 2,
+          "heading": "Hardware and Schedule"
+        },
+        {
+          "page": 7,
+          "line": 38,
+          "level": 2,
+          "heading": "Optimizer"
+        },
+        {
+          "page": 7,
+          "line": 48,
+          "level": 2,
+          "heading": "Regularization"
+        },
+        {
+          "page": 8,
+          "line": 59,
+          "level": 1,
+          "heading": "Results"
+        },
+        {
+          "page": 8,
+          "line": 61,
+          "level": 2,
+          "heading": "Machine Translation"
+        },
+        {
+          "page": 8,
+          "line": 82,
+          "level": 2,
+          "heading": "Model Variations"
+        },
+        {
+          "page": 9,
+          "line": 135,
+          "level": 2,
+          "heading": "English Constituency Parsing"
+        },
+        {
+          "page": 10,
+          "line": 49,
+          "level": 1,
+          "heading": "Conclusion"
+        }
+      ]
+    },
+    "yolo": {
+      "headings": [
+        {
+          "page": 1,
+          "line": 5,
+          "level": 1,
+          "heading": "Abstract"
+        },
+        {
+          "page": 1,
+          "line": 27,
+          "level": 1,
+          "heading": "1. Introduction"
+        },
+        {
+          "page": 2,
+          "line": 22,
+          "level": 1,
+          "heading": "2. Uniﬁed Detection"
+        },
+        {
+          "page": 2,
+          "line": 77,
+          "level": 2,
+          "heading": "2.1. Network Design"
+        },
+        {
+          "page": 3,
+          "line": 76,
+          "level": 2,
+          "heading": "2.2. Training"
+        },
+        {
+          "page": 4,
+          "line": 97,
+          "level": 2,
+          "heading": "2.3. Inference"
+        },
+        {
+          "page": 4,
+          "line": 113,
+          "level": 2,
+          "heading": "2.4. Limitations of YOLO"
+        },
+        {
+          "page": 4,
+          "line": 132,
+          "level": 1,
+          "heading": "3. Comparison to Other Detection Systems"
+        },
+        {
+          "page": 5,
+          "line": 63,
+          "level": 1,
+          "heading": "4. Experiments"
+        },
+        {
+          "page": 5,
+          "line": 76,
+          "level": 2,
+          "heading": "4.1. Comparison to Other Real-Time Systems"
+        },
+        {
+          "page": 6,
+          "line": 66,
+          "level": 2,
+          "heading": "4.2. VOC 2007 Error Analysis"
+        },
+        {
+          "page": 6,
+          "line": 108,
+          "level": 2,
+          "heading": "4.3. Combining Fast R-CNN and YOLO"
+        },
+        {
+          "page": 7,
+          "line": 474,
+          "level": 2,
+          "heading": "4.4. VOC 2012 Results"
+        },
+        {
+          "page": 7,
+          "line": 488,
+          "level": 2,
+          "heading": "4.5. Generalizability: Person Detection in Artwork"
+        },
+        {
+          "page": 7,
+          "line": 520,
+          "level": 1,
+          "heading": "5. Real-Time Detection In The Wild"
+        },
+        {
+          "page": 8,
+          "line": 50,
+          "level": 1,
+          "heading": "6. Conclusion"
+        }
+      ]
+    },
+    "xgboost": {
+      "headings": [
+        {
+          "page": 1,
+          "line": 7,
+          "level": 1,
+          "heading": "ABSTRACT"
+        },
+        {
+          "page": 1,
+          "line": 21,
+          "level": 1,
+          "heading": "1 Introduction"
+        },
+        {
+          "page": 2,
+          "line": 34,
+          "level": 1,
+          "heading": "2 Tree Boosting in a NutShell"
+        },
+        {
+          "page": 2,
+          "line": 42,
+          "level": 2,
+          "heading": "2.1 Regularized Learning Objective"
+        },
+        {
+          "page": 2,
+          "line": 94,
+          "level": 2,
+          "heading": "2.2 Gradient Tree Boosting"
+        },
+        {
+          "page": 3,
+          "line": 87,
+          "level": 2,
+          "heading": "2.3 Shrinkage and Column Subsampling"
+        },
+        {
+          "page": 3,
+          "line": 142,
+          "level": 1,
+          "heading": "3 Split Finding Algorithms"
+        },
+        {
+          "page": 3,
+          "line": 144,
+          "level": 2,
+          "heading": "3.1 Basic Exact Greedy Algorithm"
+        },
+        {
+          "page": 3,
+          "line": 160,
+          "level": 2,
+          "heading": "3.2 Approximate Algorithm"
+        },
+        {
+          "page": 4,
+          "line": 72,
+          "level": 2,
+          "heading": "3.3 Weighted Quantile Sketch"
+        },
+        {
+          "page": 4,
+          "line": 128,
+          "level": 2,
+          "heading": "3.4 Sparsity-aware Split Finding"
+        },
+        {
+          "page": 5,
+          "line": 92,
+          "level": 1,
+          "heading": "4 System Design"
+        },
+        {
+          "page": 5,
+          "line": 94,
+          "level": 2,
+          "heading": "4.1 Column Block for Parallel Learning"
+        },
+        {
+          "page": 6,
+          "line": 88,
+          "level": 2,
+          "heading": "4.2 Cache-aware Access"
+        },
+        {
+          "page": 7,
+          "line": 56,
+          "level": 2,
+          "heading": "4.3 Blocks for Out-of-core Computation"
+        },
+        {
+          "page": 7,
+          "line": 91,
+          "level": 1,
+          "heading": "5 Related Works"
+        },
+        {
+          "page": 7,
+          "line": 134,
+          "level": 1,
+          "heading": "6 End to End Evaluations"
+        },
+        {
+          "page": 7,
+          "line": 136,
+          "level": 2,
+          "heading": "6.1 System Implementation"
+        },
+        {
+          "page": 7,
+          "line": 153,
+          "level": 2,
+          "heading": "6.2 Dataset and Setup"
+        },
+        {
+          "page": 8,
+          "line": null,
+          "level": 2,
+          "heading": "6.3 Classification"
+        },
+        {
+          "page": 8,
+          "line": 154,
+          "level": 2,
+          "heading": "6.4 Learning to Rank"
+        },
+        {
+          "page": 9,
+          "line": 42,
+          "level": 2,
+          "heading": "6.5 Out-of-core Experiment"
+        },
+        {
+          "page": 9,
+          "line": 59,
+          "level": 2,
+          "heading": "6.6 Distributed Experiment"
+        },
+        {
+          "page": 10,
+          "line": 21,
+          "level": 1,
+          "heading": "7 Conclusion"
+        }
+      ]
+    },
+    "batchnorm": {
+      "headings": [
+        {
+          "page": 1,
+          "line": 7,
+          "level": 1,
+          "heading": "Abstract"
+        },
+        {
+          "page": 1,
+          "line": 31,
+          "level": 1,
+          "heading": "1 Introduction"
+        },
+        {
+          "page": 2,
+          "line": 58,
+          "level": 1,
+          "heading": "2 Towards Reducing Internal Covariate Shift"
+        },
+        {
+          "page": 3,
+          "line": 42,
+          "level": 1,
+          "heading": "3 Normalization via Mini-Batch Statistics"
+        },
+        {
+          "page": 4,
+          "line": 99,
+          "level": 2,
+          "heading": "3.1 Training and Inference with Batch-Normalized Networks"
+        },
+        {
+          "page": 4,
+          "line": 195,
+          "level": 2,
+          "heading": "3.2 Batch-Normalized Convolutional Networks"
+        },
+        {
+          "page": 5,
+          "line": 39,
+          "level": 2,
+          "heading": "3.3 Batch Normalization enables higher learning rates"
+        },
+        {
+          "page": 5,
+          "line": 94,
+          "level": 2,
+          "heading": "3.4 Batch Normalization regularizes the model"
+        },
+        {
+          "page": 5,
+          "line": 105,
+          "level": 1,
+          "heading": "4 Experiments"
+        },
+        {
+          "page": 5,
+          "line": 107,
+          "level": 2,
+          "heading": "4.1 Activations over time"
+        },
+        {
+          "page": 6,
+          "line": 60,
+          "level": 2,
+          "heading": "4.2 ImageNet classification"
+        },
+        {
+          "page": 7,
+          "line": 118,
+          "level": 1,
+          "heading": "5 Conclusion"
+        }
+      ]
+    },
+    "mistral": {
+      "headings": [
+        {
+          "page": 1,
+          "line": 6,
+          "level": 1,
+          "heading": "Abstract"
+        },
+        {
+          "page": 1,
+          "line": 19,
+          "level": 1,
+          "heading": "Introduction"
+        },
+        {
+          "page": 2,
+          "line": 11,
+          "level": 1,
+          "heading": "Architectural details"
+        },
+        {
+          "page": 3,
+          "line": 82,
+          "level": 1,
+          "heading": "Results"
+        },
+        {
+          "page": 4,
+          "line": 57,
+          "level": 1,
+          "heading": "Instruction Finetuning"
+        },
+        {
+          "page": 5,
+          "line": 5,
+          "level": 1,
+          "heading": "Adding guardrails for front-facing applications"
+        },
+        {
+          "page": 5,
+          "line": 11,
+          "level": 2,
+          "heading": "System prompt to enforce guardrails"
+        },
+        {
+          "page": 5,
+          "line": 41,
+          "level": 2,
+          "heading": "Content moderation with self-reflection"
+        },
+        {
+          "page": 6,
+          "line": 29,
+          "level": 1,
+          "heading": "Conclusion"
+        }
+      ]
+    },
+    "thesis-seq2seq": {
+      "headings": [
+        {
+          "page": 4,
+          "line": 0,
+          "level": 1,
+          "heading": "Abstract"
+        },
+        {
+          "page": 10,
+          "line": null,
+          "level": 1,
+          "heading": "1 Introduction"
+        },
+        {
+          "page": 11,
+          "line": null,
+          "level": 2,
+          "heading": "1.1 Formalisation of Sequence to Sequence Mapping Problems"
+        },
+        {
+          "page": 12,
+          "line": 12,
+          "level": 2,
+          "heading": "1.2 Contributions"
+        },
+        {
+          "page": 14,
+          "line": 0,
+          "level": 2,
+          "heading": "1.3 Thesis Outline"
+        },
+        {
+          "page": 16,
+          "line": null,
+          "level": 1,
+          "heading": "2 Neural Networks"
+        },
+        {
+          "page": 18,
+          "line": 5,
+          "level": 2,
+          "heading": "2.1 Multilayer Perceptrons"
+        },
+        {
+          "page": 21,
+          "line": 82,
+          "level": 2,
+          "heading": "2.2 Convolutional Neural Networks"
+        },
+        {
+          "page": 23,
+          "line": 15,
+          "level": 2,
+          "heading": "2.3 Recurrent Neural Networks"
+        },
+        {
+          "page": 31,
+          "line": 12,
+          "level": 2,
+          "heading": "2.4 Recurrent Language Model"
+        },
+        {
+          "page": 32,
+          "line": 10,
+          "level": 2,
+          "heading": "2.5 Sequence to Sequence Model"
+        },
+        {
+          "page": 38,
+          "line": 9,
+          "level": 2,
+          "heading": "2.6 Summary"
+        },
+        {
+          "page": 39,
+          "line": null,
+          "level": 1,
+          "heading": "3 The Role of Distributed Sentence Models"
+        },
+        {
+          "page": 39,
+          "line": 16,
+          "level": 2,
+          "heading": "3.1 Introduction"
+        },
+        {
+          "page": 41,
+          "line": 9,
+          "level": 2,
+          "heading": "3.2 Background"
+        },
+        {
+          "page": 44,
+          "line": 4,
+          "level": 2,
+          "heading": "3.3 Model Description"
+        },
+        {
+          "page": 48,
+          "line": 20,
+          "level": 2,
+          "heading": "3.4 Experiments"
+        },
+        {
+          "page": 52,
+          "line": 43,
+          "level": 2,
+          "heading": "3.5 Discussion"
+        },
+        {
+          "page": 55,
+          "line": 10,
+          "level": 2,
+          "heading": "3.6 Summary"
+        },
+        {
+          "page": 57,
+          "line": null,
+          "level": 1,
+          "heading": "4 Sequence Transduction"
+        },
+        {
+          "page": 57,
+          "line": 15,
+          "level": 2,
+          "heading": "4.1 Introduction"
+        },
+        {
+          "page": 59,
+          "line": 28,
+          "level": 2,
+          "heading": "4.2 Related Work"
+        },
+        {
+          "page": 62,
+          "line": 26,
+          "level": 2,
+          "heading": "4.3 Model"
+        },
+        {
+          "page": 67,
+          "line": 28,
+          "level": 2,
+          "heading": "4.4 Inference Alogirthms"
+        },
+        {
+          "page": 69,
+          "line": 35,
+          "level": 2,
+          "heading": "4.5 Decoding"
+        },
+        {
+          "page": 70,
+          "line": 21,
+          "level": 2,
+          "heading": "4.6 Experiments"
+        },
+        {
+          "page": 77,
+          "line": 0,
+          "level": 2,
+          "heading": "4.7 Alignment Quality"
+        },
+        {
+          "page": 80,
+          "line": 5,
+          "level": 2,
+          "heading": "4.8 Summary"
+        },
+        {
+          "page": 82,
+          "line": null,
+          "level": 1,
+          "heading": "5 Incorporating Unpaired Data"
+        },
+        {
+          "page": 83,
+          "line": 0,
+          "level": 2,
+          "heading": "5.1 Introduction"
+        },
+        {
+          "page": 85,
+          "line": 1,
+          "level": 2,
+          "heading": "5.2 Background"
+        },
+        {
+          "page": 89,
+          "line": 4,
+          "level": 2,
+          "heading": "5.3 Decoding"
+        },
+        {
+          "page": 91,
+          "line": 14,
+          "level": 2,
+          "heading": "5.4 Experiments"
+        },
+        {
+          "page": 96,
+          "line": 18,
+          "level": 2,
+          "heading": "5.5 Analysis"
+        },
+        {
+          "page": 97,
+          "line": 57,
+          "level": 2,
+          "heading": "5.6 Related work"
+        },
+        {
+          "page": 100,
+          "line": 7,
+          "level": 2,
+          "heading": "5.7 Summary"
+        },
+        {
+          "page": 101,
+          "line": null,
+          "level": 1,
+          "heading": "6 Conclusions"
+        }
+      ]
+    },
+    "thesis-mtl": {
+      "headings": [
+        {
+          "page": 7,
+          "line": 0,
+          "level": 1,
+          "heading": "Abstract"
+        },
+        {
+          "page": 9,
+          "line": 0,
+          "level": 1,
+          "heading": "Beknopte samenvatting"
+        },
+        {
+          "page": 21,
+          "line": null,
+          "level": 1,
+          "heading": "1 Introduction"
+        },
+        {
+          "page": 22,
+          "line": 22,
+          "level": 2,
+          "heading": "1.1 Challenges"
+        },
+        {
+          "page": 24,
+          "line": 12,
+          "level": 2,
+          "heading": "1.2 Overview & Contributions"
+        },
+        {
+          "page": 27,
+          "line": null,
+          "level": 1,
+          "heading": "2 Background"
+        },
+        {
+          "page": 27,
+          "line": 6,
+          "level": 2,
+          "heading": "2.1 Multi-Task Learning in Neural Networks"
+        },
+        {
+          "page": 29,
+          "line": 10,
+          "level": 2,
+          "heading": "2.2 Datasets"
+        },
+        {
+          "page": 30,
+          "line": 71,
+          "level": 2,
+          "heading": "2.3 Evaluation Criteria"
+        },
+        {
+          "page": 32,
+          "line": 9,
+          "level": 2,
+          "heading": "2.4 Conclusion"
+        },
+        {
+          "page": 33,
+          "line": null,
+          "level": 1,
+          "heading": "3 Related Work"
+        },
+        {
+          "page": 34,
+          "line": 22,
+          "level": 2,
+          "heading": "3.1 Deep Multi-Task Architectures"
+        },
+        {
+          "page": 45,
+          "line": 14,
+          "level": 2,
+          "heading": "3.2 Optimization in MTL"
+        },
+        {
+          "page": 51,
+          "line": 6,
+          "level": 2,
+          "heading": "3.3 Conclusion"
+        },
+        {
+          "page": 53,
+          "line": null,
+          "level": 1,
+          "heading": "4 Branched Multi-Task Networks"
+        },
+        {
+          "page": 54,
+          "line": 2,
+          "level": 2,
+          "heading": "4.1 Introduction"
+        },
+        {
+          "page": 55,
+          "line": 2,
+          "level": 2,
+          "heading": "4.2 Related Work"
+        },
+        {
+          "page": 56,
+          "line": 61,
+          "level": 2,
+          "heading": "4.3 Method"
+        },
+        {
+          "page": 59,
+          "line": 20,
+          "level": 2,
+          "heading": "4.4 Experiments"
+        },
+        {
+          "page": 66,
+          "line": 4,
+          "level": 2,
+          "heading": "4.5 Conclusion"
+        },
+        {
+          "page": 67,
+          "line": null,
+          "level": 1,
+          "heading": "5 Multi-Scale Multi-Task Interaction Networks"
+        },
+        {
+          "page": 68,
+          "line": 11,
+          "level": 2,
+          "heading": "5.1 Motivation"
+        },
+        {
+          "page": 70,
+          "line": 31,
+          "level": 2,
+          "heading": "5.2 Method"
+        },
+        {
+          "page": 74,
+          "line": 30,
+          "level": 2,
+          "heading": "5.3 Experiments"
+        },
+        {
+          "page": 81,
+          "line": 14,
+          "level": 2,
+          "heading": "5.4 Conclusion"
+        },
+        {
+          "page": 83,
+          "line": null,
+          "level": 1,
+          "heading": "6 Task Balancing Strategies"
+        },
+        {
+          "page": 83,
+          "line": 18,
+          "level": 2,
+          "heading": "6.1 Introduction"
+        },
+        {
+          "page": 84,
+          "line": 19,
+          "level": 2,
+          "heading": "6.2 Qualitative Comparison"
+        },
+        {
+          "page": 85,
+          "line": 11,
+          "level": 2,
+          "heading": "6.3 Experiments"
+        },
+        {
+          "page": 92,
+          "line": 9,
+          "level": 2,
+          "heading": "6.4 Conclusion"
+        },
+        {
+          "page": 93,
+          "line": null,
+          "level": 1,
+          "heading": "7 Self-Supervised Learning"
+        },
+        {
+          "page": 94,
+          "line": 7,
+          "level": 2,
+          "heading": "7.1 Introduction"
+        },
+        {
+          "page": 96,
+          "line": 2,
+          "level": 2,
+          "heading": "7.2 Framework"
+        },
+        {
+          "page": 96,
+          "line": 40,
+          "level": 2,
+          "heading": "7.3 Contrastive Learning in the Wild"
+        },
+        {
+          "page": 102,
+          "line": 12,
+          "level": 2,
+          "heading": "7.4 Learning Invariances"
+        },
+        {
+          "page": 113,
+          "line": 28,
+          "level": 2,
+          "heading": "7.5 Related Work"
+        },
+        {
+          "page": 114,
+          "line": 30,
+          "level": 2,
+          "heading": "7.6 Application: Indoor Scene Understanding"
+        },
+        {
+          "page": 115,
+          "line": 26,
+          "level": 2,
+          "heading": "7.7 Conclusion"
+        },
+        {
+          "page": 117,
+          "line": null,
+          "level": 1,
+          "heading": "8 Conclusion"
+        },
+        {
+          "page": 117,
+          "line": 6,
+          "level": 2,
+          "heading": "8.1 Summary of Contributions"
+        },
+        {
+          "page": 119,
+          "line": 7,
+          "level": 2,
+          "heading": "8.2 Limitations and Future Work"
+        }
+      ]
+    },
+    "autoencoders": {
+      "headings": [
+        {
+          "page": 2,
+          "line": 1,
+          "level": 1,
+          "heading": "Autoencoders"
+        },
+        {
+          "page": 4,
+          "line": 1,
+          "level": 1,
+          "heading": "Major steps"
+        },
+        {
+          "page": 5,
+          "line": 2,
+          "level": 1,
+          "heading": "Upsampling Methods"
+        },
+        {
+          "page": 6,
+          "line": 1,
+          "level": 2,
+          "heading": "Nearest Neighbour Upsampling"
+        },
+        {
+          "page": 8,
+          "line": 1,
+          "level": 2,
+          "heading": "Bilinear Interpolation"
+        },
+        {
+          "page": 12,
+          "line": 1,
+          "level": 2,
+          "heading": "Transpose Convolution"
+        },
+        {
+          "page": 15,
+          "line": 1,
+          "level": 2,
+          "heading": "Final Output"
+        },
+        {
+          "page": 16,
+          "line": 0,
+          "level": 1,
+          "heading": "Architecture"
+        },
+        {
+          "page": 17,
+          "line": 1,
+          "level": 1,
+          "heading": "Types of Autoencoder"
+        },
+        {
+          "page": 18,
+          "line": 0,
+          "level": 2,
+          "heading": "Vanilla Autoencoder"
+        },
+        {
+          "page": 20,
+          "line": 0,
+          "level": 2,
+          "heading": "Convolutional Autoencoder"
+        },
+        {
+          "page": 21,
+          "line": 0,
+          "level": 2,
+          "heading": "Denoising Autoencoder"
+        },
+        {
+          "page": 22,
+          "line": 0,
+          "level": 2,
+          "heading": "Sparsity Induced Autoencoder"
+        },
+        {
+          "page": 23,
+          "line": 0,
+          "level": 2,
+          "heading": "Variational Autoencoder"
+        },
+        {
+          "page": 32,
+          "line": 0,
+          "level": 1,
+          "heading": "Application Areas of Autoencoder"
+        }
+      ]
+    },
+    "worldmonitor": {
+      "headings": [
+        {
+          "page": 2,
+          "line": 0,
+          "level": 1,
+          "heading": "WORLD MONITOR SECURITY ASSESSMENT"
+        },
+        {
+          "page": 3,
+          "line": 0,
+          "level": 1,
+          "heading": "TECHNICAL APPROACH"
+        },
+        {
+          "page": 4,
+          "line": 0,
+          "level": 1,
+          "heading": "FEASIBILITY AND VIABILITY"
+        },
+        {
+          "page": 5,
+          "line": 0,
+          "level": 1,
+          "heading": "IMPACT AND BENEFITS"
+        },
+        {
+          "page": 6,
+          "line": 0,
+          "level": 1,
+          "heading": "RESEARCH AND REFERENCES"
+        }
+      ]
+    }
+  }
+}

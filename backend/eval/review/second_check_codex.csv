@@ -1,0 +1,96 @@
+﻿qid,verdict,correction,evidence_page,reason
+matrixformer-01,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+matrixformer-02,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+matrixformer-03,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+matrixformer-04,fix,"Expanded supporting passage: ?To mimic rows with few observations, such as new users in a recommender system, 75% of episodes additionally thin a random subset of rows or columns. The scored set S consists of their hidden entries, or all hidden entries in episodes without this thinning.?",5,"The answer?s 75% and row/column detail is in the preceding sentence, omitted from the supplied gold sentence; the supplied sentence alone has an unresolved ?their.?"
+matrixformer-05,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+matrixformer-06,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+matrixformer-07,unclear,Table 1 gives two RMSEs for BPR: 2.2267 (MovieLens 100K) and 1.6980 (Netflix small). Specify the dataset.,10,The question does not name a dataset; both entries are RMSEs in original rating units.
+matrixformer-08,unclear,"At k=5, 0.8992; k=10, 0.8993; k=15, 0.9155. Specify the task budget k.",11,"?10 folds? describes the averaging procedure for every table entry, not a unique row; MMLU has three task-budget values."
+matrixformer-09,unclear,Table 1 gives PMF RMSE 0.9138 (MovieLens 100K) and 0.8835 (Netflix small). Specify the dataset.,10,The question does not name a dataset; both values are RMSEs in Table 1.
+matrixformer-10,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+matrixformer-11,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+matrixformer-12,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+matrixformer-13,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+matrixformer-14,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+matrixformer-16,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+matrixformer-18,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+matrixformer-19,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+matrixformer-20,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+matrixformer-23,not_supported,"The paper says it is ?trained entirely on synthetic low-rank and latent-factor matrices under diverse missingness patterns? and reports downstream performance, but gives no comparison isolating how the synthetic-data-generation approach affects performance.","1?2, 11","The paper reports synthetic pretraining and downstream results, but does not answer the question?s causal ?how does ... impact performance? comparison."
+matrixformer-24,agree,,whole paper,Whole-paper search found no passage that answers this question.
+matrixformer-25,agree,,whole paper,Whole-paper search found no passage that answers this question.
+matrixformer-26,not_supported,The paper reports a causal panel-data evaluation and says it had ?the lowest normalized score in five of the six causal-panel comparisons.?,"7, 11","The paper reports benchmark results for causal panel data, but does not explain how they translate to real-world causal-inference applications."
+matrixformer-27,agree,,whole paper,Whole-paper search found no passage that answers this question.
+bert-01,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+bert-02,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+bert-03,fix,2018,2,"The cited sentence says ?Fedus et al. (2018)?; the question asks for a year, but the frozen answer gives the citation instead of the year."
+bert-04,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+bert-05,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+bert-06,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+bert-07,unclear,"Possible accuracy values in the row are 82.1 (MNLI-m), 84.3 (QNLI), 77.5 (MRPC), and 92.1 (SST-2); specify the task.",8,The row contains four task accuracies; the question does not identify which task. 82.1 is only the MNLI-m cell.
+bert-08,fix,96.4 Dev F1 (BERTBASE on CoNLL-2003 NER); the table does not label this as accuracy.,9,"Table 7 reports Dev F1 and Test F1, not accuracy; 96.4 is the Dev F1 value."
+bert-09,unclear,"Possible accuracy values in the row are 83.9 (MNLI-m), 84.9 (QNLI), 86.5 (MRPC), and 92.6 (SST-2); specify the task.",8,The row contains four task accuracies; the question does not identify which task. 83.9 is only the MNLI-m cell.
+bert-10,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+bert-11,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+bert-12,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+bert-13,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+bert-14,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+bert-15,fix,"Use the complete supporting passage: ?For example, in OpenAI GPT, the authors use a left-to-right architecture, where every token can only attend to previous tokens in the self-attention layers of the Transformer. Such restrictions are sub-optimal for sentence-level tasks, and could be very harmful when applying fine-tuning based approaches to token-level tasks such as question answering, where it is crucial to incorporate context from both directions.?",1,"The answer is supported on p. 1, but the supplied gold sentence stops before the sentence that states why the restriction is suboptimal."
+bert-16,fix,"The quoted masking procedure appears in ?3.1, ?Pre-training BERT,? not ?2, ?Related Work.? Re-scope the question to ?3.1; the answer is: mask some percentage of input tokens at random and predict them.",4,The scope named in the question is wrong for the cited passage; the passage is in the pretraining section.
+bert-17,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+bert-18,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+bert-21,not_supported,"The paper directly compares MLM with left-to-right (LTR) autoregressive pretraining: ?The LTR model performs worse than the MLM model on all tasks, with large drops on MRPC and SQuAD.?",8,"The paper does compare masked language modeling and autoregressive LTR pretraining, so this is not absent from the paper."
+bert-22,not_supported,"The paper gives training-cost information: ?Compared to pre-training, fine-tuning is relatively inexpensive. All of the results in the paper can be replicated in at most 1 hour on a single Cloud TPU, or a few hours on a GPU.? It does not describe scaling with dataset size.",5,"The paper partly answers the computational-cost question, so ?not in paper? is too strong; the dataset-size scaling portion is not answered."
+bert-23,not_supported,"The paper distinguishes BERT?s bidirectional encoder from the left-context-only ?Transformer decoder? version, noting that the latter ?can be used for text generation.?",4,"Text generation is discussed in the paper in its encoder/decoder distinction, so the question is not wholly absent."
+bert-24,agree,,whole paper,Whole-paper search found no passage that answers this question.
+bert-25,not_supported,Section 5.2 reports that larger models ?lead to a strict accuracy improvement across all four datasets?; Table 6 varies layer counts from 3 to 24.,8?9,"The paper explicitly evaluates model size, including the effect of varying layer count on performance."
+node2vec-01,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+node2vec-02,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+node2vec-03,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+node2vec-04,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+node2vec-05,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+node2vec-06,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+node2vec-07,unclear,"Table 4 gives several DeepWalk AUCs across datasets and binary operators; for example, 0.9574 is the arXiv score under Weighted-L1. Specify both dataset and operator.",9,DeepWalk has multiple AUC values in Table 4; the question does not identify a dataset or binary operator.
+node2vec-08,unclear,Table 4 gives LINE AUC 0.9483 for arXiv with Weighted-L1; other datasets/operators have different values. Specify both dataset and operator.,9,"?0th column? does not identify a dataset or operator, and LINE has multiple AUC values."
+node2vec-09,unclear,Table 4 gives Spectral Clustering AUC 0.7200 for Facebook with Weighted-L1; other datasets/operators have different values. Specify both dataset and operator.,9,Spectral Clustering has multiple AUC values in Table 4; the question does not identify a dataset or binary operator.
+node2vec-10,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+node2vec-11,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+node2vec-12,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+node2vec-13,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+node2vec-14,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+node2vec-15,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+node2vec-16,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+node2vec-17,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+node2vec-18,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+node2vec-19,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+node2vec-20,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+node2vec-23,not_supported,"The paper compares node2vec against DeepWalk and LINE across BlogCatalog, PPI, and Wikipedia, and reports that it can learn mixtures of homophily and structural equivalence; e.g., BlogCatalog gains are reported on p. 7.","2, 7",The paper does compare methods across networks with different connectivity patterns; the ?not in paper? designation is false.
+node2vec-24,not_supported,The paper reports empirical linear scaling with node count and says the random-walk transition-probability preprocessing is ?negligibly small?; it generated representations for one million nodes in under four hours.,8,"The scalability section gives computational behavior for the sampling procedure, so the paper does address this topic."
+node2vec-25,not_supported,"The paper states: ?Our analysis is general and applies to any (un)directed, (un)weighted network.?",3,"Directed graphs are explicitly covered, although temporal networks are not discussed."
+node2vec-26,agree,,whole paper,Whole-paper search found no passage that answers this question.
+node2vec-27,agree,,whole paper,Whole-paper search found no passage that answers this question.
+faster-rcnn-01,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+faster-rcnn-02,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+faster-rcnn-03,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+faster-rcnn-04,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+faster-rcnn-05,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+faster-rcnn-06,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+faster-rcnn-07,fix,"75.9% mAP on PASCAL VOC 2012 test, with COCO+VOC07++12 training data.",8,"The 75.9 cell is a training-data row in Table 4, not a ?COCO? object class; the row is COCO+07++12."
+faster-rcnn-08,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+faster-rcnn-09,unclear,"Table 4 gives 67.0% for RPN+VGG trained on VOC 2012, 70.4% for 07++12, and 75.9% for COCO+07++12; specify training data.",8,Several RPN+VGG results are reported on the PASCAL VOC 2012 test set.
+faster-rcnn-10,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+faster-rcnn-11,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+faster-rcnn-12,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+faster-rcnn-13,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+faster-rcnn-14,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+faster-rcnn-15,fix,Cross-boundary proposal boxes are clipped to the image boundary.,6,"The paper describes clipping proposal boxes, not handling ?potential detection errors?; the question misstates what is being clipped."
+faster-rcnn-17,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+faster-rcnn-18,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+faster-rcnn-19,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+faster-rcnn-20,agree,,,The answer and key facts are supported by the cited text on the stated page; the question is clear.
+faster-rcnn-23,not_supported,"The paper compares RPN with Selective Search and EdgeBoxes: on p. 7 it reports 59.9% mAP for RPN+Fast R-CNN versus 58.7% for SS and 58.6% for EB, and says RPN is much faster.","2, 7",Accuracy and speed comparisons with other proposal algorithms are explicit in the paper.
+faster-rcnn-24,not_supported,The paper says RPN yields a ?much faster detection system? than SS or EB ?because of shared convolutional computations?; fewer proposals also reduce region-wise cost.,7,The paper directly states the implication of shared convolutional features.
+faster-rcnn-25,agree,,whole paper,Whole-paper search found no passage that answers this question.
+faster-rcnn-26,agree,,whole paper,Whole-paper search found no passage that answers this question.
+faster-rcnn-27,not_supported,"The paper reports an approximate 25?50% training-time reduction for joint training versus alternating training (p. 6), but does not state how training cost scales with image size.",6,"The paper contains training-cost information, so the question is partly addressed; its image-size scaling portion is not."

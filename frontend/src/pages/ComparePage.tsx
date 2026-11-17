@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useState, type CSSProperties } from 'react';
 import CitationList from '../components/CitationList';
 import { useAuth } from '../context/AuthContext';
 import { listUploadedPapersApi, type UploadedPaper } from '../lib/auth';
@@ -184,15 +184,33 @@ export default function ComparePage() {
 
       {compareEntries.length > 0 && (
         <>
-          <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {compareEntries.map((entry) => (
-              <article key={entry.paper.id} className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-card">
-                <h3 className="text-sm font-semibold text-slate-900">{entry.paper.title}</h3>
-                <div className="mt-3 max-h-64 overflow-y-auto whitespace-pre-wrap text-sm leading-6 text-slate-600">
-                  {entry.summary}
-                </div>
-              </article>
-            ))}
+          {/* One equal column per paper across the full page width, each summary
+              shown in full (no inner scroll box). From 4 papers on, columns keep
+              a readable minimum width and the row scrolls sideways instead of
+              squeezing them; on phones they stack. */}
+          <section className="overflow-x-auto pb-2">
+            <div
+              className="grid gap-5 md:[grid-template-columns:var(--compare-columns)]"
+              style={
+                {
+                  '--compare-columns': `repeat(${compareEntries.length}, minmax(${compareEntries.length > 3 ? '380px' : '0'}, 1fr))`,
+                } as CSSProperties
+              }
+            >
+              {compareEntries.map((entry, position) => (
+                <article
+                  key={entry.paper.id}
+                  data-testid="compare-column"
+                  className="flex min-w-0 flex-col rounded-2xl border border-slate-200 bg-white shadow-card"
+                >
+                  <header className="border-b border-slate-100 px-6 py-4">
+                    <p className="text-xs font-semibold uppercase tracking-[0.12em] text-brand-600">Paper {position + 1}</p>
+                    <h3 className="mt-1 text-lg font-semibold leading-7 text-slate-900">{entry.paper.title}</h3>
+                  </header>
+                  <div className="whitespace-pre-wrap px-6 py-5 text-[15px] leading-7 text-slate-700">{entry.summary}</div>
+                </article>
+              ))}
+            </div>
           </section>
 
           <section className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card">
@@ -203,7 +221,7 @@ export default function ComparePage() {
               </p>
             </div>
 
-            <div className="max-h-96 overflow-y-auto px-5 py-6">
+            <div className="max-h-[65vh] overflow-y-auto px-5 py-6">
               {messages.length === 0 ? null : (
                 <div className="space-y-4">
                   {messages.map((message) => (

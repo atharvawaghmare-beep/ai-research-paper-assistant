@@ -1,0 +1,24 @@
+{
+ "dev": {
+  "n": 30,
+  "exact_agreement": 0.833,
+  "within_one": 0.933,
+  "cohen_kappa": 0.626,
+  "judge_mean": 1.467,
+  "spotcheck_mean": 1.433,
+  "judge_higher": 2,
+  "judge_lower": 3,
+  "reviewer": "Claude (AI spot-check, delegated by the project owner 2026-10-16)"
+ },
+ "test": {
+  "n": 30,
+  "exact_agreement": 0.7,
+  "within_one": 0.933,
+  "cohen_kappa": 0.483,
+  "judge_mean": 1.2,
+  "spotcheck_mean": 1.367,
+  "judge_higher": 3,
+  "judge_lower": 6,
+  "reviewer": "Claude (AI spot-check, delegated by the project owner 2026-10-16)"
+ }
+}

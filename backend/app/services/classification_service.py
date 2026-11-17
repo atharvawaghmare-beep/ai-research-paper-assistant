@@ -1,18 +1,23 @@
 """
-Service for paper category classification.
+Service for paper category classification — the arXiv category classifier.
 
-Uses a pre-trained TF-IDF + logistic regression model trained on the Cornell University
-arXiv metadata dataset to predict arXiv categories for research papers based on title
-and abstract.
-
-The model must be exported as a joblib pickle and placed in `backend/ml_models/`.
-See ml_models/README.md for training and export instructions.
+One model: `ml_models/category_classifier_v2.joblib` (Phase 27, built by
+ml_models/v2/train_v2.py). TF-IDF + all-MiniLM-L6-v2 features of title +
+abstract, two outputs:
+  * a calibrated probability for each of the 9 categories (one-vs-rest
+    logistic regression + isotonic calibration), each with its own decision
+    threshold tuned on held-out 2023 papers;
+  * a primary category (temperature-scaled softmax over the 9).
+The original TF-IDF classifier ("v1") was removed from the app on 2026-10-17;
+its evaluation is kept as a record (ml_models/evaluation_report.txt,
+eval/results/).
 """
 
-import os
+from __future__ import annotations
+
 import logging
+import threading
 from pathlib import Path
-from typing import Optional
 
 try:
     import joblib
@@ -34,154 +39,191 @@ ARXIV_CATEGORIES = {
     "stat.ML": "Statistics - Machine Learning",
 }
 
+MODEL_PATH = Path(__file__).parent.parent.parent / "ml_models" / "category_classifier_v2.joblib"
+MODEL_ID = "v2"
+
 
 class ClassificationModel:
-    """Loads and manages the category classification model."""
+    """The category classifier: calibrated per-label probabilities with
+    per-label thresholds, plus a primary category."""
 
-    def __init__(self):
-        """Initialize the classification model.
-        
-        Attempts to load the model from `backend/ml_models/category_classifier.joblib`.
-        If loading fails or the file doesn't exist, sets the model to None and logs a warning.
-        The model can be used conditionally later.
-        """
-        self.model = None
-        self.vectorizer = None
+    version = MODEL_ID
+
+    def __init__(self) -> None:
+        self.bundle = None
         self.categories = list(ARXIV_CATEGORIES.keys())
-        self._load_model()
-
-    def _load_model(self):
-        """Load the trained model and vectorizer from disk."""
-        if joblib is None:
-            logger.warning("joblib not installed; category classification unavailable")
+        if joblib is None or not MODEL_PATH.exists():
+            logger.warning("category classifier not available at %s (see ml_models/README.md)", MODEL_PATH)
             return
-
-        model_dir = Path(__file__).parent.parent.parent / "ml_models"
-        model_path = model_dir / "category_classifier.joblib"
-        vectorizer_path = model_dir / "category_vectorizer.joblib"
-
-        if not model_path.exists():
-            logger.warning(
-                f"Model file not found at {model_path}. "
-                "Category classification unavailable until model is trained and exported. "
-                "See ml_models/README.md for instructions."
-            )
-            return
-
-        if not vectorizer_path.exists():
-            logger.warning(
-                f"Vectorizer file not found at {vectorizer_path}. "
-                "Both model and vectorizer must be exported together."
-            )
-            return
-
         try:
-            self.model = joblib.load(model_path)
-            self.vectorizer = joblib.load(vectorizer_path)
-            logger.info(
-                f"Loaded category classification model from {model_path}. "
-                f"Categories: {', '.join(self.categories)}"
-            )
+            self.bundle = joblib.load(MODEL_PATH)
+            self.categories = self.bundle["categories"]
+            logger.info("Loaded category classifier from %s", MODEL_PATH)
         except Exception as e:
-            logger.error(f"Failed to load model from {model_path}: {e}")
-            self.model = None
-            self.vectorizer = None
+            logger.error("Failed to load category classifier: %s", e)
+            self.bundle = None
 
-    def predict_categories(
-        self,
-        title: str,
-        abstract: str,
-        threshold: float = 0.3,
-    ) -> list[tuple[str, float]]:
-        """Predict arXiv categories for a paper.
+    @property
+    def available(self) -> bool:
+        return self.bundle is not None
 
-        Args:
-            title: Paper title.
-            abstract: Paper abstract.
-            threshold: Confidence threshold (0-1) for inclusion in results.
-                       Predictions below this are excluded.
-                       Default: 0.3
+    @property
+    def thresholds(self) -> dict[str, float]:
+        """Each category's tuned decision threshold on its calibrated probability."""
+        return dict(zip(self.categories, self.bundle["thresholds"])) if self.available else {}
 
-        Returns:
-            List of (category_code, confidence_score) tuples, sorted by score descending.
-            Empty list if the model is not loaded or prediction fails.
+    def _embed(self, texts: list[str]):
+        """Sentence embeddings with exactly the model the bundle was trained
+        with: the app's shared embedder when it is that model (no second copy
+        in memory), otherwise a separately loaded one."""
+        import numpy as np
 
-        Example:
-            >>> svc.predict_categories(
-            ...     "Attention Is All You Need",
-            ...     "The dominant sequence transduction models are based on complex recurrent..."
-            ... )
-            [('cs.LG', 0.92), ('cs.CL', 0.78), ('stat.ML', 0.45)]
+        from app.services import embedding_service
 
-        """
-        if not 0 <= threshold <= 1:
+        name = self.bundle["embedder"]
+        if embedding_service.model_name() == name:
+            return np.asarray(embedding_service.embed_texts(texts), dtype=np.float32)
+        if getattr(self, "_own_embedder", None) is None:
+            from sentence_transformers import SentenceTransformer
+
+            self._own_embedder = SentenceTransformer(name)
+        return np.asarray(self._own_embedder.encode(texts, normalize_embeddings=True, show_progress_bar=False), dtype=np.float32)
+
+    def scores(self, texts: list[str]):
+        """(calibrated label probabilities, primary-category distribution), each (n, 9)."""
+        import numpy as np
+
+        b = self.bundle
+        features = b["vectorizer"].transform(texts)
+        if b.get("features") == "tfidf+minilm":
+            from scipy import sparse
+
+            features = sparse.hstack([features, sparse.csr_matrix(self._embed(texts))]).tocsr()
+        raw = b["label_model"].predict_proba(features)
+        labels = np.column_stack([c.predict(raw[:, j]) for j, c in enumerate(b["calibrators"])])
+        logits = np.full((len(texts), len(self.categories)), -1e9)
+        logits[:, b["primary_model"].classes_] = b["primary_model"].decision_function(features) / b["primary_temperature"]
+        logits -= logits.max(axis=1, keepdims=True)
+        primary = np.exp(logits)
+        primary /= primary.sum(axis=1, keepdims=True)
+        return labels, primary
+
+    def predict_categories(self, title: str, abstract: str, threshold: float | None = None) -> list[tuple[str, float]]:
+        """(category, calibrated probability) pairs, best first.
+
+        threshold=None (default): the categories that pass their own tuned
+        threshold. A number keeps every category scoring at least that much —
+        threshold=0.0 returns all nine scores (used for ranking)."""
+        if threshold is not None and not 0 <= threshold <= 1:
             raise ValueError("threshold must be between 0 and 1")
-
-        if self.model is None or self.vectorizer is None:
-            logger.debug(
-                "Classification model not available; returning empty predictions. "
-                "Ensure ml_models/ contains category_classifier.joblib and "
-                "category_vectorizer.joblib"
-            )
+        if not self.available:
             return []
-
         try:
-            # Combine title and abstract for feature extraction
-            text = f"{title}\n{abstract}"
-
-            # Vectorize the input text using the stored vectorizer
-            features = self.vectorizer.transform([text])
-
-            # One-vs-Rest logistic regression exposes per-category probabilities,
-            # which match the public 0-1 confidence contract.
-            scores = self.model.predict_proba(features)[0]
-
-            # Pair each category with its confidence score
-            predictions = list(zip(self.categories, scores))
-
+            labels, _ = self.scores([f"{title}\n{abstract}"])
+            cut = self.thresholds
             predictions = [
-                (cat, float(score))
-                for cat, score in predictions
-                if score >= threshold
+                (c, float(s)) for c, s in zip(self.categories, labels[0]) if s >= (cut[c] if threshold is None else threshold)
             ]
             predictions.sort(key=lambda x: x[1], reverse=True)
             return predictions
-
         except Exception as e:
             logger.error(f"Error during category prediction: {e}", exc_info=True)
             return []
 
+    def _detailed(self, label_row, primary_row) -> dict:
+        best = int(primary_row.argmax())
+        thresholds = self.bundle["thresholds"]
+        also = [(c, float(label_row[j])) for j, c in enumerate(self.categories) if j != best and label_row[j] >= thresholds[j]]
+        also.sort(key=lambda x: -x[1])
+        return {
+            "version": MODEL_ID,
+            "available": True,
+            "primary": (self.categories[best], float(primary_row[best])),
+            "also_relevant": also,
+            "scores": {c: float(s) for c, s in zip(self.categories, label_row)},
+            "calibrated": True,
+        }
 
-# Global instance - loaded once at app startup
-_classification_model: Optional[ClassificationModel] = None
+    def predict_categories_detailed(self, title: str, abstract: str) -> dict:
+        """Primary category (calibrated softmax over the 9) and the other
+        categories whose calibrated probability passes their own threshold."""
+        return self.predict_detailed_batch([(title, abstract)])[0]
+
+    def predict_detailed_batch(self, papers: list[tuple[str, str]]) -> list[dict]:
+        """predict_categories_detailed for many (title, abstract) pairs at once
+        (one embedding batch — used for recommendation candidates and search
+        results)."""
+        if not self.available:
+            return [unavailable() for _ in papers]
+        if not papers:
+            return []
+        try:
+            labels, primary = self.scores([f"{t}\n{a}" for t, a in papers])
+            return [self._detailed(labels[i], primary[i]) for i in range(len(papers))]
+        except Exception as e:
+            logger.error(f"Error during category prediction: {e}", exc_info=True)
+            return [unavailable() for _ in papers]
+
+
+def unavailable() -> dict:
+    return {"version": MODEL_ID, "available": False, "primary": None, "also_relevant": [], "scores": {}, "calibrated": True}
+
+
+# Global instance - loaded once, on first use
+_classification_model: ClassificationModel | None = None
+_lock = threading.Lock()
 
 
 def get_classification_service() -> ClassificationModel:
-    """Get the global classification service instance.
-    
-    Called once per FastAPI app startup to initialize the model.
-    Later requests reuse this singleton.
-    """
+    """The process-wide classifier (loaded once; later calls reuse it)."""
     global _classification_model
-    if _classification_model is None:
-        _classification_model = ClassificationModel()
+    with _lock:
+        if _classification_model is None:
+            _classification_model = ClassificationModel()
     return _classification_model
+
+
+def predict_categories_detailed(title: str, abstract: str) -> dict:
+    """{"version", "available", "primary": (category, probability),
+    "also_relevant": [(category, probability), ...], "scores": {...},
+    "calibrated": True}."""
+    return get_classification_service().predict_categories_detailed(title, abstract)
+
+
+def predict_detailed_batch(papers: list[tuple[str, str]]) -> list[dict]:
+    return get_classification_service().predict_detailed_batch(papers)
 
 
 def predict_categories(
     title: str,
     abstract: str,
-    threshold: float = 0.3,
+    threshold: float | None = None,
 ) -> list[tuple[str, float]]:
     """Convenience function to predict categories via the global service.
 
     Args:
         title: Paper title.
         abstract: Paper abstract.
-        threshold: Confidence threshold (0-1). Default: 0.3
+        threshold: None (default) = each category's own tuned threshold;
+            a number = keep every category with at least that probability.
 
     Returns:
-        List of (category_code, confidence_score) tuples, sorted by score descending.
+        List of (category_code, calibrated_probability) tuples, best first.
     """
-    svc = get_classification_service()
-    return svc.predict_categories(title, abstract, threshold=threshold)
+    return get_classification_service().predict_categories(title, abstract, threshold=threshold)
+
+
+def as_display(detailed: dict) -> dict:
+    """The shape every page shows: primary + also-relevant with names and
+    calibrated percentages (JSON-friendly)."""
+
+    def item(pair):
+        category, probability = pair
+        return {"category": category, "name": ARXIV_CATEGORIES.get(category, category), "probability": round(probability, 4)}
+
+    return {
+        "available": detailed["available"],
+        "calibrated": detailed["calibrated"],
+        "primary": item(detailed["primary"]) if detailed.get("primary") else None,
+        "also_relevant": [item(p) for p in detailed.get("also_relevant", [])],
+    }

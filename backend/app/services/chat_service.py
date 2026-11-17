@@ -12,7 +12,7 @@ from app.models.uploaded_paper import UploadedPaper
 from app.models.user import User
 from app.services.llm_service import LLMGenerationError
 from app.services.paper_service import get_user_paper_by_id
-from app.services.rag_service import answer_question
+from app.services import assistant_service
 
 
 def get_user_session(db: Session, current_user: User, paper_id: int, session_id: int) -> ChatSession:
@@ -90,6 +90,7 @@ def send_message(
     message: str,
     session_id: int | None,
     additional_paper_ids: list[int] | None = None,
+    fresh: bool = False,
 ) -> tuple[ChatSession, ChatMessage, ChatMessage]:
     anchor_paper = get_user_paper_by_id(db, current_user, paper_id)
     _require_ready(anchor_paper)
@@ -119,8 +120,39 @@ def send_message(
     db.commit()
     db.refresh(user_message)
 
+    # Per-user memory: the same user asking the same question about the same
+    # (unchanged) papers gets their own earlier answer back, without a model
+    # run — invisible to the user, just faster. `fresh=True` (the eval harness) always
+    # generates a new answer.
+    key = assistant_service.memory_key(message, history)
+    remembered = None if fresh else assistant_service.recall_answer(db, current_user.id, papers, key)
+    if remembered is not None:
+        assistant_message = ChatMessage(
+            session_id=session.id,
+            message_index=next_index + 1,
+            role="assistant",
+            content=remembered.content,
+            citations=remembered.citations,
+            message_metadata={
+                "assistant": {
+                    **(remembered.message_metadata or {}).get("assistant", {}),
+                    "from_memory": True,
+                    "remembered_from": remembered.id,
+                }
+            },
+        )
+        db.add(assistant_message)
+        session.last_message_at = datetime.now(timezone.utc)
+        db.commit()
+        db.refresh(assistant_message)
+        return session, user_message, assistant_message
+
+    # Phase 23: chat turns go through the assistant orchestrator (question
+    # understanding, better retrieval, the paper's own summary facts, a number
+    # check). rag_service.answer_question is unchanged for any other caller.
     try:
-        answer_text, citations = answer_question(db, papers, message, history)
+        result = assistant_service.answer_chat(db, papers, message, history)
+        answer_text, citations = result.answer, result.citations
     except LLMGenerationError as error:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -133,6 +165,7 @@ def send_message(
         role="assistant",
         content=answer_text,
         citations=citations or None,
+        message_metadata={"assistant": {**result.metadata(), **assistant_service.memory_metadata(papers, key)}},
     )
     db.add(assistant_message)
     session.last_message_at = datetime.now(timezone.utc)

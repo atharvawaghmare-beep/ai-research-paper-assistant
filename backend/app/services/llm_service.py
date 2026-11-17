@@ -10,6 +10,8 @@ from app.config.settings import get_settings
 settings = get_settings()
 logger = logging.getLogger("app.llm")
 
+JSON_MODE_MAX_TOKENS = 1024
+
 
 class LLMGenerationError(RuntimeError):
     """Raised when the configured LLM backend fails to produce a response."""
@@ -41,6 +43,15 @@ def generate_chat_completion(messages: list[dict[str, str]], *, json_mode: bool 
     equivalent of "cost" (Ollama itself is free to run; token volume is what a
     hosted-API swap would actually be billed on).
     """
+    options: dict = {"temperature": temperature, "num_ctx": settings.ollama_num_ctx}
+    if json_mode:
+        # In JSON mode Llama 3 can loop inside a string and never close the
+        # object: one equation-explanation call repeated "\textstyle" until the
+        # 300 s request timeout (reproduced twice on the same equation; with a
+        # 4096-token bound it stopped after 64 s). Normal answers here are
+        # 90-250 tokens, so this cap turns a runaway into a quick invalid-JSON
+        # reply that every json_mode caller already handles.
+        options["num_predict"] = JSON_MODE_MAX_TOKENS
     start = time.perf_counter()
     try:
         response = httpx.post(
@@ -49,7 +60,7 @@ def generate_chat_completion(messages: list[dict[str, str]], *, json_mode: bool 
                 "model": settings.ollama_model,
                 "messages": messages,
                 "stream": False,
-                "options": {"temperature": temperature},
+                "options": options,
                 **({"format": "json"} if json_mode else {}),
             },
             timeout=settings.llm_request_timeout_seconds,

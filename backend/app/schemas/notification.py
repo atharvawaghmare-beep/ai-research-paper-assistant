@@ -16,6 +16,7 @@ class NotificationRead(BaseModel):
     pdf_url: str | None
     categories: list[str]
     recommendation_score: float | None
+    predicted_categories: dict | None = None
     is_read: bool
     created_at: datetime
 

@@ -1,0 +1,109 @@
+{
+  "created": "2026-10-14",
+  "snapshot": {
+    "file": "ml_models\\data\\arxiv-metadata-oai-snapshot.json",
+    "bytes": 5527749370,
+    "sha256": "03eeb74453679e66ed6ac1b4e6fa47ab5a8ff128de16d4a54592035c0e964348",
+    "records": 3164528
+  },
+  "categories": [
+    "cs.LG",
+    "cs.AI",
+    "cs.CV",
+    "cs.CL",
+    "cs.RO",
+    "cs.NE",
+    "cs.IR",
+    "cs.CR",
+    "stat.ML"
+  ],
+  "seed": 20261014,
+  "eligibility": "at least one of the 9 categories; deduplicated by id; year = first version's creation year",
+  "duplicate_ids_skipped": 0,
+  "eligible_by_year": {
+    "1993": 6,
+    "1994": 237,
+    "1995": 252,
+    "1996": 232,
+    "1997": 184,
+    "1998": 167,
+    "1999": 127,
+    "2000": 289,
+    "2001": 190,
+    "2002": 269,
+    "2003": 295,
+    "2004": 373,
+    "2005": 413,
+    "2006": 534,
+    "2007": 727,
+    "2008": 966,
+    "2009": 1436,
+    "2010": 2005,
+    "2011": 2660,
+    "2012": 4258,
+    "2013": 5536,
+    "2014": 5953,
+    "2015": 7826,
+    "2016": 11797,
+    "2017": 17445,
+    "2018": 26312,
+    "2019": 37083,
+    "2020": 49229,
+    "2021": 54482,
+    "2022": 59984,
+    "2023": 75079,
+    "2024": 96786,
+    "2025": 118938,
+    "2026": 104165
+  },
+  "splits": {
+    "dev": {
+      "years": [
+        2023
+      ],
+      "eligible": 75079,
+      "sampled": 20000,
+      "primary_in_9": 16395,
+      "multi_label": 8235,
+      "label_counts": {
+        "cs.LG": 8833,
+        "cs.AI": 5851,
+        "cs.CV": 6485,
+        "cs.CL": 3643,
+        "cs.RO": 1773,
+        "cs.NE": 392,
+        "cs.IR": 669,
+        "cs.CR": 1364,
+        "stat.ML": 1428
+      },
+      "overlap_with_v1_training_sample": 0
+    },
+    "test": {
+      "years": [
+        2024,
+        2025
+      ],
+      "eligible": 215724,
+      "sampled": 20000,
+      "primary_in_9": 16584,
+      "multi_label": 8510,
+      "label_counts": {
+        "cs.LG": 7985,
+        "cs.AI": 7237,
+        "cs.CV": 6087,
+        "cs.CL": 3960,
+        "cs.RO": 1785,
+        "cs.NE": 340,
+        "cs.IR": 746,
+        "cs.CR": 1389,
+        "stat.ML": 1175
+      },
+      "overlap_with_v1_training_sample": 0
+    }
+  },
+  "v1_training_sample": {
+    "size": 100000,
+    "first_id": "0704.0047",
+    "last_id": "2012.00955"
+  }
+}

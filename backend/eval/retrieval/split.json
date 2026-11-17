@@ -1,0 +1,18 @@
+{
+  "seed": 20261014,
+  "rule": "4 of the 10 papers drawn at random for test, the other 6 dev",
+  "test": [
+    "bert",
+    "faster-rcnn",
+    "matrixformer",
+    "node2vec"
+  ],
+  "dev": [
+    "adam",
+    "coding-agents",
+    "densenet",
+    "resnet",
+    "team-report",
+    "unet"
+  ]
+}

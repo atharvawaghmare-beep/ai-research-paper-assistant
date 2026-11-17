@@ -74,3 +74,104 @@ previously-uploaded papers won't match the new checksums, so the next
 eval account rather than replacing the old ones — clean up the eval
 account's old papers first if you want a clean slate (via the dashboard, or
 `DELETE /papers/{id}`, logged in as the eval account).
+
+---
+
+# Phase 21 benchmarks (measure first, then improve)
+
+One command runs everything on a split and records the result:
+
+```bash
+python eval/run_all.py --split dev   # tune/iterate here only
+python eval/run_all.py --split test  # once per finished phase
+```
+
+It writes `eval/results/<date>_<split>.json` (+ `.details.json` with
+per-question rows) and regenerates `eval/RESULTS.md`. The backend must be
+running for the answer benchmark; the others run in-process.
+
+**Integrity rules (non-negotiable):** improve the system, never the test.
+The gold data below is frozen once reviewed and never edited to match system
+output; hard or failing questions are never dropped or rewritten; tuning uses
+only the dev split; test is measured once per finished phase.
+
+| benchmark | gold data | how it was created | split |
+|---|---|---|---|
+| classifier | `classifier/data/{dev,test}.jsonl` + `manifest.json` | `classifier/build_split.py`: from the local arXiv snapshot (sha256 in the manifest), papers with at least one of the 9 categories, deduplicated by id, uniform random sample (seed 20261014); labels are arXiv's own. Overlap with v1's training sample: 0. | temporal: dev = 2023, test = 2024-2025 (20,000 each) |
+| sections | `sections/data/gold.json` | `sections/draft_gold.py` drafts candidate headings **without** the app's detector (the PDF's own outline when it has one, otherwise every larger/bold line); the team accepts/edits/rejects/adds in `review/review.html` → `review/import_review.py` | 20 documents (`corpus/manifest.json`), scored as one set |
+| retrieval + answer | `retrieval/data/questions.jsonl` + `manifest.json` | `retrieval/generate_candidates.py`: the local LLM writes one question per sampled paper sentence (9 types incl. ≥15% not-in-paper); the team accepts/edits/rejects each question and fixes its gold sentence in `review/review.html` → `review/import_review.py` validates that every gold sentence is real paper text and records reviewers + acceptance rate | papers: dev 6 / test 4 (`retrieval/split.json`, seeded draw) |
+
+Reviewers, acceptance rates and dates are recorded in the two manifests
+written by `import_review.py` (who verified what).
+
+**Who verified the gold (2026-10-15).** The project owner asked Claude (the
+AI coding assistant) to do the review instead of the team, and approved it.
+So the questions and headings were reviewed by an AI, not by a human. Every
+decision, edit and reason is in the `decision`, `edited_*`, `reviewer` and
+`notes` columns of `review/questions_review.csv` and
+`review/sections_review.csv`. The review happened before any retrieval or
+answer result existed, so it could not be steered by the system's scores.
+
+Rules applied:
+- **Questions:** an item was kept only if the question is unambiguous, the
+  answer is actually supported by the gold sentence, and the key facts are
+  the short essential strings of that answer (numbers, names).
+- **Fixes:** wrong table cells, swapped columns and inverted premises were
+  fixed against the paper text.
+- **Rejected:** questions whose answer was missing or unsupported, and
+  "multi-hop" items whose two gold sentences were unrelated. That leaves
+  only 1 multi-hop question, a known gap.
+- **Not-in-paper:** each candidate was checked by searching the paper text.
+  39 of the 50 drafts were actually answered by the paper, so they were
+  replaced by questions the paper verifiably does not answer (the search is
+  noted per row).
+- **Result:** 232 of 259 questions kept (35 unchanged, 197 edited, 80 of
+  those only to shorten key facts), 27 rejected.
+- **Headings:** 334 gold headings in 20 PDFs (261 accepted from the draft,
+  73 added where the draft missed them, e.g. IEEE italic subsections and
+  run-in "Abstract—"); level-3 headings, bold run-in paragraph labels, front
+  matter, references and appendices are out of scope.
+- **Your team can re-review:** open `review/review.html`, load the CSVs,
+  change any decision, and re-freeze on a new commit (delete the frozen files
+  in that commit and say why).
+
+**Documents** (`corpus/`): `manifest.json` lists every PDF with its source
+(arXiv id or local origin), sha256 and layout. PDFs are not committed
+(`corpus/pdfs/` is gitignored): `python eval/corpus/fetch_corpus.py`
+downloads the arXiv ones and verifies every checksum; local ones (the team
+report, the test slide decks, MatrixFormer, Coding Agents) are copied in by
+hand. `python eval/corpus/upload_retrieval_corpus.py` puts the 10 retrieval
+papers into the eval account and records their paper ids.
+
+**Metrics**
+- classifier: per-label P/R/F1, micro/macro/samples F1, Hamming loss, subset
+  accuracy, primary-category accuracy@1, ECE (per-label probabilities and
+  top-1) + reliability diagram (`results/reliability_<split>_v1.svg`), and the
+  "neural network / deep learning" overlap slice.
+- sections: heading precision/recall/F1 (level 1 and all levels) and boundary
+  accuracy (detected heading within ±1 line of the gold line).
+- retrieval: Recall@1/3/5/8, MRR, nDCG@8, section accuracy@1, per question
+  type — for chat's retrieval (understanding + `retrieve_for_chat`) and the
+  pre-Phase-23 `retrieve_chunks` top 5 for reference.
+- answer: key-fact share, all-key-facts rate, LLM-judge rubric (human
+  spot-check of 30 in `review/judge_spotcheck_<split>.csv`, agreement
+  reported), citation precision/recall, unsupported numbers (must be 0),
+  refusal precision/recall/F1.
+- regression: the 18 original chat cases above (`--with-regression`) must
+  stay 18/18.
+All with bootstrap 95% confidence intervals (`common/stats.py`, seeded).
+
+**Second review and freeze (2026-10-15).** Claude completed the first review. Codex
+independently rechecked the final edited questions and adjudicated the flagged rows,
+recording both checks in `review/second_check_codex.csv` and
+`review/second_check_codex_v2.csv`. In the 46-row v2 check, Codex agreed with 43
+and fixed 3; it also fixed the separately confirmed `bert-16` section reference.
+Across the adjudication, 43 were agreed, 4 fixed, and 0 rejected. Codex ran a clean
+dry-run and froze the gold files locally.
+
+**Regression rule (owner's decision, 2026-10-16, option A).** The 18 original
+chat cases depend on the 8B model's wording, which varies between runs (the
+unchanged system scored 18/18, 17/18 and 17/18 on one day). A case therefore
+counts as passing when it passes in at least 2 of 3 runs:
+`python eval/regression_majority.py --label "<configuration>"` runs the
+unchanged suite 3 times and writes `results/<date>_regression_<label>.json`.

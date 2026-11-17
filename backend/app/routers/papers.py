@@ -2,6 +2,7 @@ import logging
 from typing import Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Query, Request, UploadFile, status
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import get_current_user
@@ -29,6 +30,7 @@ from app.schemas.paper import (
 from app.services import (
     citation_graph_service,
     concept_service,
+    equation_service,
     external_paper_service,
     format_review_service,
     recommendation_service,
@@ -115,6 +117,12 @@ def search_external_papers(
     results, warnings = external_paper_service.search_papers(
         query, bounded_limit, settings, categories=category or None, sort=sort
     )
+    # Every result shows the category classifier's primary + also-relevant
+    # categories (as on the paper page and recommendation cards), next to the
+    # source's own labels in `categories`.
+    from app.services.paper_category_service import annotate_external
+
+    annotate_external(results)
     return PaperSearchResponse(query=query or "", results=results, warnings=warnings)
 
 
@@ -189,17 +197,16 @@ def import_external_paper(
 def get_paper_recommendations(
     request: Request,
     limit: int = Query(default=10, ge=1, le=25),
+    refresh: bool = False,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> PaperRecommendationResponse:
-    recommendations, interest_profile, warnings, message = recommendation_service.get_recommendations(
-        db, current_user, limit=limit, settings=settings
-    )
+    """The dashboard's recommendations: the same set for the same library (also
+    on reload, refresh and restart); a new set when papers that add or remove
+    categories are inserted or deleted. `refresh=true` re-checks the library
+    (the Refresh button) — an unchanged library still returns the same set."""
     return PaperRecommendationResponse(
-        recommendations=recommendations,
-        interest_profile=interest_profile,
-        warnings=warnings,
-        message=message,
+        **recommendation_service.get_stable_recommendations(db, current_user, limit=limit, refresh=refresh, settings=settings)
     )
 
 
@@ -245,6 +252,73 @@ def delete_paper(
     current_user: User = Depends(get_current_user),
 ) -> None:
     delete_uploaded_paper(db, current_user, paper_id)
+
+
+@router.get("/{paper_id}/categories")
+def get_paper_categories(
+    paper_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> dict:
+    """Predicted arXiv categories (primary + also relevant, calibrated) from the
+    category classifier, owner-only like every paper route."""
+    from app.services.paper_category_service import paper_categories
+
+    return paper_categories(get_user_paper_by_id(db, current_user, paper_id))
+
+
+def _retrieval_v2_status(db: Session, paper_id: int) -> dict:
+    from sqlalchemy import func, select
+
+    from app.models.document_chunk_v2 import DocumentChunkV2, RetrievalIndexV2Job
+    from app.services import index_v2_service
+
+    key = index_v2_service.index_key()
+    job = db.scalar(select(RetrievalIndexV2Job).where(RetrievalIndexV2Job.paper_id == paper_id, RetrievalIndexV2Job.index_key == key))
+    chunks = db.scalar(select(func.count()).select_from(DocumentChunkV2).where(DocumentChunkV2.paper_id == paper_id))
+    return {
+        "retrieval_index_version": get_settings().retrieval_index_version,
+        "index_key": key,
+        "status": job.status if job else "not_built",
+        "chunk_count": chunks,
+        "seconds": job.seconds if job else None,
+        "error": job.error if job else None,
+    }
+
+
+@router.get("/{paper_id}/retrieval-v2")
+def get_retrieval_v2_status(
+    paper_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> dict:
+    """Phase 26: status of this paper's v2 retrieval index (pending | running |
+    ready | failed | not_built), polled like paper processing. Owner-only."""
+    get_user_paper_by_id(db, current_user, paper_id)
+    return _retrieval_v2_status(db, paper_id)
+
+
+@router.post("/{paper_id}/retrieval-v2", status_code=status.HTTP_202_ACCEPTED)
+def build_retrieval_v2(
+    paper_id: int,
+    background_tasks: BackgroundTasks,
+    rechunk: bool = False,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> dict:
+    """Phase 26: (re)build this paper's v2 retrieval index in the background
+    (structure-aware chunks + vectors for the configured embedder). v1 chunks
+    and the v1 index are untouched. Owner-only."""
+    from app.services import reindex_v2_service
+
+    paper = get_user_paper_by_id(db, current_user, paper_id)
+    if paper.processing_status != "ready":
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=f"Paper is not processed yet (status: {paper.processing_status})")
+    current = _retrieval_v2_status(db, paper_id)
+    if current["status"] in ("pending", "running"):
+        return current
+    background_tasks.add_task(reindex_v2_service.run_in_background, paper_id, None, rechunk)
+    return {**current, "status": "pending"}
 
 
 @router.get("/{paper_id}/extract", response_model=ExtractedPdfResponse)
@@ -294,7 +368,11 @@ def get_paper_summary(
         )
 
     structured = paper.structured_summary or {}
-    is_current = bool(paper.structured_summary) and structured.get("format_version") == summary_service.SUMMARY_FORMAT_VERSION
+    if structured.get("format_version") != summary_service.SUMMARY_FORMAT_VERSION:
+        # An older shape (e.g. a Phase 16 v2 summary) is regenerated, never
+        # shown — its fields don't fit the current response schema.
+        structured = {}
+    is_current = summary_service.is_summary_current(paper.structured_summary)
 
     if refresh:
         # An explicit request always (re)triggers — including unsticking a
@@ -318,8 +396,11 @@ def get_paper_summary(
     output_overall_summary = structured.get("overall_summary")
     output_section_summaries = structured.get("section_summaries", [])
     output_equations = structured.get("equations", [])
+    output_visual_maps = structured.get("visual_maps")
+    output_research_brief = structured.get("research_brief")
     language = "en"
     translation_status: str | None = None
+    translation_progress: dict | None = None
 
     if lang:
         if lang not in translation_service.SUPPORTED_LANGUAGES:
@@ -340,30 +421,67 @@ def get_paper_summary(
 
             if translation_should_trigger:
                 translation_service.mark_translation_generating(db, paper, translation_service.summary_translation_path(lang))
-                background_tasks.add_task(translation_service.start_summary_translation, paper.id, lang)
+                # Phase 24: batched, and written group by group as it goes.
+                background_tasks.add_task(translation_service.start_summary_translation_progressive, paper.id, lang)
                 translation_entry = translation_service.get_summary_translation_entry(paper, lang)
 
             translation_status = translation_entry.get("status", "pending")
+            merged = None
             if translation_status == "ready":
                 merged = translation_service.apply_summary_translation(structured, translation_entry)
+            elif translation_status == "generating":
+                # The groups finished so far (brief + overview first) are shown
+                # translated; the rest stays English until the job is ready.
+                translation_progress = translation_entry.get("progress")
+                merged = translation_service.apply_partial_summary_translation(paper, structured, translation_entry)
+            if merged is not None:
                 output_overall_summary = merged["overall_summary"]
                 output_section_summaries = merged["section_summaries"]
                 output_equations = merged["equations"]
+                output_visual_maps = merged["visual_maps"]
+                output_research_brief = merged["research_brief"]
                 language = lang
 
+    # While a job runs (or after one failed) `structured` is its partial
+    # payload: the sections finished so far plus progress, shown live.
     return PaperSummaryResponse(
         status=paper.summary_status,
         cached=is_current and not refresh,
         generated_at=paper.summary_generated_at,
+        progress=structured.get("progress"),
+        strategy=structured.get("strategy"),
         outline=structured.get("outline", []),
         section_summaries=output_section_summaries,
         overall_summary=output_overall_summary,
         equations=output_equations,
+        equations_error=structured.get("equations_error"),
         methods=structured.get("methods", []),
+        research_brief=output_research_brief,
+        visual_maps=output_visual_maps,
         error=paper.summary_error,
         language=language,
         translation_status=translation_status,
+        translation_progress=translation_progress,
     )
+
+
+@router.get("/{paper_id}/equations/{number}/image", response_class=FileResponse)
+def get_equation_image(
+    paper_id: int,
+    number: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> FileResponse:
+    """PNG crop of one key equation from the structured summary — owner-only,
+    so the frontend fetches it with the auth header rather than a public
+    <img src>."""
+    paper = get_user_paper_by_id(db, current_user, paper_id)
+    equations = (paper.structured_summary or {}).get("equations") or []
+    known = any(entry.get("number") == number and entry.get("image_available") for entry in equations)
+    image_path = equation_service.equation_image_path(paper, number)
+    if not known or not image_path.exists():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Equation image not found")
+    return FileResponse(image_path, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"})
 
 
 def _handle_format_review_request(

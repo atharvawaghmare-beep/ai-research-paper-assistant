@@ -138,7 +138,10 @@ export default function DashboardPage() {
 
       <PdfUploadDropzone onUploaded={() => void refreshPapers()} />
 
-      <RecommendationsPanel />
+      <RecommendationsPanel
+        libraryKey={uploadedPapers.map((paper) => paper.id).sort((a, b) => a - b).join(',')}
+        onLibraryChanged={() => void refreshPapers({ silent: true })}
+      />
 
       {recentlyViewed.length > 0 && (
         <section className="space-y-3">

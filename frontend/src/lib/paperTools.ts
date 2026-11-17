@@ -4,24 +4,77 @@ import type { Citation } from './chat';
 export type SummaryStatus = 'pending' | 'generating' | 'ready' | 'failed';
 
 export type OutlineSection = {
+  index: number | null;
   heading: string;
+  kind: 'front_matter' | 'section' | null;
   page_start: number;
   page_end: number;
+  subsections: string[];
 };
 
 export type SectionSummary = {
+  index: number | null; // position in `outline`
   heading: string;
   page_start: number;
   page_end: number;
-  summary: string;
+  summary: string | null;
+  // 'verbatim' = too short to summarize, shown as written; 'empty' = no
+  // extractable text; 'failed' = the model call for this section failed.
+  summary_source: 'llm' | 'verbatim' | 'empty' | 'failed' | null;
+  char_count: number | null;
+  // Per-subsection summaries, only for long sections with several subsections.
+  subsections?: SubsectionSummary[];
 };
 
+export type SubsectionSummary = {
+  heading: string;
+  page_start: number;
+  page_end: number;
+  summary: string | null;
+  summary_source: 'llm' | 'failed' | null;
+};
+
+// `label` says what the job is doing right now ("Summarizing section 3 of 8: Method").
+export type SummaryProgress = { done: number; total: number; label?: string | null };
+
+// Every item points at the section (and pages) it comes from; section_index
+// null = the whole paper.
+export type BriefSourceRef = { section_index: number | null; page_start: number; page_end: number };
+export type BriefStatement = BriefSourceRef & { text: string };
+export type BriefResult = BriefSourceRef & { value: string; description: string };
+export type BriefLimitation = BriefStatement & { stated_by_authors: boolean };
+
+export type ResearchBrief = {
+  status: 'ok' | 'failed';
+  tldr: string | null;
+  problem: BriefStatement | null;
+  gap: BriefStatement | null;
+  method: BriefStatement | null;
+  contributions: BriefStatement[];
+  datasets: string[];
+  metrics: string[];
+  // Each value is verified to occur in the paper verbatim.
+  key_results: BriefResult[];
+  limitations: BriefLimitation[];
+  dropped_results: number;
+  error: string | null;
+};
+
+export type EquationSymbol = { symbol: string; meaning: string };
+
+// A key numbered equation: shown as a crop of the PDF itself (fetched from
+// /papers/{id}/equations/{number}/image), with the model's explanation next to
+// it — or `explanation_error` when no explanation could be written.
 export type EquationExplanation = {
+  number: number;
   page: number;
-  raw_text: string;
-  confidence: 'numbered' | 'heuristic';
-  explanation: string;
-  latex: string | null;
+  section_index: number;
+  section_title: string;
+  extracted_text: string;
+  image_available: boolean;
+  explanation: string | null;
+  explanation_parts: { computes: string; symbols: EquationSymbol[]; why: string; dropped_symbols: number } | null;
+  explanation_error: string | null;
 };
 
 export type TranslationStatus = 'pending' | 'generating' | 'ready' | 'failed';
@@ -30,14 +83,54 @@ export type PaperSummaryResponse = {
   status: SummaryStatus;
   cached: boolean;
   generated_at: string | null;
+  progress: SummaryProgress | null;
+  strategy: string | null;
   outline: OutlineSection[];
   section_summaries: SectionSummary[];
   overall_summary: string | null;
   equations: EquationExplanation[];
+  equations_error: string | null;
   methods: string[];
+  research_brief?: ResearchBrief | null;
+  visual_maps: VisualMaps | null;
   error: string | null;
   language: string;
   translation_status: TranslationStatus | null;
+  // Phase 24: while a summary translation runs — groups done / total and the
+  // one in progress; the finished groups are already translated above.
+  translation_progress?: { done: number; total: number; label: string | null } | null;
+};
+
+// Phase 20 diagrams — validated nodes/edges from the API; lib/diagrams.ts turns
+// them into Mermaid. Every node carries the section and pages it comes from
+// (section_index null = the whole paper).
+export type DiagramNode = {
+  id: string;
+  label: string;
+  kind: 'root' | 'branch' | 'leaf' | 'step';
+  step: string | null;
+  section_index: number | null;
+  page_start: number;
+  page_end: number;
+};
+
+export type DiagramEdge = { from: string; to: string; label: string | null };
+
+export type DiagramListItem = { label: string; section_index: number | null; page_start: number; page_end: number };
+
+export type Diagram = {
+  type: 'mind_map' | 'research_flow' | 'method_flow';
+  status: 'ok' | 'fallback';
+  nodes: DiagramNode[];
+  edges: DiagramEdge[];
+  items: DiagramListItem[];
+  error: string | null;
+};
+
+export type VisualMaps = {
+  mind_map: Diagram | null;
+  research_flow: Diagram | null;
+  method_flow: Diagram | null;
 };
 
 export type FormatTemplateInfo = {
@@ -143,6 +236,18 @@ export async function getPaperSummaryApi(
   const query = new URLSearchParams({ ...(refresh ? { refresh: 'true' } : {}), ...(lang ? { lang } : {}) });
   const queryString = query.toString();
   return requestJson<PaperSummaryResponse>(`/papers/${paperId}/summary${queryString ? `?${queryString}` : ''}`, token);
+}
+
+// Equation images are owner-only, so they're fetched with the auth header and
+// shown through an object URL rather than a plain <img src>.
+export async function getEquationImageApi(token: string, paperId: number | string, number: number): Promise<Blob> {
+  const response = await fetch(`${apiBaseUrl}/papers/${paperId}/equations/${number}/image`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) {
+    throw new Error(`Equation image unavailable (status ${response.status})`);
+  }
+  return response.blob();
 }
 
 export async function explainConceptApi(
