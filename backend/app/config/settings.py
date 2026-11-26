@@ -78,6 +78,11 @@ class Settings(BaseSettings):
     # How long Ollama keeps the model in GPU memory after a call ("5m" is
     # Ollama's own default; empty = don't send it). Reloading costs ~10 s.
     ollama_keep_alive: str = "30m"
+    # Hindi: fix research terms the translation model gets wrong ("Methodology"
+    # -> "प्रणाली" = "system", "Figure 3" -> "आंकड़ा 3" = "statistic", "paper" ->
+    # "अखबार" = "newspaper", ...) — see translation_service._TERM_FIXES. Cached
+    # translations made with the other setting are re-translated once.
+    hindi_term_fixes: bool = True
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 

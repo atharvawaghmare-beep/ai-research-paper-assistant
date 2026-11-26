@@ -29,6 +29,13 @@ TRANSLATION_FORMAT_VERSION = 1  # format-review translations
 # 4 = the research brief and per-subsection summaries are translated too.
 SUMMARY_TRANSLATION_FORMAT_VERSION = 4
 SECTION_TRANSLATION_FORMAT_VERSION = 2
+# HINDI_TERM_FIXES (2026-11-26): a cached translation records whether the term
+# fixes were applied, so turning the switch on or off re-translates it once
+# instead of showing the other wording. Switch off = the versions above, exactly.
+if settings.hindi_term_fixes:
+    TRANSLATION_FORMAT_VERSION = 101
+    SUMMARY_TRANSLATION_FORMAT_VERSION = 104
+    SECTION_TRANSLATION_FORMAT_VERSION = 102
 
 # Phase 18 language whitelist — same pattern as ARXIV_CATEGORIES, exposed via
 # an endpoint so the frontend doesn't hardcode a second copy. Only Hindi has
@@ -1131,6 +1138,8 @@ def translate_short_texts(texts: list[str], target_lang: str) -> list[str]:
         if to_translate:
             tokenizer, model = _get_translation_model()
             translated.update(_translate_short_sentences(to_translate, _NLLB_LANGUAGE_CODES[target_lang], tokenizer, model))
+        # Term fixes per sentence (defined at the end of this module).
+        translated = {s: fix_terms(s, t, target_lang) for s, t in translated.items()}
         results = []
         for text, layout in zip(texts, layouts):
             if layout is None:
@@ -1194,3 +1203,81 @@ def start_review_translation_auto(paper_id: int, template_id: str, lang: str) ->
         start_review_translation_fast(paper_id, template_id, lang)
     else:
         start_review_translation(paper_id, template_id, lang)
+
+
+# --- Hindi term fixes (2026-11-26, switch: HINDI_TERM_FIXES) -----------------
+# NLLB translates some research terms with the everyday meaning of the word.
+# Found by translating 36 typical sentences (section names, findings, chat
+# answers): "Methodology" -> प्रणाली ("system"), "Abstract" -> अमूर्त ("vague"),
+# "Introduction" -> प्रस्ताव ("proposal"), "Discussion" -> वार्ता ("talks"),
+# "paper" -> कागज/अखबार ("sheet of paper"/"newspaper"), "Figure 3" -> आंकड़ा
+# ("statistic"), "Section 3" -> धारा ("legal clause"), "convolutional" ->
+# घुमावदार ("curvy"), "ablation" -> अपघटन ("decomposition"), "residual" -> शेष
+# ("remaining"), "gradient descent" -> ग्रेडिएंट गिरावट ("gradient fall").
+# The model's translation is kept as it is (its grammar included) and only a
+# known wrong word is replaced, and only when the English text really contains
+# the term (and none of the words that would make the everyday meaning right).
+# Applied to every Hindi translation: summaries, findings, chat answers,
+# explanations and the paper's own sections.
+
+_DEV = "ऀ-ॿ"
+
+
+def _word(pattern: str) -> re.Pattern:
+    """A Devanagari word that isn't part of a longer word."""
+    return re.compile(rf"(?<![{_DEV}]){pattern}(?![{_DEV}])")
+
+
+_TERM_FIXES: list[tuple[re.Pattern, re.Pattern | None, re.Pattern, Callable[[re.Match], str] | str]] = [
+    # (English term in the source, unless the source has this, wrong Hindi word, right word)
+    (re.compile(r"(?i)\bmethodolog"), re.compile(r"(?i)\bsystems?\b"), _word("प्रणाली"), "कार्यप्रणाली"),
+    (re.compile(r"\bAbstract\b"), None, _word("अमूर्त"), "सारांश"),
+    (re.compile(r"\bIntroduction\b"), re.compile(r"(?i)\bpropos"), _word("प्रस्ताव"), "परिचय"),
+    (re.compile(r"\bDiscussion\b"), None, _word("वार्ता"), "चर्चा"),
+    (
+        re.compile(r"(?i)\bpapers?\b"),
+        re.compile(r"(?i)newspaper"),
+        _word("(?:काग(?:ज़?|ज़)|अ(?:ख़?|ख़)बार)(ों)?"),
+        lambda m: "पेपर" + (m.group(1) or ""),
+    ),
+    (
+        re.compile(r"\b(?:Figure|Fig\.)\s*\d"),
+        None,
+        _word("आ[ंँ]क(?:ड़|ड़)(ा|े|ों)"),
+        lambda m: "चित्रों" if m.group(1) == "ों" else "चित्र",
+    ),
+    (re.compile(r"\b(?:Figure|Fig\.)\s*\d"), None, _word("चित्रा"), "चित्र"),  # चित्रा = a name, seen in a chat answer
+    (re.compile(r"\b(?:Section|Sec\.)\s*\d"), None, _word("धारा(ओं)?"), lambda m: "अनुभागों" if m.group(1) else "अनुभाग"),
+    (re.compile(r"(?i)convolution"), None, _word("घुमावदार"), "कन्वोल्यूशनल"),
+    (re.compile(r"(?i)\bablation"), None, _word("अपघटन"), "एब्लेशन"),
+    (re.compile(r"(?i)gradient descent"), None, re.compile("ग्रेडिएंट गिरावट"), "ग्रेडिएंट डिसेंट"),
+    (re.compile(r"(?i)\bresidual\b"), re.compile(r"(?i)\b(rest|remaining|remainder|left over)\b"), _word("शेष"), "अवशिष्ट"),
+    (re.compile(r"(?i)\bresidual (function|mapping)s?\b"), None, re.compile("अवशिष्ट कार्य"), "अवशिष्ट फ़ंक्शन"),
+]
+
+
+def fix_terms(source: str, translated: str, target_lang: str) -> str:
+    """Replace known wrong Hindi renderings of research terms (see above)."""
+    if target_lang != "hi" or not settings.hindi_term_fixes or not translated:
+        return translated
+    for term, unless, wrong, right in _TERM_FIXES:
+        if term.search(source) and not (unless and unless.search(source)):
+            translated = wrong.sub(right, translated)
+    return translated
+
+
+# translate_text() and translate_texts() keep their code unchanged above; these
+# wrappers (same names, same signatures, so every caller gets them) only add
+# fix_terms() on each finished text. With HINDI_TERM_FIXES=false fix_terms()
+# returns the text untouched, i.e. exactly the earlier output.
+_translate_text_without_term_fixes = translate_text
+_translate_texts_without_term_fixes = translate_texts
+
+
+def translate_text(text: str, target_lang: str) -> str:  # noqa: F811
+    return fix_terms(text, _translate_text_without_term_fixes(text, target_lang), target_lang)
+
+
+def translate_texts(texts: list[str], target_lang: str, batch_size: int = TRANSLATION_BATCH_SIZE) -> list[str]:  # noqa: F811
+    out = _translate_texts_without_term_fixes(texts, target_lang, batch_size)
+    return [fix_terms(source, translated, target_lang) for source, translated in zip(texts, out)]
