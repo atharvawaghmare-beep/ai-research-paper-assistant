@@ -9,6 +9,7 @@ import LoginPage from './pages/LoginPage';
 import PaperDetailPage from './pages/PaperDetailPage';
 import NotFoundPage from './pages/NotFoundPage';
 import SignupPage from './pages/SignupPage';
+import SummaryPrintPage from './pages/SummaryPrintPage';
 
 export default function App() {
   return (
@@ -25,6 +26,10 @@ export default function App() {
           <Route path="papers/:paperId" element={<PaperDetailPage />} />
         </Route>
         <Route path="*" element={<NotFoundPage />} />
+      </Route>
+      {/* Printable summary: outside AppLayout so the PDF has no navigation bar. */}
+      <Route element={<ProtectedRoute />}>
+        <Route path="papers/:paperId/summary/print" element={<SummaryPrintPage />} />
       </Route>
     </Routes>
   );

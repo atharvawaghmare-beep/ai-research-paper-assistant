@@ -435,14 +435,29 @@ export default function SummaryPanel({ paperId, isPaperReady, lang, onLangChange
               {summary.translation_status === 'generating' && ` · ${translatingLabel(summary)}`}
               {summary.translation_status === 'failed' && ' · translation failed, showing English'}
             </p>
-            <button
-              type="button"
-              onClick={() => void load(true)}
-              disabled={regenerating || isGenerating}
-              className="rounded-full border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {regenerating ? 'Regenerating...' : summary.status === 'failed' ? 'Try again' : 'Regenerate'}
-            </button>
+            <div className="flex items-center gap-2">
+              {summary.status === 'ready' && (
+                // Opens the printable layout (SummaryPrintPage) in a new tab; the
+                // browser's print dialog saves it as a PDF, in the selected language.
+                <a
+                  href={`/papers/${paperId}/summary/print${lang ? `?lang=${encodeURIComponent(lang)}` : ''}`}
+                  target="_blank"
+                  rel="noopener"
+                  data-testid="summary-download-pdf"
+                  className="rounded-full border border-brand-200 bg-brand-50 px-3 py-1.5 text-xs font-medium text-brand-700 transition hover:bg-brand-100"
+                >
+                  Download PDF
+                </a>
+              )}
+              <button
+                type="button"
+                onClick={() => void load(true)}
+                disabled={regenerating || isGenerating}
+                className="rounded-full border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {regenerating ? 'Regenerating...' : summary.status === 'failed' ? 'Try again' : 'Regenerate'}
+              </button>
+            </div>
           </div>
 
           {summary.status === 'failed' && (
