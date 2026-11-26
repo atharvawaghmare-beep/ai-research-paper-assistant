@@ -20,9 +20,12 @@ type CitationListProps = {
   // leads — the Summary tab, opened at that section. Without it, those
   // citations expand to show their text like any other.
   onSummaryCitation?: (citation: Citation) => void;
+  // Optional: the chat covers several papers, so name the paper on every
+  // citation even when this one answer happens to cite only one of them.
+  multiPaper?: boolean;
 };
 
-export default function CitationList({ citations, idPrefix, onSummaryCitation }: CitationListProps) {
+export default function CitationList({ citations, idPrefix, onSummaryCitation, multiPaper = false }: CitationListProps) {
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
 
   if (!citations || citations.length === 0) {
@@ -32,7 +35,7 @@ export default function CitationList({ citations, idPrefix, onSummaryCitation }:
   // When a session spans multiple papers (Phase 4), the same page number can
   // exist in more than one of them — show which paper each citation is from
   // so the label doesn't read as ambiguous.
-  const isMultiPaper = new Set(citations.map((citation) => citation.paper_id)).size > 1;
+  const isMultiPaper = multiPaper || new Set(citations.map((citation) => citation.paper_id)).size > 1;
 
   function toggle(key: string) {
     setExpanded((current) => {

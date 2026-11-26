@@ -465,6 +465,7 @@ export default function PaperDetailPage() {
                             citations={message.citations}
                             idPrefix={String(message.id)}
                             onSummaryCitation={openSummaryCitation}
+                            multiPaper={sessionPapers.length > 1}
                           />
                         )}
 

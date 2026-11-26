@@ -1,14 +1,87 @@
-import { FormEvent, useEffect, useState, type CSSProperties } from 'react';
+import { FormEvent, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import CitationList from '../components/CitationList';
 import { useAuth } from '../context/AuthContext';
 import { listUploadedPapersApi, type UploadedPaper } from '../lib/auth';
-import { sendChatMessageApi, type ChatMessage } from '../lib/chat';
-import { comparePapersApi, type PaperCompareEntry } from '../lib/paperTools';
+import { pageLabel } from '../lib/diagrams';
+import {
+  sendChatMessageApi,
+  streamChatMessageApi,
+  StreamUnavailableError,
+  type ChatMessage,
+  type ChatTurnResponse,
+} from '../lib/chat';
+import {
+  comparePapersApi,
+  getPaperSummaryApi,
+  type BriefSourceRef,
+  type PaperCompareEntry,
+  type ResearchBrief,
+} from '../lib/paperTools';
 
 const MIN_COMPARE = 2;
 const MAX_COMPARE = 5;
+const CHAT_STREAMING = import.meta.env.VITE_CHAT_STREAMING !== 'false';
 
 let tempMessageId = -1;
+
+function Pages({ source }: { source: BriefSourceRef }) {
+  return (
+    <span className="ml-1 whitespace-nowrap text-xs text-slate-400">
+      {source.section_index === null ? '' : pageLabel(source.page_start, source.page_end)}
+    </span>
+  );
+}
+
+// "At a glance": the papers' research briefs side by side — every value is the
+// paper's own (result numbers are verified to occur in that paper), with pages.
+const GLANCE_ROWS: { label: string; render: (brief: ResearchBrief) => ReactNode }[] = [
+  { label: 'In one sentence', render: (brief) => brief.tldr || '—' },
+  {
+    label: 'Problem',
+    render: (brief) => (brief.problem ? <>{brief.problem.text}<Pages source={brief.problem} /></> : '—'),
+  },
+  {
+    label: 'Method',
+    render: (brief) => (brief.method ? <>{brief.method.text}<Pages source={brief.method} /></> : '—'),
+  },
+  {
+    label: 'Headline results',
+    render: (brief) =>
+      brief.key_results.length ? (
+        <ul className="space-y-1">
+          {brief.key_results.map((result) => (
+            <li key={`${result.value}-${result.description}`}>
+              <span className="font-semibold text-brand-700">{result.value}</span> {result.description}
+              <Pages source={result} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        '—'
+      ),
+  },
+  { label: 'Datasets', render: (brief) => brief.datasets.join(', ') || '—' },
+  { label: 'Metrics', render: (brief) => brief.metrics.join(', ') || '—' },
+  {
+    label: 'Limitations',
+    render: (brief) =>
+      brief.limitations.length ? (
+        <ul className="space-y-1">
+          {brief.limitations.map((item) => (
+            <li key={item.text}>
+              <span className="mr-1 rounded-full bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-600">
+                {item.stated_by_authors ? 'Stated' : 'Inferred'}
+              </span>
+              {item.text}
+              <Pages source={item} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        '—'
+      ),
+  },
+];
 
 export default function ComparePage() {
   const { token } = useAuth();
@@ -28,6 +101,10 @@ export default function ComparePage() {
   const [inputValue, setInputValue] = useState('');
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState('');
+  const [liveStep, setLiveStep] = useState<string | null>(null);
+  const [liveDraft, setLiveDraft] = useState('');
+  // Research brief per compared paper (null = no current structured summary).
+  const [briefs, setBriefs] = useState<Record<number, ResearchBrief | null>>({});
 
   useEffect(() => {
     if (!token) return;
@@ -70,6 +147,17 @@ export default function ComparePage() {
       const result = await comparePapersApi(token, selectedIds);
       setCompareEntries(result.papers);
       setComparedIds([...selectedIds]);
+      // The structured summaries' research briefs for the "At a glance" table
+      // (cached summaries; a paper without one shows a note instead).
+      setBriefs({});
+      const ids = [...selectedIds];
+      void Promise.all(
+        ids.map((id) =>
+          getPaperSummaryApi(token, id)
+            .then((summary) => [id, summary.status === 'ready' && summary.research_brief?.status === 'ok' ? summary.research_brief : null] as const)
+            .catch(() => [id, null] as const),
+        ),
+      ).then((pairs) => setBriefs(Object.fromEntries(pairs)));
     } catch (error) {
       setCompareError(error instanceof Error ? error.message : 'Failed to load summaries');
     } finally {
@@ -103,7 +191,20 @@ export default function ComparePage() {
       // ids for the rest (Phase 4 multi-paper Q&A) — no new retrieval logic here,
       // just picking the first selected paper as the anchor.
       const [anchorId, ...otherIds] = comparedIds;
-      const result = await sendChatMessageApi(token, anchorId, question, sessionId, otherIds);
+      let result: ChatTurnResponse;
+      setLiveStep(null);
+      setLiveDraft('');
+      try {
+        if (!CHAT_STREAMING) throw new StreamUnavailableError('streaming off');
+        result = await streamChatMessageApi(token, anchorId, question, sessionId, otherIds, null, (streamEvent) => {
+          if (streamEvent.type === 'step') setLiveStep(streamEvent.label);
+          else if (streamEvent.type === 'token') setLiveDraft((draft) => draft + streamEvent.text);
+          else if (streamEvent.type === 'reset') setLiveDraft('');
+        });
+      } catch (streamError) {
+        if (!(streamError instanceof StreamUnavailableError)) throw streamError;
+        result = await sendChatMessageApi(token, anchorId, question, sessionId, otherIds);
+      }
       setSessionId(result.session_id);
       setMessages((current) => [
         ...current.filter((message) => message.id !== optimisticMessage.id),
@@ -115,6 +216,8 @@ export default function ComparePage() {
       setMessages((current) => current.filter((message) => message.id !== optimisticMessage.id));
     } finally {
       setSending(false);
+      setLiveStep(null);
+      setLiveDraft('');
     }
   }
 
@@ -184,6 +287,47 @@ export default function ComparePage() {
 
       {compareEntries.length > 0 && (
         <>
+          <section data-testid="compare-glance" className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-card">
+            <div className="border-b border-slate-100 px-5 py-3">
+              <p className="text-sm font-medium text-slate-800">At a glance</p>
+              <p className="text-xs text-slate-500">
+                Each paper's own research brief — result numbers are checked to appear in that paper; pages refer to its PDF.
+              </p>
+            </div>
+            <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+              <thead>
+                <tr className="border-b border-slate-100">
+                  <th className="w-36 px-5 py-3" />
+                  {compareEntries.map((entry, position) => (
+                    <th key={entry.paper.id} className="px-4 py-3 align-bottom">
+                      <span className="block text-xs font-semibold uppercase tracking-[0.12em] text-brand-600">Paper {position + 1}</span>
+                      <span className="font-semibold text-slate-900">{entry.paper.title}</span>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {GLANCE_ROWS.map((row) => (
+                  <tr key={row.label} className="border-b border-slate-100 align-top last:border-0">
+                    <th className="px-5 py-3 text-xs font-semibold uppercase tracking-[0.1em] text-slate-500">{row.label}</th>
+                    {compareEntries.map((entry) => {
+                      const brief = briefs[entry.paper.id];
+                      return (
+                        <td key={entry.paper.id} className="px-4 py-3 leading-6 text-slate-700">
+                          {!(entry.paper.id in briefs)
+                            ? <span className="text-slate-400">Loading...</span>
+                            : brief
+                              ? row.render(brief)
+                              : <span className="text-slate-400">No research brief yet — open the paper's Summary tab to generate it.</span>}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+
           {/* One equal column per paper across the full page width, each summary
               shown in full (no inner scroll box). From 4 papers on, columns keep
               a readable minimum width and the row scrolls sideways instead of
@@ -238,21 +382,29 @@ export default function ComparePage() {
                           {message.content}
                         </div>
                         {message.role === 'assistant' && (
-                          <CitationList citations={message.citations} idPrefix={String(message.id)} />
+                          <CitationList citations={message.citations} idPrefix={String(message.id)} multiPaper />
                         )}
                       </div>
                     </div>
                   ))}
 
                   {sending && (
-                    <div className="flex justify-start">
-                      <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-500">
-                        <span className="flex gap-1">
-                          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand-500" />
-                          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand-500 [animation-delay:150ms]" />
-                          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand-500 [animation-delay:300ms]" />
-                        </span>
-                        Thinking...
+                    <div className="flex justify-start" data-testid="chat-live">
+                      <div className="max-w-[85%] rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm">
+                        <div className="flex items-center gap-2 text-slate-500">
+                          <span className="flex gap-1">
+                            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand-500" />
+                            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand-500 [animation-delay:150ms]" />
+                            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand-500 [animation-delay:300ms]" />
+                          </span>
+                          <span data-testid="chat-live-step">{liveStep ?? 'Thinking...'}</span>
+                        </div>
+                        {liveDraft && (
+                          <p className="mt-2 whitespace-pre-wrap leading-6 text-slate-800">
+                            {liveDraft}
+                            <span className="ml-0.5 inline-block h-4 w-1.5 animate-pulse rounded-sm bg-brand-400 align-text-bottom" />
+                          </p>
+                        )}
                       </div>
                     </div>
                   )}

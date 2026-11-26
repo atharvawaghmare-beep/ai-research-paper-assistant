@@ -92,6 +92,11 @@ class Settings(BaseSettings):
     # by word. false = that endpoint answers 404 and the page falls back to the
     # normal POST /papers/{id}/chat (which is unchanged either way).
     chat_streaming: bool = True
+    # Chat with several papers (Compare page, multi-paper sessions): search each
+    # paper separately, give the model each paper's datasets and limitations too,
+    # and ask for one paragraph per paper + "Key differences", every claim
+    # attributed. false = the earlier combined search and instruction.
+    chat_balanced_comparison: bool = True
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 

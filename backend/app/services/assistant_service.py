@@ -118,6 +118,43 @@ INTENT_INSTRUCTIONS = {
 }
 
 
+BALANCED_COMPARISON_INSTRUCTION = (
+    "Several papers are being compared; every source is labeled with the paper it comes from. Write the answer "
+    "in exactly this shape, papers in the order listed:\n"
+    '**"<exact title of paper 1>"**\n<2-4 sentences: what paper 1 itself says about the question>\n\n'
+    '**"<exact title of paper 2>"**\n<2-4 sentences: what paper 2 itself says>\n\n'
+    "**Key differences:**\n- <difference>\n- <difference>\n"
+    "Write 'Key differences' only once, after all the papers. When the question is about results, errors, "
+    "accuracy or performance, give each paper's own headline numbers from its 'Verified result' facts. "
+    "In a paper's paragraph use only that paper's own "
+    "sources: a number or dataset for a paper must come from that paper's 'Verified result' facts or its own "
+    "passages. When one paper describes another paper (for example the DenseNet paper discussing ResNets), write "
+    "'according to the <that> paper' instead of presenting it as the other paper's own result. If a paper's "
+    "sources don't cover the question, say so for that paper in one sentence."
+)
+COMPARISON_REMOVED_NOTE = "(a statement was removed because it isn't in that paper)"
+# Dataset/benchmark-like names checked per paper: acronyms (PASCAL, VOC, SVHN),
+# names with a number (CIFAR-100) and CamelCase names (ImageNet). Model names
+# ending in "Net"/"Nets" are not checked — papers name each other's models.
+_COMPARE_TERM_RE = re.compile(r"\b(?:[A-Z]{3,}[A-Za-z0-9\-]*|[A-Za-z]+-\d+[A-Za-z0-9\-]*|[A-Z][a-z]+[A-Z][A-Za-z0-9\-]*)\b")
+_COMPARE_HEADER_RE = re.compile(r'^\s*\*\*\s*"?(?P<name>[^*"]+?)"?\s*:?\s*\*\*\s*:?\s*$')
+_TAG_RANGE_RE = re.compile(r"\[\s*([SP])(\d+)\s*[-–]\s*\1?(\d+)\s*\]")
+_HERE_ARE_RE = re.compile(r"^\s*here (?:are|is) (?:the |my )?(?:answers?|comparison)[^:\n]*:\s*\n", re.I)
+
+
+def _expand_tag_range(match: re.Match) -> str:
+    kind, start, end = match.group(1), int(match.group(2)), int(match.group(3))
+    if not 0 < end - start <= 10:
+        return match.group(0)
+    return "".join(f"[{kind}{n}]" for n in range(start, end + 1))
+
+
+# A paper-title line that the tag repair gave a source tag ('**"Title"** [S5]').
+_TAGGED_HEADER_RE = re.compile(r'^(\s*\*\*[^*\n]+\*\*\s*:?)\s*(?:\[[SP]\d+\]\s*)+$', re.M)
+# Passages per paper in a balanced comparison (prompt stays within the context window).
+_PER_PAPER_PASSAGES = {2: 4, 3: 3}
+
+
 _HOW_MUCH_RE = re.compile(r"\bhow (much|many|large|big|fast|well)\b|\bby how\b|\bwhat (percentage|percent|fraction|ratio)\b", re.I)
 HOW_MUCH_INSTRUCTION = (
     "The question asks for an amount: give every figure the sources state for it — the headline number "
@@ -176,6 +213,8 @@ class AssistantResult:
 # ASSISTANT_VERSION whenever prompts or checks change, so remembered answers
 # are regenerated.
 ASSISTANT_VERSION = "23.2"
+if get_settings().chat_balanced_comparison:
+    ASSISTANT_VERSION = "25.1"  # balanced multi-paper comparison prompt (switch off = "23.2", as before)
 MEMORY_MAX_AGE = timedelta(days=7)
 _FOLLOW_UP_MAX_WORDS = 8
 
@@ -290,7 +329,7 @@ def _contents_line(outline: list[dict]) -> str:
     )
 
 
-def _paper_card(paper: UploadedPaper, compact: bool) -> list[CardItem]:
+def _paper_card(paper: UploadedPaper, compact: bool, comparison: bool = False) -> list[CardItem]:
     """What the app already knows about the paper, as citable facts: from the
     structured summary when it is current (research-brief results are already
     verified against the paper text), otherwise the abstract and contents."""
@@ -324,6 +363,18 @@ def _paper_card(paper: UploadedPaper, compact: bool) -> list[CardItem]:
                 add(f"{label}: {ref['text']}", _pages(ref, whole), ref.get("section_index"))
         for result in brief.get("key_results", []):
             add(f'Verified result: {result.get("description", "")} = {result["value"]}', _pages(result, whole), result.get("section_index"))
+        if compact and comparison:
+            # Balanced comparison (CHAT_BALANCED_COMPARISON): each paper's own
+            # datasets and limitations too, so "which datasets / limitations of
+            # each paper" is answered from each paper's own facts.
+            if brief.get("datasets") or brief.get("metrics"):
+                add(
+                    f'Datasets: {", ".join(brief.get("datasets") or []) or "not named"}. Metrics: {", ".join(brief.get("metrics") or []) or "not named"}.',
+                    whole,
+                )
+            for limitation in brief.get("limitations", []):
+                origin = "stated by the authors" if limitation.get("stated_by_authors") else "inferred, not stated by the authors"
+                add(f"Limitation ({origin}): {limitation['text']}", _pages(limitation, whole), limitation.get("section_index"))
         if compact:
             return items
         for contribution in brief.get("contributions", []):
@@ -917,6 +968,121 @@ def _start_early_retrieval(db: Session, paper_ids: list[int], question: str):
     return query, thread, box
 
 
+def _paper_for_header(name: str, papers: list[UploadedPaper]) -> int | None:
+    letters = re.sub(r"[^a-z0-9]", "", name.lower())
+    if len(letters) < 6:
+        return None
+    for paper in papers:
+        title = re.sub(r"[^a-z0-9]", "", (paper.title or "").lower())
+        if title and (letters in title or title in letters or title.startswith(letters[:24])):
+            return paper.id
+    return None
+
+
+_DANGLING_START_RE = re.compile(r"^\s*(this|these|that|it|they|such)\b", re.I)
+
+
+def check_comparison_attribution(
+    answer: str,
+    papers: list[UploadedPaper],
+    references: dict[int, str],
+    question: str,
+    tag_sources: dict[str, tuple[int, str]] | None = None,
+) -> tuple[str, list[str]]:
+    """Balanced comparison only — every claim must belong to the paper it is
+    told about. `references`: each paper's text + summary facts; `tag_sources`:
+    "S3"/"P5" -> (paper id, source text).
+
+    * Under a paper's title: a dataset/benchmark name or number that doesn't
+      occur in THAT paper removes the sentence (the other paper's result
+      presented as this one's, or an invented dataset). A correct sentence that
+      cites only the other paper is re-pointed to this paper's own source that
+      contains its names/numbers, or else labelled "According to the "<other>"
+      paper". "According to the ..." sentences need their claim in a paper they cite.
+    * Key differences: each bullet's names/numbers must occur in a paper it cites
+      (or, uncited, in one of the papers).
+    * A "This/It ..." sentence right after a removed one goes too (it would point
+      at nothing)."""
+    tag_sources = tag_sources or {}
+    titles = {paper.id: paper.title for paper in papers}
+    normalized = {pid: _normalize_for_match(text) for pid, text in references.items()}
+
+    def claims_in(body: str, pids: set[int]) -> list[str]:
+        """Names/numbers of `body` that occur in none of `pids`' text."""
+        terms = [t for t in _COMPARE_TERM_RE.findall(body) if not re.search(r"Nets?(-\d+)?$", t)]
+        missing = [t for t in terms if not any(_normalize_for_match(t) in normalized[pid] for pid in pids)]
+        numbers = [n for n in _numbers(body) if n not in _numbers(question)]
+        missing += [n for n in numbers if all(unsupported_numbers(n, references[pid], question) for pid in pids)]
+        return missing
+
+    current: int | None = None
+    in_differences = False
+    lines, removed = [], []
+    for line in answer.split("\n"):
+        header = _COMPARE_HEADER_RE.match(line)
+        if header or "key difference" in line.lower():
+            in_differences = "key difference" in line.lower()
+            current = None if (in_differences or not header) else _paper_for_header(header.group("name"), papers)
+            lines.append(line)
+            continue
+        if (current is None and not in_differences) or not line.strip():
+            lines.append(line)
+            continue
+        kept: list[str] = []
+        dropped_previous = False
+        for sentence in _SENTENCE_RE.split(line):
+            body = _MARKER_RE.sub("", sentence)
+            if dropped_previous and _DANGLING_START_RE.match(re.sub(r"^[\s\-*•]+", "", body)):
+                removed.append(f"{sentence.strip()[:120]} (follows a removed sentence)")
+                continue
+            dropped_previous = False
+            tags = re.findall(r"\[([SP]\d+)\]", sentence)
+            cited = {tag_sources[tag][0] for tag in tags if tag in tag_sources}
+            if in_differences:
+                missing = claims_in(body, cited or set(references))
+            elif re.search(r"\baccording to the\b", sentence, re.I) and cited - {current}:
+                missing = claims_in(body, cited)
+            else:
+                missing = claims_in(body, {current})
+                if not missing and cited and current not in cited:
+                    # The measured values (decimals, percentages) are the claim; years and
+                    # names were already found in this paper's text.
+                    numbers = _numbers(body)
+                    needed = [n for n in numbers if "." in n or "%" in n] or numbers or _COMPARE_TERM_RE.findall(body)
+                    own = [
+                        tag for tag, (pid, source) in tag_sources.items()
+                        if pid == current and all(_normalize_for_match(c) in _normalize_for_match(source) for c in needed)
+                    ]
+                    if own and needed:
+                        # Same claim, cited to this paper's own source instead.
+                        bare = re.sub(r"\s*\[[SP]\d+\]", "", sentence).rstrip()
+                        end = bare[-1] if bare[-1:] in ".!?" else ""
+                        sentence = f"{bare[:len(bare) - len(end)].rstrip()} [{own[0]}]{end}"
+                    else:
+                        other = next(iter(cited))
+                        lead = sentence.lstrip()
+                        sentence = f'According to the "{titles.get(other, "other")}" paper, {lead[:1].lower()}{lead[1:]}'
+            if missing:
+                removed.append(f"{sentence.strip()[:120]} (not supported: {missing})")
+                dropped_previous = True
+            else:
+                kept.append(sentence)
+        lines.append(" ".join(kept))
+    # A paper whose every sentence was removed gets an honest line, not an empty heading.
+    filled: list[str] = []
+    for index, line in enumerate(lines):
+        filled.append(line)
+        header = _COMPARE_HEADER_RE.match(line)
+        if header and "key difference" not in line.lower() and _paper_for_header(header.group("name"), papers):
+            rest = next((later for later in lines[index + 1:] if later.strip()), "")
+            if not rest or _COMPARE_HEADER_RE.match(rest) or "key difference" in rest.lower():
+                filled.append("Nothing this paper itself states answers this question.")
+    text = re.sub(r"\n{3,}", "\n\n", "\n".join(filled)).strip()
+    if removed:
+        text = f"{text}\n\n{COMPARISON_REMOVED_NOTE}"
+    return text, removed
+
+
 def _emit(on_event, kind: str, **data) -> None:
     """Live progress for the chat stream endpoint; never allowed to break an answer."""
     if on_event is None:
@@ -944,8 +1110,11 @@ def answer_chat(
     multi_paper = len(papers) > 1
     turn = len(history) // 2
     _emit(on_event, "step", label="Understanding your question...")
+    # CHAT_BALANCED_COMPARISON: several papers are searched one by one below,
+    # so the combined early search would go unused.
+    balanced = multi_paper and get_settings().chat_balanced_comparison
     early = None
-    if get_settings().fast_chat_retrieval:
+    if get_settings().fast_chat_retrieval and not balanced:
         try:
             early = _start_early_retrieval(db, [paper.id for paper in papers], question)
         except Exception:
@@ -981,19 +1150,28 @@ def answer_chat(
         queries = list(dict.fromkeys([f"equation ({plan.equation_ref}) {extracted or ''}".strip(), question]))[:MAX_QUERIES]
 
     for paper in papers:
-        items += _paper_card(paper, compact=multi_paper or plan.intent in ("section", "equation"))
+        items += _paper_card(paper, compact=multi_paper or plan.intent in ("section", "equation"), comparison=balanced)
 
-    _emit(on_event, "step", label="Searching the paper...")
-    precomputed = None
-    if early is not None:
-        early_query, thread, box = early
-        thread.join()
-        if "result" in box:
-            precomputed = {early_query: box["result"]}
-    passages = retrieve_for_chat(db, paper_ids, queries, top_k=6 if extra_passages else 8, precomputed=precomputed)
-    seen = {p.chunk_id for p in extra_passages}
-    passages = extra_passages + [p for p in passages if p.chunk_id not in seen]
-    passages = passages[:10]
+    _emit(on_event, "step", label="Searching the papers..." if multi_paper else "Searching the paper...")
+    if balanced:
+        # Each paper's own passages, paper by paper (so they're numbered and read
+        # grouped by paper) — a combined search let one paper fill every slot and
+        # its text about the other paper stand in for that paper's own results.
+        per_paper = _PER_PAPER_PASSAGES.get(len(papers), 2)
+        passages = []
+        for paper in papers:
+            passages += retrieve_for_chat(db, [paper.id], queries, top_k=per_paper)[: per_paper + 1]
+    else:
+        precomputed = None
+        if early is not None:
+            early_query, thread, box = early
+            thread.join()
+            if "result" in box:
+                precomputed = {early_query: box["result"]}
+        passages = retrieve_for_chat(db, paper_ids, queries, top_k=6 if extra_passages else 8, precomputed=precomputed)
+        seen = {p.chunk_id for p in extra_passages}
+        passages = extra_passages + [p for p in passages if p.chunk_id not in seen]
+        passages = passages[:10]
     if not passages and not items:
         return AssistantResult(NO_CONTEXT_ANSWER, [], plan.intent, False, suggestions)
 
@@ -1005,6 +1183,8 @@ def answer_chat(
             "after every sentence. Then, only if it helps, add general background after the label line. "
             + DIFFICULTY_INSTRUCTIONS[plan.level]
         )
+    elif balanced and plan.intent == "comparison":
+        pass  # BALANCED_COMPARISON_INSTRUCTION below says how to compare (not "open the Compare page")
     else:
         instructions.append(INTENT_INSTRUCTIONS.get(plan.intent, INTENT_INSTRUCTIONS["paper_qa"]))
         if plan.level == "beginner":
@@ -1015,7 +1195,9 @@ def answer_chat(
         instructions.append(HOW_MUCH_INSTRUCTION)
     if _LIMITATION_RE.search(asked):
         instructions.append(LIMITATION_INSTRUCTION)
-    if multi_paper:
+    if balanced:
+        instructions.append(BALANCED_COMPARISON_INSTRUCTION)
+    elif multi_paper:
         instructions.append(MULTI_PAPER_INSTRUCTION.strip())
     system_prompt = "\n".join(instructions)
 
@@ -1086,6 +1268,22 @@ def answer_chat(
     answer, unknown_terms = drop_unknown_terms(drop_label_lines(answer), reference, question)
     if unknown_terms:
         logger.info("assistant_unknown_terms_dropped %s", unknown_terms)
+    if balanced:
+        own_text: dict[int, list[str]] = {paper.id: [] for paper in papers}
+        for pid, content in db.execute(select(DocumentChunk.paper_id, DocumentChunk.content).where(DocumentChunk.paper_id.in_(paper_ids))):
+            own_text[pid].append(content)
+        references = {
+            paper.id: "\n".join(own_text[paper.id] + [item.text for item in items if item.paper_id == paper.id]) for paper in papers
+        }
+        answer = _TAGGED_HEADER_RE.sub(r"\1", answer)  # a title line is not a claim; no source tag on it
+        answer = _TAG_RANGE_RE.sub(_expand_tag_range, answer)  # "[P12-P14]" -> "[P12][P13][P14]"
+        answer = _HERE_ARE_RE.sub("", answer).strip()
+        # [S#] = passages in order, [P#] = summary facts in order (as numbered in the prompt).
+        tag_sources = {f"S{i}": (p.paper_id, p.content) for i, p in enumerate(passages, start=1)}
+        tag_sources.update({f"P{i}": (item.paper_id, item.text) for i, item in enumerate(items, start=1)})
+        answer, removed = check_comparison_attribution(answer, papers, references, question, tag_sources)
+        if removed:
+            logger.info("assistant_comparison_attribution_removed %s", removed)
     answer = add_closest_content(answer, passages, queries[0])
     citations = [{**c, "kind": "passage"} for c in extract_citations(answer, passages)]
     citations += _summary_citations(answer, items)
