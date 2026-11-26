@@ -57,6 +57,28 @@ class Settings(BaseSettings):
     # translation is intentionally NOT routed through `llm_service`.
     translation_model_name: str = "facebook/nllb-200-distilled-600M"
 
+    # --- Speed switches (2026-11-26) ------------------------------------------
+    # Each one turns on a faster path; set it to false in backend/.env and
+    # restart the backend to get the earlier behaviour back exactly.
+    # Format review: after the chosen template finishes, the other templates are
+    # checked too (so switching templates is instant), and a requested Hindi
+    # translation starts right away instead of on the next poll.
+    fast_format_review: bool = True
+    # Chat answers, concept explanations and format-review findings are
+    # translated sentence by sentence in one batch with the vocabulary shortlist
+    # (translation_service.translate_short_texts) instead of translate_text().
+    fast_short_translation: bool = True
+    # Chat: the search for the user's own wording runs while the model is still
+    # reading the question (same results, found earlier).
+    fast_chat_retrieval: bool = True
+    # Load the search models, the classifier, the translation model and the
+    # Ollama model in the background when the backend starts, so the first
+    # question doesn't wait for them.
+    warmup_on_startup: bool = True
+    # How long Ollama keeps the model in GPU memory after a call ("5m" is
+    # Ollama's own default; empty = don't send it). Reloading costs ~10 s.
+    ollama_keep_alive: str = "30m"
+
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     @property

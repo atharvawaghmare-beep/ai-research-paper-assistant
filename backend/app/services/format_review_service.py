@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from app.config.database import SessionLocal
 from app.models.uploaded_paper import UploadedPaper
 from app.services import chunking_service, summary_service
-from app.services.format_templates import FORMAT_REVIEW_VERSION, FormatTemplate, TemplateSection, get_template
+from app.services.format_templates import FORMAT_REVIEW_VERSION, FORMAT_TEMPLATES, FormatTemplate, TemplateSection, get_template
 from app.services.llm_service import LLMGenerationError, generate_chat_completion
 
 logger = logging.getLogger("app.format_review")
@@ -471,6 +471,65 @@ def mark_review_generating(db: Session, paper: UploadedPaper, template_id: str) 
     reviews[template_id] = {**(reviews.get(template_id) or {}), "status": "generating", "error": None}
     paper.paper_metadata = {**metadata, "format_review": reviews}
     db.commit()
+
+
+def _translate_review_now(paper_id: int, template_id: str, lang: str, force: bool) -> None:
+    """Translate a finished review's findings right away (fast path). Skipped
+    when the review isn't ready, the translation is already current, or —
+    unless `force` — another job is already translating it."""
+    from app.services import translation_service  # translation_service imports this module
+
+    db = SessionLocal()
+    try:
+        paper = db.get(UploadedPaper, paper_id)
+        if paper is None:
+            return
+        entry = get_review_entry(paper, template_id)
+        if not is_review_current(entry):
+            return
+        translation_entry = translation_service.get_review_translation_entry(paper, template_id, lang)
+        if translation_service.is_review_translation_current(entry, translation_entry):
+            return
+        if translation_entry.get("status") == "generating" and not force:
+            return
+        translation_service.mark_translation_generating(db, paper, translation_service.review_translation_path(template_id, lang))
+    finally:
+        db.close()
+    translation_service.start_review_translation_auto(paper_id, template_id, lang)
+
+
+def start_format_review_generation_fast(paper_id: int, template_id: str, lang: str | None = None) -> None:
+    """FAST_FORMAT_REVIEW (default on): runs the requested review exactly as
+    start_format_review_generation() does, then (1) translates its findings
+    immediately when a language was requested, instead of waiting for the
+    panel's next poll to start that job, and (2) checks the paper against the
+    other templates too (each only a few seconds), translating them as well
+    when a language was requested — so switching templates in the panel finds
+    a ready result. Set FAST_FORMAT_REVIEW=false to get only the requested
+    review, as before."""
+    start_format_review_generation(paper_id, template_id)
+    if lang:
+        _translate_review_now(paper_id, template_id, lang, force=True)
+
+    for other_id in FORMAT_TEMPLATES:
+        if other_id == template_id:
+            continue
+        db = SessionLocal()
+        try:
+            paper = db.get(UploadedPaper, paper_id)
+            if paper is None:
+                return
+            entry = get_review_entry(paper, other_id)
+            needs_review = not is_review_current(entry) and entry.get("status") != "generating"
+            if needs_review:
+                mark_review_generating(db, paper, other_id)
+        finally:
+            db.close()
+        if needs_review:
+            logger.info("format_review_prefetch paper_id=%s template=%s", paper_id, other_id)
+            start_format_review_generation(paper_id, other_id)
+        if lang:
+            _translate_review_now(paper_id, other_id, lang, force=False)
 
 
 def start_format_review_generation(paper_id: int, template_id: str) -> None:

@@ -36,6 +36,11 @@ async def lifespan(_app: FastAPI):
         replace_existing=True,
     )
     scheduler.start()
+    if settings.warmup_on_startup:
+        # Loads the models in the background (WARMUP_ON_STARTUP=false = load on first use, as before).
+        from app.services.warmup_service import start_warmup_thread
+
+        start_warmup_thread()
     try:
         yield
     finally:

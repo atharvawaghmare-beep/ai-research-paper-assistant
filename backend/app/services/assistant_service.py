@@ -25,6 +25,9 @@ from app.services.rag_service import MULTI_PAPER_INSTRUCTION, NO_CONTEXT_ANSWER
 from app.services.research_brief_service import _normalize_for_match
 from app.services.retrieval_service import RetrievedChunk, _sentence_windows, get_cross_encoder, retrieve_for_chat
 from app.services.summary_service import SUMMARY_FORMAT_VERSION
+from app.config.database import SessionLocal
+from app.config.settings import get_settings
+from app.services import retrieval_service
 
 # Phase 23: the chat assistant. One orchestrator around the existing pieces —
 # understand the question (one small JSON call), retrieve with the rewritten
@@ -889,6 +892,31 @@ def _chitchat_answer(paper: UploadedPaper, suggestions: list[str]) -> str:
     )
 
 
+def _start_early_retrieval(db: Session, paper_ids: list[int], question: str):
+    """FAST_CHAT_RETRIEVAL: the user's own wording (spelling matched to the
+    paper, exactly as answer_chat uses it below) is always one of the search
+    queries, so its search can start while the model is still reading the
+    question — the model runs on the GPU, the search on the CPU. Same function,
+    same arguments, so the result is identical; it is only ready sooner."""
+    query = did_you_mean(question, _paper_vocabulary(db, paper_ids)).strip()
+    box: dict = {}
+
+    def run() -> None:
+        session = SessionLocal()
+        try:
+            box["result"] = retrieval_service.retrieve_chunks(
+                session, paper_ids, query, top_k=retrieval_service._CHAT_CANDIDATES_PER_QUERY
+            )
+        except Exception:  # the normal path below simply searches again
+            logger.exception("assistant_early_retrieval_failed")
+        finally:
+            session.close()
+
+    thread = threading.Thread(target=run, name="chat-early-retrieval", daemon=True)
+    thread.start()
+    return query, thread, box
+
+
 def answer_chat(
     db: Session,
     papers: list[UploadedPaper],
@@ -899,6 +927,12 @@ def answer_chat(
     anchor = papers[0]
     multi_paper = len(papers) > 1
     turn = len(history) // 2
+    early = None
+    if get_settings().fast_chat_retrieval:
+        try:
+            early = _start_early_retrieval(db, [paper.id for paper in papers], question)
+        except Exception:
+            logger.exception("assistant_early_retrieval_not_started")
     plan = understand(papers, question, history)
     suggestions = suggested_questions(anchor, plan.intent, turn)
     logger.info("assistant_plan intent=%s queries=%s section=%s equation=%s level=%s", plan.intent, plan.queries, plan.section_ref, plan.equation_ref, plan.level)
@@ -932,7 +966,13 @@ def answer_chat(
     for paper in papers:
         items += _paper_card(paper, compact=multi_paper or plan.intent in ("section", "equation"))
 
-    passages = retrieve_for_chat(db, paper_ids, queries, top_k=6 if extra_passages else 8)
+    precomputed = None
+    if early is not None:
+        early_query, thread, box = early
+        thread.join()
+        if "result" in box:
+            precomputed = {early_query: box["result"]}
+    passages = retrieve_for_chat(db, paper_ids, queries, top_k=6 if extra_passages else 8, precomputed=precomputed)
     seen = {p.chunk_id for p in extra_passages}
     passages = extra_passages + [p for p in passages if p.chunk_id not in seen]
     passages = passages[:10]

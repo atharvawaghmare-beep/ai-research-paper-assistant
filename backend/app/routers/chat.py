@@ -38,7 +38,9 @@ def send_chat_message(
         if payload.lang not in translation_service.SUPPORTED_LANGUAGES:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Unsupported language: {payload.lang}")
         try:
-            translated = translation_service.translate_text(assistant_message.content, payload.lang)
+            # translate_for_user = the fast path, or translate_text() when
+            # FAST_SHORT_TRANSLATION=false.
+            translated = translation_service.translate_for_user(assistant_message.content, payload.lang)
             assistant_read = assistant_read.model_copy(update={"translated_content": translated})
         except Exception:
             logger.exception("chat_answer_translation_failed paper_id=%s lang=%s", paper_id, payload.lang)

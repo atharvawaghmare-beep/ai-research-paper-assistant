@@ -1,0 +1,135 @@
+{
+ "label": "speed-switches-on",
+ "date": "2026-11-26 12:56",
+ "rule": "a case passes when it passes in at least 2 of 3 runs (owner's option A, 2026-10-16)",
+ "runs": [
+  {
+   "passed": 18,
+   "total": 18,
+   "failed": []
+  },
+  {
+   "passed": 18,
+   "total": 18,
+   "failed": []
+  },
+  {
+   "passed": 18,
+   "total": 18,
+   "failed": []
+  }
+ ],
+ "cases": [
+  {
+   "id": "solartrack-headline-number",
+   "passes": 3,
+   "runs": 3,
+   "passed": true
+  },
+  {
+   "id": "solartrack-method",
+   "passes": 3,
+   "runs": 3,
+   "passed": true
+  },
+  {
+   "id": "solartrack-trial-details",
+   "passes": 3,
+   "runs": 3,
+   "passed": true
+  },
+  {
+   "id": "solartrack-unknown",
+   "passes": 3,
+   "runs": 3,
+   "passed": true
+  },
+  {
+   "id": "packlite-headline-number",
+   "passes": 3,
+   "runs": 3,
+   "passed": true
+  },
+  {
+   "id": "packlite-method",
+   "passes": 3,
+   "runs": 3,
+   "passed": true
+  },
+  {
+   "id": "packlite-trial-details",
+   "passes": 3,
+   "runs": 3,
+   "passed": true
+  },
+  {
+   "id": "packlite-unknown",
+   "passes": 3,
+   "runs": 3,
+   "passed": true
+  },
+  {
+   "id": "cross-paper-comparison",
+   "passes": 3,
+   "runs": 3,
+   "passed": true
+  },
+  {
+   "id": "team-report-rag-evaluation-typo",
+   "passes": 3,
+   "runs": 3,
+   "passed": true
+  },
+  {
+   "id": "resnet-overview",
+   "passes": 3,
+   "runs": 3,
+   "passed": true
+  },
+  {
+   "id": "resnet-summarize-section-4",
+   "passes": 3,
+   "runs": 3,
+   "passed": true
+  },
+  {
+   "id": "resnet-concept-simple",
+   "passes": 3,
+   "runs": 3,
+   "passed": true
+  },
+  {
+   "id": "resnet-equation-2",
+   "passes": 3,
+   "runs": 3,
+   "passed": true
+  },
+  {
+   "id": "resnet-datasets-results",
+   "passes": 3,
+   "runs": 3,
+   "passed": true
+  },
+  {
+   "id": "resnet-limitations-follow-up",
+   "passes": 3,
+   "runs": 3,
+   "passed": true
+  },
+  {
+   "id": "resnet-gpu-unknown",
+   "passes": 3,
+   "runs": 3,
+   "passed": true
+  },
+  {
+   "id": "resnet-language-unknown",
+   "passes": 3,
+   "runs": 3,
+   "passed": true
+  }
+ ],
+ "passed_cases": 18,
+ "total_cases": 18,
+ "suite_passed": true
+}

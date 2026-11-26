@@ -10,7 +10,11 @@ import {
 
 // Same reasoning as SummaryPanel's poll interval: this is a multi-call
 // background task (several LLM calls per review), not a quick status flip.
-const POLL_INTERVAL_MS = 8000;
+// 2026-11-26: a review takes 2-4 s and its findings' translation ~5-10 s, so
+// an 8 s poll could add up to 8 s of waiting per step; 2.5 s keeps under the
+// endpoint's 30/minute limit. Set VITE_FORMAT_REVIEW_POLL_MS=8000 in
+// frontend/.env to go back to the old interval.
+const POLL_INTERVAL_MS = Number(import.meta.env.VITE_FORMAT_REVIEW_POLL_MS) || 2500;
 
 const SEVERITY_ORDER = ['missing', 'issue', 'suggestion'] as const;
 

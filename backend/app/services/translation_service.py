@@ -1034,3 +1034,163 @@ def start_section_translation(paper_id: int, lang: str, section_index: int) -> N
         }
 
     _run_translation_job(paper_id, section_translation_path(lang, section_index), build)
+
+
+# --- Fast translation of short texts (2026-11-26, switch: FAST_SHORT_TRANSLATION)
+# Chat answers, concept explanations and format-review findings are short and
+# the user waits for them. translate_text() sends a whole paragraph (up to 400
+# characters) through one beam search over NLLB's full 256k vocabulary — on this
+# CPU a 3-sentence chat answer took 26-37 s. Here every sentence is its own
+# chunk, all sentences go through generate() together in one batch, and the
+# Phase 24 vocabulary shortlist is used, so the time is roughly that of the
+# longest sentence instead of the sum of all of them. Same masking, same beam
+# search (num_beams=4), same number safety net; line breaks and list markers
+# ("* ", "- ", "1. ") are kept exactly, so a bulleted answer stays bulleted.
+# translate_text() itself is unchanged, and any error here falls back to it.
+
+_LINE_SPLIT_RE = re.compile(r"(\n+)")
+_LIST_MARKER_RE = re.compile(r"^(\s*(?:[*\-•]|\d{1,2}[.)])\s+)")
+_ORDINARY_WORD_RE = re.compile(r"\b[a-z]{2,}\b")
+_SHORT_SENTENCE_RE = re.compile(
+    r"(?<!\be\.g\.)(?<!\bi\.e\.)(?<!\bFig\.)(?<!\bfig\.)(?<!\bEq\.)(?<!\beq\.)(?<!\bal\.)(?<!\bvs\.)(?<!\bSec\.)(?<!\bNo\.)"
+    r"(?<=[.!?])\s+(?=[A-Z0-9\[(\"'*])"
+)
+
+
+def _shortlist_batches(chunks: list[str], nllb_code: str, tokenizer, model, masked: bool, batch_size: int) -> dict[str, str]:
+    import torch
+
+    prepared = {chunk: _mask_protected_spans(chunk) if masked else (chunk, []) for chunk in chunks}
+    order = sorted(chunks, key=lambda c: len(prepared[c][0]))
+    result: dict[str, str] = {}
+    for start in range(0, len(order), batch_size):
+        batch = order[start : start + batch_size]
+        inputs = tokenizer([prepared[c][0] for c in batch], return_tensors="pt", padding=True, truncation=True, max_length=512)
+        try:
+            generated = _shortlist_generate(inputs, nllb_code, tokenizer, model)
+        except Exception as error:  # the full vocabulary always works
+            logger.warning("translate_short_shortlist_failed error=%s", error)
+            with torch.inference_mode():
+                generated = model.generate(
+                    **inputs, forced_bos_token_id=tokenizer.convert_tokens_to_ids(nllb_code), max_length=512, num_beams=4
+                )
+        for chunk, text in zip(batch, tokenizer.batch_decode(generated, skip_special_tokens=True)):
+            result[chunk] = _unmask_protected_spans(text, prepared[chunk][1]) if masked else text
+    return result
+
+
+def _translate_short_sentences(sentences: list[str], nllb_code: str, tokenizer, model) -> dict[str, str]:
+    result = _shortlist_batches(sentences, nllb_code, tokenizer, model, True, TRANSLATION_BATCH_SIZE)
+    lost = [s for s in sentences if not _keeps_protected_spans(s, result[s])]
+    if lost:
+        # Second try without placeholders (NLLB keeps plain numbers in most
+        # cases), still batched and shortlisted; a sentence that loses a number
+        # again stays in English — a correct number matters more.
+        retry = _shortlist_batches(lost, nllb_code, tokenizer, model, False, TRANSLATION_BATCH_SIZE)
+        for sentence in lost:
+            ok = _keeps_protected_spans(sentence, retry[sentence])
+            result[sentence] = retry[sentence] if ok else sentence
+            logger.info("translate_short_retry ok=%s sentence=%r", ok, sentence[:80])
+    return result
+
+
+def translate_short_texts(texts: list[str], target_lang: str) -> list[str]:
+    """Translate short user-facing texts (chat answers, explanations, findings)
+    quickly; returns them in the same order. Falls back to translate_text() for
+    everything if anything goes wrong."""
+    if target_lang not in SUPPORTED_LANGUAGES:
+        raise ValueError(f"Unsupported translation language: {target_lang!r}")
+    try:
+        layouts: list[list[tuple[str, str, list[str]] | str] | None] = []
+        unique: dict[str, None] = {}
+        for text in texts:
+            if not text or not text.strip():
+                layouts.append(None)
+                continue
+            parts: list[tuple[str, str, list[str]] | str] = []
+            for piece in _LINE_SPLIT_RE.split(text):
+                if not piece.strip():
+                    parts.append(piece)  # the line breaks themselves (or blank space), kept as they are
+                    continue
+                marker_match = _LIST_MARKER_RE.match(piece)
+                marker = marker_match.group(1) if marker_match else ""
+                body = piece[len(marker):]
+                sentences = [s.strip() for s in _SHORT_SENTENCE_RE.split(body) if s.strip()]
+                unique.update(dict.fromkeys(sentences))
+                parts.append((marker, body[len(body.rstrip()):], sentences))
+            layouts.append(parts)
+        if not unique:
+            return list(texts)
+
+        # A piece with no ordinary word in it ("CIFAR-10 [S4][S5]", "MS COCO
+        # [S7]" — names, numbers, markers) has nothing to translate; NLLB gives
+        # it back unchanged anyway but took up to 10 s doing so (beam search
+        # wandering over placeholder digits), so it is kept as written.
+        to_translate = [s for s in unique if _ORDINARY_WORD_RE.search(s)]
+        translated = {s: s for s in unique}
+        if to_translate:
+            tokenizer, model = _get_translation_model()
+            translated.update(_translate_short_sentences(to_translate, _NLLB_LANGUAGE_CODES[target_lang], tokenizer, model))
+        results = []
+        for text, layout in zip(texts, layouts):
+            if layout is None:
+                results.append(text)
+                continue
+            out = []
+            for part in layout:
+                if isinstance(part, str):
+                    out.append(part)
+                else:
+                    marker, trailing, sentences = part
+                    out.append(marker + " ".join(translated[s] for s in sentences) + trailing)
+            results.append("".join(out))
+        return results
+    except Exception:
+        logger.exception("translate_short_texts_failed — falling back to translate_text")
+        return [translate_text(text, target_lang) for text in texts]
+
+
+def translate_for_user(text: str, target_lang: str) -> str:
+    """One short text (a chat answer or a concept explanation): the fast path
+    when FAST_SHORT_TRANSLATION is on (default), else translate_text()."""
+    if settings.fast_short_translation:
+        return translate_short_texts([text], target_lang)[0]
+    return translate_text(text, target_lang)
+
+
+def start_review_translation_fast(paper_id: int, template_id: str, lang: str) -> None:
+    """Same result shape and cache entry as start_review_translation(), with
+    every finding's section/message/fix translated in one batch."""
+    def build(_db: Session, paper: UploadedPaper) -> dict:
+        review_entry = format_review_service.get_review_entry(paper, template_id)
+        findings = review_entry.get("findings", [])
+        texts: list[str] = []
+        for finding in findings:
+            texts += [finding.get("section") or "", finding.get("message") or "", finding.get("fix") or ""]
+        out = translate_short_texts(texts, lang)
+        translated_findings = [
+            {
+                "section": out[3 * i],
+                "message": out[3 * i + 1],
+                "fix": out[3 * i + 2] if finding.get("fix") else None,
+            }
+            for i, finding in enumerate(findings)
+        ]
+        return {
+            "format_version": TRANSLATION_FORMAT_VERSION,
+            "status": "ready",
+            "error": None,
+            "source_version": review_entry.get("generated_at"),
+            "findings": translated_findings,
+            "translated_at": datetime.now(timezone.utc).isoformat(),
+        }
+
+    _run_translation_job(paper_id, review_translation_path(template_id, lang), build)
+
+
+def start_review_translation_auto(paper_id: int, template_id: str, lang: str) -> None:
+    """The review-translation job the router schedules: fast or the original."""
+    if settings.fast_short_translation:
+        start_review_translation_fast(paper_id, template_id, lang)
+    else:
+        start_review_translation(paper_id, template_id, lang)

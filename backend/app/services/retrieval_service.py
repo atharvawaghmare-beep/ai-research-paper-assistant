@@ -249,6 +249,7 @@ def retrieve_for_chat(
     paper_ids: list[int],
     queries: list[str],
     top_k: int = CHAT_TOP_K,
+    precomputed: dict[str, list[RetrievedChunk]] | None = None,
 ) -> list[RetrievedChunk]:
     """Chat retrieval: every query goes through the existing hybrid search
     (retrieve_chunks, with a wider shortlist), the per-query rankings are fused
@@ -273,7 +274,12 @@ def retrieve_for_chat(
     fused: dict[int, float] = {}
     by_id: dict[int, RetrievedChunk] = {}
     for query in queries:
-        ranked = retrieve_chunks(db, paper_ids, query, top_k=_CHAT_CANDIDATES_PER_QUERY)
+        # `precomputed` (optional, fast chat): this exact query's
+        # retrieve_chunks() result, already computed in parallel — identical.
+        if precomputed is not None and query in precomputed:
+            ranked = precomputed[query]
+        else:
+            ranked = retrieve_chunks(db, paper_ids, query, top_k=_CHAT_CANDIDATES_PER_QUERY)
         for rank, chunk in enumerate(ranked):
             fused[chunk.chunk_id] = fused.get(chunk.chunk_id, 0.0) + 1.0 / (_RRF_K + rank + 1)
             # Keep the chunk's best whole-chunk score across the queries.

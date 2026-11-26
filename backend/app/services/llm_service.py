@@ -62,6 +62,7 @@ def generate_chat_completion(messages: list[dict[str, str]], *, json_mode: bool 
                 "stream": False,
                 "options": options,
                 **({"format": "json"} if json_mode else {}),
+                **({"keep_alive": settings.ollama_keep_alive} if settings.ollama_keep_alive else {}),
             },
             timeout=settings.llm_request_timeout_seconds,
         )

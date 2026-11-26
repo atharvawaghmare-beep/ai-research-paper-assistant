@@ -526,7 +526,15 @@ def _handle_format_review_request(
 
     if should_trigger:
         format_review_service.mark_review_generating(db, paper, template)
-        background_tasks.add_task(format_review_service.start_format_review_generation, paper.id, template)
+        if settings.fast_format_review:
+            # Also translates right after (when a language is asked for) and
+            # checks the other templates; FAST_FORMAT_REVIEW=false = as before.
+            chained_lang = lang if lang in translation_service.SUPPORTED_LANGUAGES else None
+            background_tasks.add_task(
+                format_review_service.start_format_review_generation_fast, paper.id, template, chained_lang
+            )
+        else:
+            background_tasks.add_task(format_review_service.start_format_review_generation, paper.id, template)
         entry = format_review_service.get_review_entry(paper, template)
 
     output_findings = entry.get("findings", [])
@@ -554,7 +562,7 @@ def _handle_format_review_request(
                 translation_service.mark_translation_generating(
                     db, paper, translation_service.review_translation_path(template, lang)
                 )
-                background_tasks.add_task(translation_service.start_review_translation, paper.id, template, lang)
+                background_tasks.add_task(translation_service.start_review_translation_auto, paper.id, template, lang)
                 translation_entry = translation_service.get_review_translation_entry(paper, template, lang)
 
             translation_status = translation_entry.get("status", "pending")
@@ -681,7 +689,7 @@ def explain_paper_concept(
         if payload.lang not in translation_service.SUPPORTED_LANGUAGES:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Unsupported language: {payload.lang}")
         try:
-            explanation = translation_service.translate_text(explanation, payload.lang)
+            explanation = translation_service.translate_for_user(explanation, payload.lang)
             language = payload.lang
         except Exception:
             logger.exception("concept_explanation_translation_failed paper_id=%s lang=%s", paper_id, payload.lang)
