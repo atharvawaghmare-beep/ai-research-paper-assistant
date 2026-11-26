@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import json
 import logging
 import time
+from typing import Callable
 
 import httpx
 
@@ -89,5 +91,64 @@ def generate_chat_completion(messages: list[dict[str, str]], *, json_mode: bool 
         prompt_tokens,
         completion_tokens,
         total_tokens,
+    )
+    return content
+
+
+def stream_chat_completion(
+    messages: list[dict[str, str]], *, temperature: float = 0.2, on_token: Callable[[str], None]
+) -> str:
+    """Same request as generate_chat_completion (plain text, same options), but
+    with Ollama's streaming on: `on_token` gets each piece of text as the model
+    writes it, and the full text is returned at the end — so callers can show
+    the answer appearing word by word and still check the whole answer after.
+    Used only by the chat stream endpoint (CHAT_STREAMING)."""
+    options: dict = {"temperature": temperature, "num_ctx": settings.ollama_num_ctx}
+    start = time.perf_counter()
+    pieces: list[str] = []
+    final: dict = {}
+    try:
+        with httpx.stream(
+            "POST",
+            f"{settings.ollama_base_url}/api/chat",
+            json={
+                "model": settings.ollama_model,
+                "messages": messages,
+                "stream": True,
+                "options": options,
+                **({"keep_alive": settings.ollama_keep_alive} if settings.ollama_keep_alive else {}),
+            },
+            timeout=settings.llm_request_timeout_seconds,
+        ) as response:
+            response.raise_for_status()
+            for line in response.iter_lines():
+                if not line.strip():
+                    continue
+                chunk = json.loads(line)
+                piece = (chunk.get("message") or {}).get("content") or ""
+                if piece:
+                    pieces.append(piece)
+                    try:
+                        on_token(piece)
+                    except Exception:  # a display problem must never stop the answer
+                        logger.exception("llm_stream_on_token_failed")
+                if chunk.get("done"):
+                    final = chunk
+                    break
+    except (httpx.HTTPError, ValueError) as error:
+        elapsed = time.perf_counter() - start
+        logger.warning("llm_stream_failed model=%s elapsed_s=%.2f error=%s", settings.ollama_model, elapsed, error)
+        raise LLMGenerationError(f"Ollama request failed: {error}") from error
+
+    content = "".join(pieces)
+    elapsed = time.perf_counter() - start
+    if not content:
+        raise LLMGenerationError("Ollama returned an empty response")
+    logger.info(
+        "llm_call_stream model=%s elapsed_s=%.2f prompt_tokens=%s completion_tokens=%s",
+        settings.ollama_model,
+        elapsed,
+        final.get("prompt_eval_count"),
+        final.get("eval_count"),
     )
     return content

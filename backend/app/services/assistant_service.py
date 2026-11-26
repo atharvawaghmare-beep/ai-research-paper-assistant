@@ -19,7 +19,7 @@ from app.models.document_chunk import DocumentChunk
 from app.models.uploaded_paper import UploadedPaper
 from app.services.citation_utils import extract_citations, format_context_excerpts
 from app.services.concept_service import DIFFICULTY_INSTRUCTIONS
-from app.services.llm_service import LLMGenerationError, generate_chat_completion
+from app.services.llm_service import LLMGenerationError, generate_chat_completion, stream_chat_completion
 from app.services.paper_structure_service import PaperStructure, extract_structure_with_text, section_text
 from app.services.rag_service import MULTI_PAPER_INSTRUCTION, NO_CONTEXT_ANSWER
 from app.services.research_brief_service import _normalize_for_match
@@ -917,16 +917,33 @@ def _start_early_retrieval(db: Session, paper_ids: list[int], question: str):
     return query, thread, box
 
 
+def _emit(on_event, kind: str, **data) -> None:
+    """Live progress for the chat stream endpoint; never allowed to break an answer."""
+    if on_event is None:
+        return
+    try:
+        on_event(kind, data)
+    except Exception:
+        logger.exception("assistant_emit_failed kind=%s", kind)
+
+
 def answer_chat(
     db: Session,
     papers: list[UploadedPaper],
     question: str,
     history: list[tuple[str, str]],
+    on_event=None,
 ) -> AssistantResult:
-    """Answer one chat turn. `history` is [(role, content), ...], oldest first."""
+    """Answer one chat turn. `history` is [(role, content), ...], oldest first.
+
+    `on_event(kind, data)` (optional, the chat stream endpoint only) receives
+    "step" {label} as the work progresses, "token" {text} while the answer is
+    written, and "reset" {} if that draft is about to be rewritten. Without it
+    (every other caller) the answer is produced exactly as before."""
     anchor = papers[0]
     multi_paper = len(papers) > 1
     turn = len(history) // 2
+    _emit(on_event, "step", label="Understanding your question...")
     early = None
     if get_settings().fast_chat_retrieval:
         try:
@@ -966,6 +983,7 @@ def answer_chat(
     for paper in papers:
         items += _paper_card(paper, compact=multi_paper or plan.intent in ("section", "equation"))
 
+    _emit(on_event, "step", label="Searching the paper...")
     precomputed = None
     if early is not None:
         early_query, thread, box = early
@@ -1025,7 +1043,17 @@ def answer_chat(
     # repeat them instead of answering the new question.
     messages = [{"role": "system", "content": system_prompt}, {"role": "user", "content": user_content}]
 
-    answer = drop_speculation(strip_meta(normalize_tags(generate_chat_completion(messages, temperature=0.0))))
+    _emit(on_event, "step", label="Writing the answer...")
+    if on_event is not None:
+        # Same request with streaming on, so the words appear as they're
+        # written; the full text then goes through exactly the same checks.
+        raw_answer = stream_chat_completion(
+            messages, temperature=0.0, on_token=lambda piece: _emit(on_event, "token", text=piece)
+        )
+    else:
+        raw_answer = generate_chat_completion(messages, temperature=0.0)
+    answer = drop_speculation(strip_meta(normalize_tags(raw_answer)))
+    _emit(on_event, "step", label="Checking the numbers against the paper...")
 
     # Faithfulness guard: every number about the paper must occur in it.
     paper_text = "\n".join(
@@ -1035,6 +1063,8 @@ def answer_chat(
     missing = unsupported_numbers(answer, reference, question)
     logger.info("assistant_faithfulness_check intent=%s numbers=%d unsupported=%s", plan.intent, len(_numbers(_split_background(answer)[0])), missing)
     if missing:
+        _emit(on_event, "reset")
+        _emit(on_event, "step", label="Rewriting: a number wasn't found in the paper...")
         retry = messages + [
             {"role": "assistant", "content": answer},
             {

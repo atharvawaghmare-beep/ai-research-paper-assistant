@@ -88,6 +88,10 @@ class Settings(BaseSettings):
     # numbered chapters in Word/IEEE-style reports ("II. LITERATURE WORK" ...)
     # and listed body sentences as sections. Slide decks keep the old detector.
     format_review_better_sections: bool = True
+    # Chat: POST /papers/{id}/chat/stream sends live steps and the answer word
+    # by word. false = that endpoint answers 404 and the page falls back to the
+    # normal POST /papers/{id}/chat (which is unchanged either way).
+    chat_streaming: bool = True
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 

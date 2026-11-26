@@ -13,9 +13,17 @@ import {
   getChatSessionApi,
   listChatSessionsApi,
   sendChatMessageApi,
+  streamChatMessageApi,
+  StreamUnavailableError,
   type ChatMessage,
+  type ChatTurnResponse,
   type Citation,
 } from '../lib/chat';
+
+// Live answers (steps + words as they're written). VITE_CHAT_STREAMING=false in
+// frontend/.env uses the plain request only; the backend switch CHAT_STREAMING=false
+// makes the page fall back to it automatically.
+const CHAT_STREAMING = import.meta.env.VITE_CHAT_STREAMING !== 'false';
 
 const TERMINAL_STATUSES = new Set(['ready', 'failed']);
 const PAPER_POLL_INTERVAL_MS = 3000;
@@ -119,6 +127,9 @@ export default function PaperDetailPage() {
   const [inputValue, setInputValue] = useState('');
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState('');
+  // While a live answer comes in: what the assistant is doing, and the words so far.
+  const [liveStep, setLiveStep] = useState<string | null>(null);
+  const [liveDraft, setLiveDraft] = useState('');
 
   const chatScrollRef = useRef<HTMLDivElement | null>(null);
 
@@ -199,7 +210,7 @@ export default function PaperDetailPage() {
     if (activeTab === 'chat' && chatScrollRef.current) {
       chatScrollRef.current.scrollTop = chatScrollRef.current.scrollHeight;
     }
-  }, [messages, sending, activeTab]);
+  }, [messages, sending, activeTab, liveDraft, liveStep]);
 
   const isPaperReady = paper?.processing_status === 'ready';
   const canSend = Boolean(isPaperReady && token && inputValue.trim() && !sending);
@@ -232,7 +243,25 @@ export default function PaperDetailPage() {
     const isNewSession = sessionId === null;
 
     try {
-      const result = await sendChatMessageApi(token, paperId, question, sessionId, [], lang);
+      let result: ChatTurnResponse;
+      if (CHAT_STREAMING) {
+        setLiveStep(null);
+        setLiveDraft('');
+        try {
+          result = await streamChatMessageApi(token, paperId, question, sessionId, [], lang, (event) => {
+            if (event.type === 'step') setLiveStep(event.label);
+            // With a translation requested the English words aren't shown —
+            // the translated answer replaces them a moment later anyway.
+            else if (event.type === 'token' && !lang) setLiveDraft((draft) => draft + event.text);
+            else if (event.type === 'reset') setLiveDraft('');
+          });
+        } catch (streamError) {
+          if (!(streamError instanceof StreamUnavailableError)) throw streamError;
+          result = await sendChatMessageApi(token, paperId, question, sessionId, [], lang);
+        }
+      } else {
+        result = await sendChatMessageApi(token, paperId, question, sessionId, [], lang);
+      }
       setSessionId(result.session_id);
       setMessages((current) => [
         ...current.filter((message) => message.id !== optimisticMessage.id),
@@ -255,6 +284,8 @@ export default function PaperDetailPage() {
       setSendError(error instanceof Error ? error.message : 'Failed to get a response');
     } finally {
       setSending(false);
+      setLiveStep(null);
+      setLiveDraft('');
     }
   }
 
@@ -455,14 +486,22 @@ export default function PaperDetailPage() {
                   ))}
 
                   {sending && (
-                    <div className="flex justify-start">
-                      <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-500">
-                        <span className="flex gap-1">
-                          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand-500" />
-                          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand-500 [animation-delay:150ms]" />
-                          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand-500 [animation-delay:300ms]" />
-                        </span>
-                        Thinking...
+                    <div className="flex justify-start" data-testid="chat-live">
+                      <div className="max-w-[85%] rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm">
+                        <div className="flex items-center gap-2 text-slate-500">
+                          <span className="flex gap-1">
+                            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand-500" />
+                            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand-500 [animation-delay:150ms]" />
+                            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand-500 [animation-delay:300ms]" />
+                          </span>
+                          <span data-testid="chat-live-step">{liveStep ?? 'Thinking...'}</span>
+                        </div>
+                        {liveDraft && (
+                          <p data-testid="chat-live-draft" className="mt-2 whitespace-pre-wrap leading-6 text-slate-800">
+                            {liveDraft}
+                            <span className="ml-0.5 inline-block h-4 w-1.5 animate-pulse rounded-sm bg-brand-400 align-text-bottom" />
+                          </p>
+                        )}
                       </div>
                     </div>
                   )}
