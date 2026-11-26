@@ -83,6 +83,11 @@ class Settings(BaseSettings):
     # "अखबार" = "newspaper", ...) — see translation_service._TERM_FIXES. Cached
     # translations made with the other setting are re-translated once.
     hindi_term_fixes: bool = True
+    # Format review: find the paper's sections with paper_structure_service (the
+    # summary's detector) instead of the older outline detector, which missed
+    # numbered chapters in Word/IEEE-style reports ("II. LITERATURE WORK" ...)
+    # and listed body sentences as sections. Slide decks keep the old detector.
+    format_review_better_sections: bool = True
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
