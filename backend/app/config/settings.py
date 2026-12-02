@@ -97,6 +97,14 @@ class Settings(BaseSettings):
     # and ask for one paragraph per paper + "Key differences", every claim
     # attributed. false = the earlier combined search and instruction.
     chat_balanced_comparison: bool = True
+    # Chat search experiment (2026-11-26), OFF by default: rank the candidate
+    # passages against the user's own question (best sentence window + whole
+    # passage) instead of the model's rewritten query. Dev: MRR 0.610 -> 0.740
+    # [paired +0.129, CI +0.061..+0.198]; but on the frozen test split (measured
+    # once) MRR 0.718 -> 0.724 [+0.006, CI -0.043..+0.057] and section acc@1
+    # 0.787 -> 0.707 [-0.080, CI -0.160..-0.013] — it did not carry over, so it is
+    # not the default (eval/results/2026-11-26_chat_search_*.json).
+    chat_search_question_scoring: bool = False
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 

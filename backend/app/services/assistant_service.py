@@ -215,6 +215,8 @@ class AssistantResult:
 ASSISTANT_VERSION = "23.2"
 if get_settings().chat_balanced_comparison:
     ASSISTANT_VERSION = "25.1"  # balanced multi-paper comparison prompt (switch off = "23.2", as before)
+if get_settings().chat_search_question_scoring:
+    ASSISTANT_VERSION += "+q"  # passages ranked against the user's question (different answers, so new memory)
 MEMORY_MAX_AGE = timedelta(days=7)
 _FOLLOW_UP_MAX_WORDS = 8
 
@@ -1153,6 +1155,8 @@ def answer_chat(
         items += _paper_card(paper, compact=multi_paper or plan.intent in ("section", "equation"), comparison=balanced)
 
     _emit(on_event, "step", label="Searching the papers..." if multi_paper else "Searching the paper...")
+    # CHAT_SEARCH_QUESTION_SCORING: rank passages against the user's own question.
+    score_query = corrected_question if get_settings().chat_search_question_scoring else None
     if balanced:
         # Each paper's own passages, paper by paper (so they're numbered and read
         # grouped by paper) — a combined search let one paper fill every slot and
@@ -1160,7 +1164,7 @@ def answer_chat(
         per_paper = _PER_PAPER_PASSAGES.get(len(papers), 2)
         passages = []
         for paper in papers:
-            passages += retrieve_for_chat(db, [paper.id], queries, top_k=per_paper)[: per_paper + 1]
+            passages += retrieve_for_chat(db, [paper.id], queries, top_k=per_paper, score_query=score_query)[: per_paper + 1]
     else:
         precomputed = None
         if early is not None:
@@ -1168,7 +1172,9 @@ def answer_chat(
             thread.join()
             if "result" in box:
                 precomputed = {early_query: box["result"]}
-        passages = retrieve_for_chat(db, paper_ids, queries, top_k=6 if extra_passages else 8, precomputed=precomputed)
+        passages = retrieve_for_chat(
+            db, paper_ids, queries, top_k=6 if extra_passages else 8, precomputed=precomputed, score_query=score_query
+        )
         seen = {p.chunk_id for p in extra_passages}
         passages = extra_passages + [p for p in passages if p.chunk_id not in seen]
         passages = passages[:10]
