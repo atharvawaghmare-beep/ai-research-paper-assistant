@@ -34,13 +34,18 @@ def get_user_session(db: Session, current_user: User, paper_id: int, session_id:
     return session
 
 
-def list_user_sessions(db: Session, current_user: User, paper_id: int) -> list[ChatSession]:
+def list_user_sessions(db: Session, current_user: User, paper_id: int, limit: int | None = None) -> list[ChatSession]:
+    # `limit` (optional): only the most recent N sessions — the paper page needs
+    # just the latest one, and an account with hundreds of sessions made the full
+    # list 32 MB (each session carries its papers). None = all, as before.
     statement = (
         select(ChatSession)
         .join(chat_session_papers, chat_session_papers.c.session_id == ChatSession.id)
         .where(ChatSession.user_id == current_user.id, chat_session_papers.c.paper_id == paper_id)
         .order_by(ChatSession.updated_at.desc())
     )
+    if limit is not None:
+        statement = statement.limit(limit)
     return list(db.scalars(statement))
 
 

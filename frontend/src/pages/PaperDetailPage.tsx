@@ -177,7 +177,7 @@ export default function PaperDetailPage() {
 
     async function loadHistory() {
       try {
-        const sessions = await listChatSessionsApi(token!, paperId!);
+        const sessions = await listChatSessionsApi(token!, paperId!, 1);
         if (cancelled) return;
         if (sessions.length === 0) {
           setHistoryLoading(false);

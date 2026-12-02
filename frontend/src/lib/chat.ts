@@ -77,8 +77,10 @@ async function requestJson<T>(path: string, token: string, options?: RequestInit
   return response.json() as Promise<T>;
 }
 
-export async function listChatSessionsApi(token: string, paperId: number | string): Promise<ChatSession[]> {
-  return requestJson<ChatSession[]>(`/papers/${paperId}/chat`, token);
+// `limit` (optional): only the most recent sessions — the paper page needs just
+// the latest one (the full list can be tens of MB for a busy account).
+export async function listChatSessionsApi(token: string, paperId: number | string, limit?: number): Promise<ChatSession[]> {
+  return requestJson<ChatSession[]>(`/papers/${paperId}/chat${limit ? `?limit=${limit}` : ''}`, token);
 }
 
 export async function getChatSessionApi(

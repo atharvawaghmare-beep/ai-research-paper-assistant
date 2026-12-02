@@ -37,3 +37,4 @@ backend/eval/classifier/cache/
 backend/eval/corpus/pdfs/
 backend/eval/corpus/paper_ids.json
 backend/eval/retrieval/cache/
+frontend/dist-demo/

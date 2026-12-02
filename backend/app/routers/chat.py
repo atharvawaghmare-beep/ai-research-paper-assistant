@@ -3,7 +3,7 @@ import logging
 import queue
 import threading
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
@@ -146,10 +146,12 @@ def stream_chat_message(
 @router.get("", response_model=list[ChatSessionRead])
 def list_chat_sessions(
     paper_id: int,
+    limit: int | None = Query(default=None, ge=1, le=200),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> list[ChatSessionRead]:
-    return chat_service.list_user_sessions(db, current_user, paper_id)
+    # `?limit=N` (optional): only the N most recent sessions; without it, all (unchanged).
+    return chat_service.list_user_sessions(db, current_user, paper_id, limit)
 
 
 @router.get("/{session_id}", response_model=ChatSessionWithMessages)
