@@ -1,7 +1,12 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import CitationList from './CitationList';
-import { explainConceptApi, type ConceptExplanationResponse, type Difficulty } from '../lib/paperTools';
+import {
+  explainConceptApi,
+  listExplanationsApi,
+  type ConceptExplanationResponse,
+  type Difficulty,
+} from '../lib/paperTools';
 
 const DIFFICULTIES: { value: Difficulty; label: string }[] = [
   { value: 'beginner', label: 'Beginner' },
@@ -22,6 +27,31 @@ export default function ConceptExplainPanel({ paperId, isPaperReady, lang }: Con
   const [results, setResults] = useState<ConceptExplanationResponse[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [loadingHistory, setLoadingHistory] = useState(true);
+
+  // Earlier explanations for this paper are saved on the server, so they are
+  // still here after switching tabs, leaving the page or reloading.
+  useEffect(() => {
+    if (!token || !isPaperReady) {
+      setLoadingHistory(false);
+      return;
+    }
+    let cancelled = false;
+    setLoadingHistory(true);
+    listExplanationsApi(token, paperId)
+      .then((saved) => {
+        if (!cancelled) setResults(saved);
+      })
+      .catch(() => {
+        // History is a convenience: if it can't load, the panel still works.
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingHistory(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token, paperId, isPaperReady]);
 
   const canSubmit = Boolean(isPaperReady && token && term.trim() && !submitting);
 
@@ -112,7 +142,9 @@ export default function ConceptExplainPanel({ paperId, isPaperReady, lang }: Con
         </div>
       )}
 
-      {results.length === 0 && !submitting ? (
+      {loadingHistory && results.length === 0 ? (
+        <p className="text-sm text-slate-500">Loading your earlier explanations...</p>
+      ) : results.length === 0 && !submitting ? (
         <div className="grid flex-1 place-items-center text-center">
           <div className="max-w-sm">
             <p className="text-sm font-medium text-slate-800">Explain any term from this paper</p>
@@ -124,9 +156,17 @@ export default function ConceptExplainPanel({ paperId, isPaperReady, lang }: Con
       ) : (
         <div className="space-y-4">
           {results.map((result, index) => (
-            <article key={`${result.term}-${result.difficulty}-${index}`} className="rounded-xl border border-slate-200 bg-white p-4 shadow-card">
+            <article
+              key={result.id ?? `${result.term}-${result.difficulty}-${index}`}
+              className="rounded-xl border border-slate-200 bg-white p-4 shadow-card"
+            >
               <div className="flex items-center justify-between gap-3">
-                <p className="text-sm font-medium text-slate-900">“{result.term}”</p>
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-slate-900">“{result.term}”</p>
+                  {result.created_at && (
+                    <p className="mt-0.5 text-xs text-slate-400">{new Date(result.created_at).toLocaleString()}</p>
+                  )}
+                </div>
                 <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium uppercase tracking-[0.1em] text-slate-500">
                   {result.difficulty}
                 </span>
@@ -138,7 +178,7 @@ export default function ConceptExplainPanel({ paperId, isPaperReady, lang }: Con
               >
                 {result.explanation}
               </p>
-              <CitationList citations={result.citations} idPrefix={`explain-${index}`} />
+              <CitationList citations={result.citations} idPrefix={`explain-${result.id ?? index}`} />
             </article>
           ))}
         </div>

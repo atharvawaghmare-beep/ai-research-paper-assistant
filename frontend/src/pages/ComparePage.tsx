@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { listUploadedPapersApi, type UploadedPaper } from '../lib/auth';
 import { pageLabel } from '../lib/diagrams';
 import {
+  getChatSessionApi,
   sendChatMessageApi,
   streamChatMessageApi,
   StreamUnavailableError,
@@ -12,8 +13,13 @@ import {
 } from '../lib/chat';
 import {
   comparePapersApi,
+  deleteComparisonApi,
   getPaperSummaryApi,
+  listComparisonsApi,
+  saveComparisonApi,
+  setComparisonSessionApi,
   type BriefSourceRef,
+  type SavedComparison,
   type PaperCompareEntry,
   type ResearchBrief,
 } from '../lib/paperTools';
@@ -106,6 +112,13 @@ export default function ComparePage() {
   // Research brief per compared paper (null = no current structured summary).
   const [briefs, setBriefs] = useState<Record<number, ResearchBrief | null>>({});
 
+  // Saved comparisons (newest first): reopened on return, removable.
+  const [history, setHistory] = useState<SavedComparison[]>([]);
+  const [loadingHistory, setLoadingHistory] = useState(true);
+  const [activeComparisonId, setActiveComparisonId] = useState<number | null>(null);
+  const [removingId, setRemovingId] = useState<number | null>(null);
+  const [historyError, setHistoryError] = useState('');
+
   useEffect(() => {
     if (!token) return;
     let cancelled = false;
@@ -127,6 +140,117 @@ export default function ComparePage() {
     };
   }, [token]);
 
+  useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
+
+    listComparisonsApi(token)
+      .then((saved) => {
+        if (cancelled) return;
+        setHistory(saved);
+        // Coming back to the page brings back the comparison you were on.
+        const latest = saved.find((comparison) => openablePaperIds(comparison).length >= MIN_COMPARE);
+        if (latest) void openComparison(latest);
+      })
+      .catch((error) => {
+        if (!cancelled) setHistoryError(error instanceof Error ? error.message : 'Unable to load your comparisons');
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingHistory(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token]);
+
+  function openablePaperIds(comparison: SavedComparison): number[] {
+    return comparison.papers.filter((paper) => paper.processing_status === 'ready').map((paper) => paper.id);
+  }
+
+  function upsertHistory(comparison: SavedComparison) {
+    setHistory((current) => [comparison, ...current.filter((existing) => existing.id !== comparison.id)]);
+  }
+
+  // Shows a comparison: summaries side by side, research briefs, and the
+  // questions already asked in it (its saved chat session).
+  async function loadComparison(ids: number[], comparisonId: number, chatSessionId: number | null) {
+    if (!token) return;
+    setLoadingCompare(true);
+    setCompareError('');
+    setSendError('');
+    setActiveComparisonId(comparisonId);
+    setSelectedIds(ids);
+    setSessionId(chatSessionId);
+    setMessages([]);
+
+    try {
+      const result = await comparePapersApi(token, ids);
+      setCompareEntries(result.papers);
+      setComparedIds([...ids]);
+      // The structured summaries' research briefs for the "At a glance" table
+      // (cached summaries; a paper without one shows a note instead).
+      setBriefs({});
+      void Promise.all(
+        ids.map((id) =>
+          getPaperSummaryApi(token, id)
+            .then((summary) => [id, summary.status === 'ready' && summary.research_brief?.status === 'ok' ? summary.research_brief : null] as const)
+            .catch(() => [id, null] as const),
+        ),
+      ).then((pairs) => setBriefs(Object.fromEntries(pairs)));
+
+      if (chatSessionId !== null) {
+        try {
+          const session = await getChatSessionApi(token, ids[0], chatSessionId);
+          setMessages(session.messages);
+        } catch {
+          // The chat is gone (e.g. its first paper was deleted): start a fresh one.
+          setSessionId(null);
+        }
+      }
+    } catch (error) {
+      setCompareError(error instanceof Error ? error.message : 'Failed to load summaries');
+    } finally {
+      setLoadingCompare(false);
+    }
+  }
+
+  async function openComparison(comparison: SavedComparison) {
+    const ids = openablePaperIds(comparison);
+    if (ids.length < MIN_COMPARE) return;
+    await loadComparison(ids, comparison.id, comparison.chat_session_id);
+  }
+
+  async function handleRemove(comparison: SavedComparison) {
+    if (!token) return;
+    const label = comparison.papers.map((paper) => paper.title).join(' vs ');
+    const asked = comparison.question_count
+      ? ` and the ${comparison.question_count} question${comparison.question_count === 1 ? '' : 's'} asked in it`
+      : '';
+    if (!window.confirm(`Remove the comparison "${label}"${asked}? This can't be undone.`)) return;
+
+    setRemovingId(comparison.id);
+    setHistoryError('');
+    try {
+      await deleteComparisonApi(token, comparison.id);
+      setHistory((current) => current.filter((existing) => existing.id !== comparison.id));
+      if (comparison.id === activeComparisonId) {
+        setActiveComparisonId(null);
+        setCompareEntries([]);
+        setComparedIds([]);
+        setSelectedIds([]);
+        setSessionId(null);
+        setMessages([]);
+        setBriefs({});
+      }
+    } catch (error) {
+      setHistoryError(error instanceof Error ? error.message : 'Failed to remove the comparison');
+    } finally {
+      setRemovingId(null);
+    }
+  }
+
   function toggle(id: number) {
     setSelectedIds((current) => {
       if (current.includes(id)) return current.filter((existing) => existing !== id);
@@ -137,31 +261,15 @@ export default function ComparePage() {
 
   async function handleCompare() {
     if (!token || selectedIds.length < MIN_COMPARE) return;
-    setLoadingCompare(true);
     setCompareError('');
-    setSessionId(null);
-    setMessages([]);
-    setSendError('');
-
     try {
-      const result = await comparePapersApi(token, selectedIds);
-      setCompareEntries(result.papers);
-      setComparedIds([...selectedIds]);
-      // The structured summaries' research briefs for the "At a glance" table
-      // (cached summaries; a paper without one shows a note instead).
-      setBriefs({});
-      const ids = [...selectedIds];
-      void Promise.all(
-        ids.map((id) =>
-          getPaperSummaryApi(token, id)
-            .then((summary) => [id, summary.status === 'ready' && summary.research_brief?.status === 'ok' ? summary.research_brief : null] as const)
-            .catch(() => [id, null] as const),
-        ),
-      ).then((pairs) => setBriefs(Object.fromEntries(pairs)));
+      // Saved to the history; comparing the same papers again reopens the
+      // earlier entry together with the questions asked in it.
+      const saved = await saveComparisonApi(token, selectedIds);
+      upsertHistory(saved);
+      await loadComparison(openablePaperIds(saved), saved.id, saved.chat_session_id);
     } catch (error) {
       setCompareError(error instanceof Error ? error.message : 'Failed to load summaries');
-    } finally {
-      setLoadingCompare(false);
     }
   }
 
@@ -206,6 +314,20 @@ export default function ComparePage() {
         result = await sendChatMessageApi(token, anchorId, question, sessionId, otherIds);
       }
       setSessionId(result.session_id);
+      if (activeComparisonId !== null) {
+        const comparisonId = activeComparisonId;
+        if (sessionId === null) {
+          // First question: link this chat to the saved comparison.
+          setComparisonSessionApi(token, comparisonId, result.session_id).then(upsertHistory).catch(() => undefined);
+        } else {
+          setHistory((current) => {
+            const entry = current.find((existing) => existing.id === comparisonId);
+            if (!entry) return current;
+            const updated = { ...entry, question_count: entry.question_count + 1, updated_at: new Date().toISOString() };
+            return [updated, ...current.filter((existing) => existing.id !== comparisonId)];
+          });
+        }
+      }
       setMessages((current) => [
         ...current.filter((message) => message.id !== optimisticMessage.id),
         result.user_message,
@@ -284,6 +406,71 @@ export default function ComparePage() {
           <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-700">{compareError}</div>
         )}
       </section>
+
+      {(history.length > 0 || historyError) && (
+        <section data-testid="compare-history" className="space-y-3">
+          <div>
+            <h2 className="text-sm font-semibold text-slate-800">Previous comparisons</h2>
+            <p className="text-xs text-slate-500">Saved automatically with the questions you asked. Open one to continue, or remove it.</p>
+          </div>
+          {historyError && (
+            <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-700">{historyError}</div>
+          )}
+          <ul className="space-y-2">
+            {history.map((comparison) => {
+              const isActive = comparison.id === activeComparisonId;
+              const canOpen = openablePaperIds(comparison).length >= MIN_COMPARE;
+              return (
+                <li
+                  key={comparison.id}
+                  data-testid="compare-history-item"
+                  className={[
+                    'flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3',
+                    isActive ? 'border-brand-300 bg-brand-50' : 'border-slate-200 bg-white',
+                  ].join(' ')}
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium text-slate-900">
+                      {comparison.papers.length
+                        ? comparison.papers.map((paper) => paper.title).join('  vs  ')
+                        : 'Papers no longer in your library'}
+                    </p>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      {comparison.question_count} question{comparison.question_count === 1 ? '' : 's'} ·{' '}
+                      {new Date(comparison.updated_at).toLocaleString()}
+                      {isActive && <span className="ml-2 font-medium text-brand-700">Open now</span>}
+                      {!canOpen && <span className="ml-2">· fewer than {MIN_COMPARE} of its papers are still available</span>}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void openComparison(comparison)}
+                      disabled={isActive || !canOpen || loadingCompare}
+                      className="rounded-full border border-slate-300 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      Open
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleRemove(comparison)}
+                      disabled={removingId === comparison.id}
+                      aria-label={`Remove comparison ${comparison.papers.map((paper) => paper.title).join(' vs ')}`}
+                      className="rounded-full border border-rose-200 bg-white px-3.5 py-1.5 text-sm font-medium text-rose-600 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {removingId === comparison.id ? 'Removing...' : 'Remove'}
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      {loadingHistory && compareEntries.length === 0 && !loadingCompare && (
+        <p className="text-sm text-slate-500">Loading your comparisons...</p>
+      )}
 
       {compareEntries.length > 0 && (
         <>
