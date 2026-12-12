@@ -8,6 +8,8 @@ from app.models.chat_message import ChatMessage
 from app.models.notification import Notification
 from app.models.document_chunk_v2 import DocumentChunkV2, RetrievalIndexV2Job
 from app.models.recommendation_snapshot import RecommendationSnapshot
+from app.models.concept_explanation import ConceptExplanation
+from app.models.paper_comparison import PaperComparison, PaperComparisonPaper
 
 __all__ = [
 	"User",
@@ -21,4 +23,7 @@ __all__ = [
 	"DocumentChunkV2",
 	"RetrievalIndexV2Job",
 	"RecommendationSnapshot",
+	"ConceptExplanation",
+	"PaperComparison",
+	"PaperComparisonPaper",
 ]

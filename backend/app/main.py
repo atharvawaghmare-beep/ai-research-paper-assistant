@@ -10,7 +10,7 @@ from slowapi.errors import RateLimitExceeded
 from app.config.settings import get_settings
 from app.rate_limit import limiter
 from app.services.notification_service import run_alert_job
-from app.routers import analytics_router, auth_router, chat_router, health_router, notifications_router, papers_router, users_router
+from app.routers import analytics_router, auth_router, comparisons_router, chat_router, health_router, notifications_router, papers_router, users_router
 
 # Schema management lives in Alembic now (see backend/alembic/), not here.
 # Run `alembic upgrade head` before starting the app.
@@ -67,6 +67,7 @@ app.include_router(chat_router, prefix=settings.api_prefix, tags=["chat"])
 app.include_router(users_router, prefix=settings.api_prefix, tags=["users"])
 app.include_router(analytics_router, prefix=settings.api_prefix, tags=["analytics"])
 app.include_router(notifications_router, prefix=settings.api_prefix, tags=["notifications"])
+app.include_router(comparisons_router, prefix=settings.api_prefix, tags=["comparisons"])
 
 
 @app.get("/")

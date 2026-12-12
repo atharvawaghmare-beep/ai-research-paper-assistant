@@ -33,6 +33,7 @@ from app.services import (
     equation_service,
     external_paper_service,
     format_review_service,
+    history_service,
     recommendation_service,
     summary_service,
     translation_service,
@@ -696,13 +697,49 @@ def explain_paper_concept(
             # Fall back to the English explanation rather than failing the
             # whole request over a translation-only problem.
 
+    # Kept in the paper's explanation history, so it is still there after
+    # leaving the tab or page.
+    saved = history_service.save_explanation(
+        db,
+        current_user,
+        paper,
+        term=payload.term,
+        difficulty=payload.difficulty,
+        language=language,
+        explanation=explanation,
+        citations=citations,
+    )
+
     return ConceptExplanationResponse(
         term=payload.term,
         difficulty=payload.difficulty,
         explanation=explanation,
         citations=citations,
         language=language,
+        id=saved.id,
+        created_at=saved.created_at,
     )
+
+
+@router.get("/{paper_id}/explanations", response_model=list[ConceptExplanationResponse])
+def list_paper_explanations(
+    paper_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> list[ConceptExplanationResponse]:
+    """Saved concept explanations for this paper, newest first."""
+    return [
+        ConceptExplanationResponse(
+            term=row.term,
+            difficulty=row.difficulty,
+            explanation=row.explanation,
+            citations=row.citations,
+            language=row.language,
+            id=row.id,
+            created_at=row.created_at,
+        )
+        for row in history_service.list_explanations(db, current_user, paper_id)
+    ]
 
 
 def _handle_section_translation_request(

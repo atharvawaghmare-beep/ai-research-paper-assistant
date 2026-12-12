@@ -249,6 +249,10 @@ class ConceptExplanationResponse(BaseModel):
     explanation: str
     citations: list[dict]
     language: str = "en"
+    # Set when the explanation was saved to the paper's history (always, since
+    # explanations are now kept); optional so the shape stays backward-compatible.
+    id: int | None = None
+    created_at: datetime | None = None
 
 
 class CategoryScore(BaseModel):

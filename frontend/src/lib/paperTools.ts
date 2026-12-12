@@ -205,6 +205,9 @@ export type ConceptExplanationResponse = {
   explanation: string;
   citations: Citation[];
   language: string;
+  // Set once saved to the paper's explanation history.
+  id?: number | null;
+  created_at?: string | null;
 };
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000/api/v1';
@@ -261,6 +264,11 @@ export async function explainConceptApi(
     method: 'POST',
     body: JSON.stringify({ term, difficulty, ...(lang ? { lang } : {}) }),
   });
+}
+
+// Saved explanations for this paper, newest first.
+export async function listExplanationsApi(token: string, paperId: number | string): Promise<ConceptExplanationResponse[]> {
+  return requestJson<ConceptExplanationResponse[]>(`/papers/${paperId}/explanations`, token);
 }
 
 export async function listFormatTemplatesApi(token: string): Promise<FormatTemplateInfo[]> {
@@ -329,4 +337,40 @@ export async function comparePapersApi(token: string, paperIds: number[]): Promi
   const params = new URLSearchParams();
   paperIds.forEach((id) => params.append('paper_ids', String(id)));
   return requestJson<PaperCompareResponse>(`/papers/compare?${params.toString()}`, token);
+}
+
+// Saved comparisons (Compare page history).
+export type SavedComparison = {
+  id: number;
+  papers: { id: number; title: string; processing_status: string }[];
+  chat_session_id: number | null;
+  question_count: number;
+  created_at: string;
+  updated_at: string;
+};
+
+export async function listComparisonsApi(token: string): Promise<SavedComparison[]> {
+  return requestJson<SavedComparison[]>('/comparisons', token);
+}
+
+export async function saveComparisonApi(token: string, paperIds: number[]): Promise<SavedComparison> {
+  return requestJson<SavedComparison>('/comparisons', token, {
+    method: 'POST',
+    body: JSON.stringify({ paper_ids: paperIds }),
+  });
+}
+
+export async function setComparisonSessionApi(
+  token: string,
+  comparisonId: number,
+  chatSessionId: number,
+): Promise<SavedComparison> {
+  return requestJson<SavedComparison>(`/comparisons/${comparisonId}`, token, {
+    method: 'PATCH',
+    body: JSON.stringify({ chat_session_id: chatSessionId }),
+  });
+}
+
+export async function deleteComparisonApi(token: string, comparisonId: number): Promise<void> {
+  await requestJson<{ deleted: boolean }>(`/comparisons/${comparisonId}`, token, { method: 'DELETE' });
 }
