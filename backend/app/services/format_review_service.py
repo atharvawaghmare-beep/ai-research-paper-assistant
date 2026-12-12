@@ -11,10 +11,17 @@ from sqlalchemy.orm import Session
 from app.config.database import SessionLocal
 from app.models.uploaded_paper import UploadedPaper
 from app.services import chunking_service, summary_service
-from app.services.format_templates import FORMAT_REVIEW_VERSION, FormatTemplate, TemplateSection, get_template
+from app.services.format_templates import FORMAT_REVIEW_VERSION, FORMAT_TEMPLATES, FormatTemplate, TemplateSection, get_template
 from app.services.llm_service import LLMGenerationError, generate_chat_completion
+from app.config.settings import get_settings
 
 logger = logging.getLogger("app.format_review")
+settings = get_settings()
+
+# FORMAT_REVIEW_BETTER_SECTIONS (2026-11-26): a cached review records which
+# section detector produced it, so switching re-runs the review once.
+if settings.format_review_better_sections:
+    FORMAT_REVIEW_VERSION = FORMAT_REVIEW_VERSION + 100
 
 # A matched section's own word_range (currently only Abstract) already covers
 # "too short"; Index Terms/Keywords is expected to be short by nature. Every
@@ -102,6 +109,9 @@ def _match_sections(outline: list[dict], template: FormatTemplate) -> dict[str, 
                 "heading": entry["heading"],
                 "page_start": entry["page_start"],
                 "page_end": entry["page_end"],
+                # Exact section text, present only with the better section
+                # detector (see _structure_outline); slice_section_text uses it.
+                **({"text": entry["text"]} if "text" in entry else {}),
             }
             del remaining[matched_id]
 
@@ -145,6 +155,8 @@ def slice_section_text(pages_by_number: dict[int, str], match: dict, next_match:
     the range (not the first or last) are used whole — there's nothing else
     on them to trim around.
     """
+    if "text" in match:
+        return match["text"]  # exact text from paper_structure_service (better section detector)
     start_page, end_page = match["page_start"], match["page_end"]
     parts = []
     for page_number in range(start_page, end_page + 1):
@@ -420,8 +432,183 @@ def _run_llm_checks(
 _SEVERITY_RANK = {"missing": 0, "issue": 1, "suggestion": 2}
 
 
+# --- Better section detection (switch: FORMAT_REVIEW_BETTER_SECTIONS) --------
+# The older outline detector (chunking_service.extract_outline_and_pages) missed
+# numbered chapters in Word/IEEE-style reports — the team report's chapters II,
+# III, V and VI, so "Related Work"/"Results"/"Conclusion" were reported missing
+# — and listed body sentences as sections on ResNet/DenseNet. The summary's
+# detector (paper_structure_service) finds them correctly, with each section's
+# exact text. It deliberately leaves out the reference list, so References are
+# located separately below. Slide decks and papers without detected headings
+# keep the old detector.
+
+_REFERENCES_LINE_RE = re.compile(r"(?im)^[ \t]*(?:[IVXLC]+\.?|\d+\.?)?[ \t]*(references|bibliography)[ \t]*$")
+_APPENDIX_LINE_RE = re.compile(r"(?im)^[ \t]*(?:[A-Z]\.?|[IVXLC]+\.?|\d+\.?)?[ \t]*(appendix|appendices)\b")
+
+
+_FRONT_MATTER_TAIL_RE = re.compile(r"(?im)^[ \t]*(index terms|keywords|key words|impact statement|ccs concepts)[ \t]*[—–:\-]")
+_KEYWORDS_LABEL_RE = re.compile(r"(?im)^[ \t]*(index terms|keywords|key words)[ \t]*[—–:\-]")
+
+
+def _letters(text: str) -> str:
+    return re.sub(r"[^a-z]", "", text.lower())
+
+
+def _without_heading(text: str, title: str) -> str:
+    """Section text after its own heading. Section text can start a few lines
+    before the heading (a paper's title line before "Abstract"), and IEEE puts
+    the heading inline ("Abstract—Students and ...")."""
+    letters = _letters(title)
+    if not letters:
+        return text
+    lines = text.split("\n")
+    for index, line in enumerate(lines[:6]):
+        if _letters(line) == letters:
+            return "\n".join(lines[index + 1:]).strip()
+        inline = re.match(rf"^\s*{re.escape(title.strip())}\s*[—–:.\-]\s*", line, re.IGNORECASE)
+        if inline and line[inline.end():].strip():
+            return "\n".join([line[inline.end():], *lines[index + 1:]]).strip()
+    return text
+
+
+def _find_references(pages: list[dict], from_page: int) -> dict | None:
+    """The reference list: its heading line (on or after the last body section's
+    first page), its pages and its text, up to an appendix heading if one follows."""
+    for index, page in enumerate(pages):
+        if page["page_number"] < from_page:
+            continue
+        heading = _REFERENCES_LINE_RE.search(page["text"])
+        if heading is None:
+            continue
+        parts = [page["text"][heading.end():]]
+        page_end = page["page_number"]
+        for later in pages[index + 1:]:
+            appendix = _APPENDIX_LINE_RE.search(later["text"])
+            if appendix:
+                if appendix.start() > 0:
+                    parts.append(later["text"][: appendix.start()])
+                    page_end = later["page_number"]
+                break
+            parts.append(later["text"])
+            page_end = later["page_number"]
+        appendix_same_page = _APPENDIX_LINE_RE.search(parts[0])
+        if appendix_same_page:
+            parts = [parts[0][: appendix_same_page.start()]]
+            page_end = page["page_number"]
+        return {
+            "heading": heading.group(0).strip(),
+            "page_start": page["page_number"],
+            "page_end": page_end,
+            "text": "\n\n".join(parts).strip(),
+        }
+    return None
+
+
+def _structure_outline(pdf_path: Path, pages: list[dict]) -> list[dict] | None:
+    """Outline entries (heading, pages, exact text) from paper_structure_service,
+    plus the reference list; None means "use the old detector"."""
+    from app.services.paper_structure_service import extract_structure_with_text, section_text
+
+    try:
+        structure, full_text = extract_structure_with_text(pdf_path)
+    except Exception:  # never fail a review over the detector — fall back
+        logger.exception("format_review_structure_failed path=%s", pdf_path)
+        return None
+    if not structure.sections or structure.strategy in ("slide_groups", "page_groups"):
+        return None
+
+    first_page = structure.sections[0].page_start
+    outline = []
+    for section in structure.sections:
+        raw = _without_heading(section_text(full_text, section), section.title)
+        text = raw
+        if section.page_start == first_page:
+            # Same trim as slice_section_text: on the first page, footnote text
+            # (author notes, "Work done while at ...") follows the prose.
+            footnote = _FOOTNOTE_START_RE.search(text)
+            if footnote:
+                text = text[: footnote.start()].strip()
+        keywords = None
+        if _letters(section.title) == "abstract":
+            # IEEE front matter: the abstract is followed (with no heading the
+            # detector treats as a section) by "Index Terms—"/"Keywords:" and
+            # sometimes an "Impact Statement—" paragraph — not part of the
+            # abstract. Index Terms/Keywords become their own entry, so the IEEE
+            # template's "Index Terms / Keywords" section is found.
+            tail = _FRONT_MATTER_TAIL_RE.search(text)
+            if tail:
+                text = text[: tail.start()].strip()
+            label = _KEYWORDS_LABEL_RE.search(raw)
+            if label:
+                after = raw[label.end():]
+                following = _FRONT_MATTER_TAIL_RE.search(after)
+                keywords = {
+                    "heading": label.group(1),
+                    "page_start": section.page_end,
+                    "page_end": section.page_end,
+                    "text": (after[: following.start()] if following else after).strip(),
+                }
+        outline.append({"heading": section.title, "page_start": section.page_start, "page_end": section.page_end, "text": text})
+        if keywords is not None:
+            outline.append(keywords)
+
+    references = _find_references(pages, structure.sections[-1].page_start)
+    if references is not None:
+        outline.append(references)
+    return outline
+
+
+_EXTRA_ALIASES = {"related_work": ("literature",)}  # "II. LITERATURE WORK", "Literature Survey"
+
+
+def _with_extra_aliases(template: FormatTemplate) -> FormatTemplate:
+    """Same template with a few more accepted heading names (better-sections switch only)."""
+    from dataclasses import replace
+
+    sections = tuple(
+        replace(section, aliases=section.aliases + _EXTRA_ALIASES.get(section.id, ())) for section in template.sections
+    )
+    return replace(template, sections=sections)
+
+
+def _infer_methodology(matches: dict[str, dict | None], outline: list[dict]) -> None:
+    """Better-sections switch only. Many papers title their method chapter by
+    the method's own name ("3. Deep Residual Learning", "3. DenseNets"), so no
+    alias matches. When Methodology is unmatched but the sections around it are
+    found, the first unmatched chapter after Introduction/Related Work and
+    before Results is taken as the Methodology (the checklist shows which)."""
+    if "methodology" not in matches or matches["methodology"] is not None:
+        return
+
+    def position(match: dict | None) -> int | None:
+        if match is None:
+            return None
+        return next(
+            (i for i, entry in enumerate(outline) if entry["heading"] == match["heading"] and entry["page_start"] == match["page_start"]),
+            None,
+        )
+
+    before = [p for p in (position(matches.get("introduction")), position(matches.get("related_work"))) if p is not None]
+    after = position(matches.get("results"))
+    if not before or after is None:
+        return
+    taken = {position(match) for match in matches.values() if match is not None}
+    for index in range(max(before) + 1, after):
+        if index not in taken:
+            entry = outline[index]
+            matches["methodology"] = {
+                "heading": entry["heading"],
+                "page_start": entry["page_start"],
+                "page_end": entry["page_end"],
+                **({"text": entry["text"]} if "text" in entry else {}),
+            }
+            return
+
+
 def _run_review(db: Session, paper: UploadedPaper, template_id: str) -> dict:
     template = get_template(template_id)
+    if settings.format_review_better_sections:
+        template = _with_extra_aliases(template)
     pdf_path = Path(paper.storage_path)
     if not pdf_path.exists():
         raise FileNotFoundError(f"Stored PDF not found for paper {paper.id}: {pdf_path}")
@@ -430,8 +617,12 @@ def _run_review(db: Session, paper: UploadedPaper, template_id: str) -> dict:
     if not pages:
         raise ValueError(f"Paper {paper.id} has no extractable pages")
 
-    outline_dicts = [{"heading": section.heading, "page_start": section.page_start, "page_end": section.page_end} for section in outline]
+    outline_dicts = _structure_outline(pdf_path, pages) if settings.format_review_better_sections else None
+    if outline_dicts is None:
+        outline_dicts = [{"heading": section.heading, "page_start": section.page_start, "page_end": section.page_end} for section in outline]
     matches = _match_sections(outline_dicts, template)
+    if settings.format_review_better_sections and "text" in (outline_dicts[0] if outline_dicts else {}):
+        _infer_methodology(matches, outline_dicts)
     pages_by_number = {page["page_number"]: page["text"] for page in pages}
     ordered = _ordered_matches(matches)
 
@@ -471,6 +662,65 @@ def mark_review_generating(db: Session, paper: UploadedPaper, template_id: str) 
     reviews[template_id] = {**(reviews.get(template_id) or {}), "status": "generating", "error": None}
     paper.paper_metadata = {**metadata, "format_review": reviews}
     db.commit()
+
+
+def _translate_review_now(paper_id: int, template_id: str, lang: str, force: bool) -> None:
+    """Translate a finished review's findings right away (fast path). Skipped
+    when the review isn't ready, the translation is already current, or —
+    unless `force` — another job is already translating it."""
+    from app.services import translation_service  # translation_service imports this module
+
+    db = SessionLocal()
+    try:
+        paper = db.get(UploadedPaper, paper_id)
+        if paper is None:
+            return
+        entry = get_review_entry(paper, template_id)
+        if not is_review_current(entry):
+            return
+        translation_entry = translation_service.get_review_translation_entry(paper, template_id, lang)
+        if translation_service.is_review_translation_current(entry, translation_entry):
+            return
+        if translation_entry.get("status") == "generating" and not force:
+            return
+        translation_service.mark_translation_generating(db, paper, translation_service.review_translation_path(template_id, lang))
+    finally:
+        db.close()
+    translation_service.start_review_translation_auto(paper_id, template_id, lang)
+
+
+def start_format_review_generation_fast(paper_id: int, template_id: str, lang: str | None = None) -> None:
+    """FAST_FORMAT_REVIEW (default on): runs the requested review exactly as
+    start_format_review_generation() does, then (1) translates its findings
+    immediately when a language was requested, instead of waiting for the
+    panel's next poll to start that job, and (2) checks the paper against the
+    other templates too (each only a few seconds), translating them as well
+    when a language was requested — so switching templates in the panel finds
+    a ready result. Set FAST_FORMAT_REVIEW=false to get only the requested
+    review, as before."""
+    start_format_review_generation(paper_id, template_id)
+    if lang:
+        _translate_review_now(paper_id, template_id, lang, force=True)
+
+    for other_id in FORMAT_TEMPLATES:
+        if other_id == template_id:
+            continue
+        db = SessionLocal()
+        try:
+            paper = db.get(UploadedPaper, paper_id)
+            if paper is None:
+                return
+            entry = get_review_entry(paper, other_id)
+            needs_review = not is_review_current(entry) and entry.get("status") != "generating"
+            if needs_review:
+                mark_review_generating(db, paper, other_id)
+        finally:
+            db.close()
+        if needs_review:
+            logger.info("format_review_prefetch paper_id=%s template=%s", paper_id, other_id)
+            start_format_review_generation(paper_id, other_id)
+        if lang:
+            _translate_review_now(paper_id, other_id, lang, force=False)
 
 
 def start_format_review_generation(paper_id: int, template_id: str) -> None:

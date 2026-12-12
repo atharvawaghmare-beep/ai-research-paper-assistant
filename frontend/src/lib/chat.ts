@@ -77,8 +77,10 @@ async function requestJson<T>(path: string, token: string, options?: RequestInit
   return response.json() as Promise<T>;
 }
 
-export async function listChatSessionsApi(token: string, paperId: number | string): Promise<ChatSession[]> {
-  return requestJson<ChatSession[]>(`/papers/${paperId}/chat`, token);
+// `limit` (optional): only the most recent sessions — the paper page needs just
+// the latest one (the full list can be tens of MB for a busy account).
+export async function listChatSessionsApi(token: string, paperId: number | string, limit?: number): Promise<ChatSession[]> {
+  return requestJson<ChatSession[]>(`/papers/${paperId}/chat${limit ? `?limit=${limit}` : ''}`, token);
 }
 
 export async function getChatSessionApi(
@@ -87,6 +89,75 @@ export async function getChatSessionApi(
   sessionId: number,
 ): Promise<ChatSessionWithMessages> {
   return requestJson<ChatSessionWithMessages>(`/papers/${paperId}/chat/${sessionId}`, token);
+}
+
+// Live chat (POST /chat/stream, server-sent events): progress steps, the answer
+// word by word, then the same response body POST /chat returns. Throws
+// StreamUnavailableError when the stream can't be used at all (endpoint
+// switched off, old backend, network) so the caller can use sendChatMessageApi.
+export type ChatStreamEvent =
+  | { type: 'step'; label: string }
+  | { type: 'token'; text: string }
+  | { type: 'reset' };
+
+export class StreamUnavailableError extends Error {}
+
+export async function streamChatMessageApi(
+  token: string,
+  paperId: number | string,
+  message: string,
+  sessionId: number | null,
+  additionalPaperIds: number[] = [],
+  lang: string | null = null,
+  onEvent: (event: ChatStreamEvent) => void,
+): Promise<ChatTurnResponse> {
+  let response: Response;
+  try {
+    response = await fetch(`${apiBaseUrl}/papers/${paperId}/chat/stream`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({
+        message,
+        session_id: sessionId,
+        additional_paper_ids: additionalPaperIds,
+        ...(lang ? { lang } : {}),
+      }),
+    });
+  } catch {
+    throw new StreamUnavailableError('stream request failed');
+  }
+  if (response.status === 404 || response.status === 405 || !response.body) {
+    throw new StreamUnavailableError(`stream unavailable (${response.status})`);
+  }
+  if (!response.ok) {
+    const errorBody = (await response.json().catch(() => null)) as { detail?: string } | null;
+    throw new Error(errorBody?.detail ?? `Request failed with status ${response.status}`);
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  for (;;) {
+    const { value, done } = await reader.read();
+    buffer += decoder.decode(value ?? new Uint8Array(), { stream: !done });
+    let boundary = buffer.indexOf('\n\n');
+    while (boundary !== -1) {
+      const block = buffer.slice(0, boundary);
+      buffer = buffer.slice(boundary + 2);
+      boundary = buffer.indexOf('\n\n');
+      const kind = block.match(/^event: (.*)$/m)?.[1];
+      const dataLine = block.match(/^data: (.*)$/m)?.[1];
+      if (!kind || dataLine === undefined) continue;
+      const data = JSON.parse(dataLine);
+      if (kind === 'done') return data as ChatTurnResponse;
+      if (kind === 'error') throw new Error(data.detail ?? 'Something went wrong while answering.');
+      if (kind === 'step') onEvent({ type: 'step', label: data.label });
+      else if (kind === 'token') onEvent({ type: 'token', text: data.text });
+      else if (kind === 'reset') onEvent({ type: 'reset' });
+    }
+    if (done) break;
+  }
+  throw new Error('The answer was interrupted. Please try again.');
 }
 
 export async function sendChatMessageApi(

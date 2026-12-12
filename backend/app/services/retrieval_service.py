@@ -249,6 +249,8 @@ def retrieve_for_chat(
     paper_ids: list[int],
     queries: list[str],
     top_k: int = CHAT_TOP_K,
+    precomputed: dict[str, list[RetrievedChunk]] | None = None,
+    score_query: str | None = None,
 ) -> list[RetrievedChunk]:
     """Chat retrieval: every query goes through the existing hybrid search
     (retrieve_chunks, with a wider shortlist), the per-query rankings are fused
@@ -272,8 +274,16 @@ def retrieve_for_chat(
 
     fused: dict[int, float] = {}
     by_id: dict[int, RetrievedChunk] = {}
+    question_ranking: dict[int, float] = {}  # whole-chunk scores vs `score_query`, when it is one of the queries
     for query in queries:
-        ranked = retrieve_chunks(db, paper_ids, query, top_k=_CHAT_CANDIDATES_PER_QUERY)
+        # `precomputed` (optional, fast chat): this exact query's
+        # retrieve_chunks() result, already computed in parallel — identical.
+        if precomputed is not None and query in precomputed:
+            ranked = precomputed[query]
+        else:
+            ranked = retrieve_chunks(db, paper_ids, query, top_k=_CHAT_CANDIDATES_PER_QUERY)
+        if score_query and query == score_query.strip():
+            question_ranking = {chunk.chunk_id: chunk.rerank_score for chunk in ranked}
         for rank, chunk in enumerate(ranked):
             fused[chunk.chunk_id] = fused.get(chunk.chunk_id, 0.0) + 1.0 / (_RRF_K + rank + 1)
             # Keep the chunk's best whole-chunk score across the queries.
@@ -284,6 +294,9 @@ def retrieve_for_chat(
 
     pool = sorted(by_id.values(), key=lambda c: fused[c.chunk_id], reverse=True)
     pool = _ensure_paper_coverage(pool, paper_ids, _CHAT_RERANK_POOL)
+
+    if score_query and score_query.strip():
+        return _rank_by_question(db, paper_ids, pool, score_query.strip(), top_k, question_ranking)
 
     # Windows are scored against the main query only (the first one — the
     # assistant puts its cleaned-up rewrite there), to stay within budget.
@@ -338,6 +351,79 @@ def retrieve_for_chat(
                 bm25_score=0.0,
                 hybrid_score=0.0,
                 rerank_score=chunk.rerank_score,
+            )
+        )
+        selected_keys.add((nxt.paper_id, nxt.chunk_index))
+    return selected + followers
+
+
+def _rank_by_question(
+    db: Session,
+    paper_ids: list[int],
+    pool: list[RetrievedChunk],
+    question: str,
+    top_k: int,
+    question_ranking: dict[int, float],
+) -> list[RetrievedChunk]:
+    """CHAT_SEARCH_QUESTION_SCORING: the same candidate pool (rewrite + question,
+    fused), ranked by how well each passage answers the user's own question —
+    its best ~3-sentence window plus the whole passage, both scored by the
+    cross-encoder against the question. The windows used to be scored against
+    the model's rewrite, which can drift off topic (dev adam-02: "What is the
+    dimension of the image vectors?" -> "adam algorithm"). Dev split (107
+    questions, same query plans): MRR 0.610 -> 0.733 [paired +0.123, 95% CI
+    +0.063..+0.183], R@1 0.463 -> 0.631, R@5 0.794 -> 0.879, section acc@1
+    0.626 -> 0.757 (eval/retrieval/ablate_chat_search.py). Followers (the next
+    chunk after a strong hit whose best window is its last) as before.
+    NOT the default: on the frozen test split (measured once, full pipeline) MRR
+    0.718 -> 0.724 [paired +0.006, CI -0.043..+0.057] and section acc@1 0.787 ->
+    0.707 [-0.080, CI -0.160..-0.013], so the dev gain did not carry over."""
+    cross_encoder = get_cross_encoder()
+    missing = [chunk for chunk in pool if chunk.chunk_id not in question_ranking]
+    chunk_scores = dict(question_ranking)
+    if missing:
+        for chunk, score in zip(missing, cross_encoder.predict([(question, chunk.content) for chunk in missing])):
+            chunk_scores[chunk.chunk_id] = float(score)
+
+    pairs: list[tuple[str, str]] = []
+    owners: list[tuple[int, int, int]] = []
+    for position, chunk in enumerate(pool):
+        windows = _sentence_windows(chunk.content) or [chunk.content]
+        for window_index, window in enumerate(windows):
+            pairs.append((question, window))
+            owners.append((position, window_index, len(windows)))
+    scores = cross_encoder.predict(pairs) if pairs else []
+    best: dict[int, tuple[float, bool]] = {}
+    for (position, window_index, count), score in zip(owners, scores):
+        current = best.get(position)
+        if current is None or float(score) > current[0]:
+            best[position] = (float(score), window_index == count - 1 and count > 1)
+
+    ranked: list[tuple[float, RetrievedChunk, bool]] = []
+    for position, chunk in enumerate(pool):
+        chunk_score = chunk_scores[chunk.chunk_id]
+        window_score, ends_at_tail = best.get(position, (chunk_score, False))
+        chunk.rerank_score = max(window_score, chunk_score)  # same scale as before for anything that reads it
+        ranked.append((window_score + chunk_score, chunk, ends_at_tail))
+    ranked.sort(key=lambda item: item[0], reverse=True)
+
+    selected = _ensure_paper_coverage([chunk for _, chunk, _ in ranked], paper_ids, top_k)
+    tail_ids = {chunk.chunk_id for _, chunk, ends_at_tail in ranked if ends_at_tail}
+    selected_keys = {(c.paper_id, c.chunk_index) for c in selected}
+    followers: list[RetrievedChunk] = []
+    for chunk in selected[: top_k // 2]:
+        if chunk.chunk_id not in tail_ids or (chunk.paper_id, chunk.chunk_index + 1) in selected_keys:
+            continue
+        nxt = db.scalar(
+            select(DocumentChunk).where(DocumentChunk.paper_id == chunk.paper_id, DocumentChunk.chunk_index == chunk.chunk_index + 1)
+        )
+        if nxt is None:
+            continue
+        followers.append(
+            RetrievedChunk(
+                chunk_id=nxt.id, paper_id=nxt.paper_id, paper_title=chunk.paper_title, chunk_index=nxt.chunk_index,
+                content=nxt.content, page_start=nxt.page_start, page_end=nxt.page_end,
+                vector_score=0.0, bm25_score=0.0, hybrid_score=0.0, rerank_score=chunk.rerank_score,
             )
         )
         selected_keys.add((nxt.paper_id, nxt.chunk_index))

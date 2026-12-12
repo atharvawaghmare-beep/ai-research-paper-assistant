@@ -34,13 +34,18 @@ def get_user_session(db: Session, current_user: User, paper_id: int, session_id:
     return session
 
 
-def list_user_sessions(db: Session, current_user: User, paper_id: int) -> list[ChatSession]:
+def list_user_sessions(db: Session, current_user: User, paper_id: int, limit: int | None = None) -> list[ChatSession]:
+    # `limit` (optional): only the most recent N sessions — the paper page needs
+    # just the latest one, and an account with hundreds of sessions made the full
+    # list 32 MB (each session carries its papers). None = all, as before.
     statement = (
         select(ChatSession)
         .join(chat_session_papers, chat_session_papers.c.session_id == ChatSession.id)
         .where(ChatSession.user_id == current_user.id, chat_session_papers.c.paper_id == paper_id)
         .order_by(ChatSession.updated_at.desc())
     )
+    if limit is not None:
+        statement = statement.limit(limit)
     return list(db.scalars(statement))
 
 
@@ -91,7 +96,10 @@ def send_message(
     session_id: int | None,
     additional_paper_ids: list[int] | None = None,
     fresh: bool = False,
+    on_event=None,
 ) -> tuple[ChatSession, ChatMessage, ChatMessage]:
+    # `on_event` (optional): live progress for the chat stream endpoint, passed
+    # to assistant_service.answer_chat; None (the normal endpoint) = as before.
     anchor_paper = get_user_paper_by_id(db, current_user, paper_id)
     _require_ready(anchor_paper)
 
@@ -151,7 +159,7 @@ def send_message(
     # understanding, better retrieval, the paper's own summary facts, a number
     # check). rag_service.answer_question is unchanged for any other caller.
     try:
-        result = assistant_service.answer_chat(db, papers, message, history)
+        result = assistant_service.answer_chat(db, papers, message, history, on_event=on_event)
         answer_text, citations = result.answer, result.citations
     except LLMGenerationError as error:
         raise HTTPException(

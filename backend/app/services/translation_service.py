@@ -29,6 +29,13 @@ TRANSLATION_FORMAT_VERSION = 1  # format-review translations
 # 4 = the research brief and per-subsection summaries are translated too.
 SUMMARY_TRANSLATION_FORMAT_VERSION = 4
 SECTION_TRANSLATION_FORMAT_VERSION = 2
+# HINDI_TERM_FIXES (2026-11-26): a cached translation records whether the term
+# fixes were applied, so turning the switch on or off re-translates it once
+# instead of showing the other wording. Switch off = the versions above, exactly.
+if settings.hindi_term_fixes:
+    TRANSLATION_FORMAT_VERSION = 101
+    SUMMARY_TRANSLATION_FORMAT_VERSION = 104
+    SECTION_TRANSLATION_FORMAT_VERSION = 102
 
 # Phase 18 language whitelist — same pattern as ARXIV_CATEGORIES, exposed via
 # an endpoint so the frontend doesn't hardcode a second copy. Only Hindi has
@@ -1034,3 +1041,243 @@ def start_section_translation(paper_id: int, lang: str, section_index: int) -> N
         }
 
     _run_translation_job(paper_id, section_translation_path(lang, section_index), build)
+
+
+# --- Fast translation of short texts (2026-11-26, switch: FAST_SHORT_TRANSLATION)
+# Chat answers, concept explanations and format-review findings are short and
+# the user waits for them. translate_text() sends a whole paragraph (up to 400
+# characters) through one beam search over NLLB's full 256k vocabulary — on this
+# CPU a 3-sentence chat answer took 26-37 s. Here every sentence is its own
+# chunk, all sentences go through generate() together in one batch, and the
+# Phase 24 vocabulary shortlist is used, so the time is roughly that of the
+# longest sentence instead of the sum of all of them. Same masking, same beam
+# search (num_beams=4), same number safety net; line breaks and list markers
+# ("* ", "- ", "1. ") are kept exactly, so a bulleted answer stays bulleted.
+# translate_text() itself is unchanged, and any error here falls back to it.
+
+_LINE_SPLIT_RE = re.compile(r"(\n+)")
+_LIST_MARKER_RE = re.compile(r"^(\s*(?:[*\-•]|\d{1,2}[.)])\s+)")
+_ORDINARY_WORD_RE = re.compile(r"\b[a-z]{2,}\b")
+_SHORT_SENTENCE_RE = re.compile(
+    r"(?<!\be\.g\.)(?<!\bi\.e\.)(?<!\bFig\.)(?<!\bfig\.)(?<!\bEq\.)(?<!\beq\.)(?<!\bal\.)(?<!\bvs\.)(?<!\bSec\.)(?<!\bNo\.)"
+    r"(?<=[.!?])\s+(?=[A-Z0-9\[(\"'*])"
+)
+
+
+def _shortlist_batches(chunks: list[str], nllb_code: str, tokenizer, model, masked: bool, batch_size: int) -> dict[str, str]:
+    import torch
+
+    prepared = {chunk: _mask_protected_spans(chunk) if masked else (chunk, []) for chunk in chunks}
+    order = sorted(chunks, key=lambda c: len(prepared[c][0]))
+    result: dict[str, str] = {}
+    for start in range(0, len(order), batch_size):
+        batch = order[start : start + batch_size]
+        inputs = tokenizer([prepared[c][0] for c in batch], return_tensors="pt", padding=True, truncation=True, max_length=512)
+        try:
+            generated = _shortlist_generate(inputs, nllb_code, tokenizer, model)
+        except Exception as error:  # the full vocabulary always works
+            logger.warning("translate_short_shortlist_failed error=%s", error)
+            with torch.inference_mode():
+                generated = model.generate(
+                    **inputs, forced_bos_token_id=tokenizer.convert_tokens_to_ids(nllb_code), max_length=512, num_beams=4
+                )
+        for chunk, text in zip(batch, tokenizer.batch_decode(generated, skip_special_tokens=True)):
+            result[chunk] = _unmask_protected_spans(text, prepared[chunk][1]) if masked else text
+    return result
+
+
+def _translate_short_sentences(sentences: list[str], nllb_code: str, tokenizer, model) -> dict[str, str]:
+    result = _shortlist_batches(sentences, nllb_code, tokenizer, model, True, TRANSLATION_BATCH_SIZE)
+    lost = [s for s in sentences if not _keeps_protected_spans(s, result[s])]
+    if lost:
+        # Second try without placeholders (NLLB keeps plain numbers in most
+        # cases), still batched and shortlisted; a sentence that loses a number
+        # again stays in English — a correct number matters more.
+        retry = _shortlist_batches(lost, nllb_code, tokenizer, model, False, TRANSLATION_BATCH_SIZE)
+        for sentence in lost:
+            ok = _keeps_protected_spans(sentence, retry[sentence])
+            result[sentence] = retry[sentence] if ok else sentence
+            logger.info("translate_short_retry ok=%s sentence=%r", ok, sentence[:80])
+    return result
+
+
+def translate_short_texts(texts: list[str], target_lang: str) -> list[str]:
+    """Translate short user-facing texts (chat answers, explanations, findings)
+    quickly; returns them in the same order. Falls back to translate_text() for
+    everything if anything goes wrong."""
+    if target_lang not in SUPPORTED_LANGUAGES:
+        raise ValueError(f"Unsupported translation language: {target_lang!r}")
+    try:
+        layouts: list[list[tuple[str, str, list[str]] | str] | None] = []
+        unique: dict[str, None] = {}
+        for text in texts:
+            if not text or not text.strip():
+                layouts.append(None)
+                continue
+            parts: list[tuple[str, str, list[str]] | str] = []
+            for piece in _LINE_SPLIT_RE.split(text):
+                if not piece.strip():
+                    parts.append(piece)  # the line breaks themselves (or blank space), kept as they are
+                    continue
+                marker_match = _LIST_MARKER_RE.match(piece)
+                marker = marker_match.group(1) if marker_match else ""
+                body = piece[len(marker):]
+                sentences = [s.strip() for s in _SHORT_SENTENCE_RE.split(body) if s.strip()]
+                unique.update(dict.fromkeys(sentences))
+                parts.append((marker, body[len(body.rstrip()):], sentences))
+            layouts.append(parts)
+        if not unique:
+            return list(texts)
+
+        # A piece with no ordinary word in it ("CIFAR-10 [S4][S5]", "MS COCO
+        # [S7]" — names, numbers, markers) has nothing to translate; NLLB gives
+        # it back unchanged anyway but took up to 10 s doing so (beam search
+        # wandering over placeholder digits), so it is kept as written.
+        to_translate = [s for s in unique if _ORDINARY_WORD_RE.search(s)]
+        translated = {s: s for s in unique}
+        if to_translate:
+            tokenizer, model = _get_translation_model()
+            translated.update(_translate_short_sentences(to_translate, _NLLB_LANGUAGE_CODES[target_lang], tokenizer, model))
+        # Term fixes per sentence (defined at the end of this module).
+        translated = {s: fix_terms(s, t, target_lang) for s, t in translated.items()}
+        results = []
+        for text, layout in zip(texts, layouts):
+            if layout is None:
+                results.append(text)
+                continue
+            out = []
+            for part in layout:
+                if isinstance(part, str):
+                    out.append(part)
+                else:
+                    marker, trailing, sentences = part
+                    out.append(marker + " ".join(translated[s] for s in sentences) + trailing)
+            results.append("".join(out))
+        return results
+    except Exception:
+        logger.exception("translate_short_texts_failed — falling back to translate_text")
+        return [translate_text(text, target_lang) for text in texts]
+
+
+def translate_for_user(text: str, target_lang: str) -> str:
+    """One short text (a chat answer or a concept explanation): the fast path
+    when FAST_SHORT_TRANSLATION is on (default), else translate_text()."""
+    if settings.fast_short_translation:
+        return translate_short_texts([text], target_lang)[0]
+    return translate_text(text, target_lang)
+
+
+def start_review_translation_fast(paper_id: int, template_id: str, lang: str) -> None:
+    """Same result shape and cache entry as start_review_translation(), with
+    every finding's section/message/fix translated in one batch."""
+    def build(_db: Session, paper: UploadedPaper) -> dict:
+        review_entry = format_review_service.get_review_entry(paper, template_id)
+        findings = review_entry.get("findings", [])
+        texts: list[str] = []
+        for finding in findings:
+            texts += [finding.get("section") or "", finding.get("message") or "", finding.get("fix") or ""]
+        out = translate_short_texts(texts, lang)
+        translated_findings = [
+            {
+                "section": out[3 * i],
+                "message": out[3 * i + 1],
+                "fix": out[3 * i + 2] if finding.get("fix") else None,
+            }
+            for i, finding in enumerate(findings)
+        ]
+        return {
+            "format_version": TRANSLATION_FORMAT_VERSION,
+            "status": "ready",
+            "error": None,
+            "source_version": review_entry.get("generated_at"),
+            "findings": translated_findings,
+            "translated_at": datetime.now(timezone.utc).isoformat(),
+        }
+
+    _run_translation_job(paper_id, review_translation_path(template_id, lang), build)
+
+
+def start_review_translation_auto(paper_id: int, template_id: str, lang: str) -> None:
+    """The review-translation job the router schedules: fast or the original."""
+    if settings.fast_short_translation:
+        start_review_translation_fast(paper_id, template_id, lang)
+    else:
+        start_review_translation(paper_id, template_id, lang)
+
+
+# --- Hindi term fixes (2026-11-26, switch: HINDI_TERM_FIXES) -----------------
+# NLLB translates some research terms with the everyday meaning of the word.
+# Found by translating 36 typical sentences (section names, findings, chat
+# answers): "Methodology" -> प्रणाली ("system"), "Abstract" -> अमूर्त ("vague"),
+# "Introduction" -> प्रस्ताव ("proposal"), "Discussion" -> वार्ता ("talks"),
+# "paper" -> कागज/अखबार ("sheet of paper"/"newspaper"), "Figure 3" -> आंकड़ा
+# ("statistic"), "Section 3" -> धारा ("legal clause"), "convolutional" ->
+# घुमावदार ("curvy"), "ablation" -> अपघटन ("decomposition"), "residual" -> शेष
+# ("remaining"), "gradient descent" -> ग्रेडिएंट गिरावट ("gradient fall").
+# The model's translation is kept as it is (its grammar included) and only a
+# known wrong word is replaced, and only when the English text really contains
+# the term (and none of the words that would make the everyday meaning right).
+# Applied to every Hindi translation: summaries, findings, chat answers,
+# explanations and the paper's own sections.
+
+_DEV = "ऀ-ॿ"
+
+
+def _word(pattern: str) -> re.Pattern:
+    """A Devanagari word that isn't part of a longer word."""
+    return re.compile(rf"(?<![{_DEV}]){pattern}(?![{_DEV}])")
+
+
+_TERM_FIXES: list[tuple[re.Pattern, re.Pattern | None, re.Pattern, Callable[[re.Match], str] | str]] = [
+    # (English term in the source, unless the source has this, wrong Hindi word, right word)
+    (re.compile(r"(?i)\bmethodolog"), re.compile(r"(?i)\bsystems?\b"), _word("प्रणाली"), "कार्यप्रणाली"),
+    (re.compile(r"\bAbstract\b"), None, _word("अमूर्त"), "सारांश"),
+    (re.compile(r"\bIntroduction\b"), re.compile(r"(?i)\bpropos"), _word("प्रस्ताव"), "परिचय"),
+    (re.compile(r"\bDiscussion\b"), None, _word("वार्ता"), "चर्चा"),
+    (
+        re.compile(r"(?i)\bpapers?\b"),
+        re.compile(r"(?i)newspaper"),
+        _word("(?:काग(?:ज़?|ज़)|अ(?:ख़?|ख़)बार)(ों)?"),
+        lambda m: "पेपर" + (m.group(1) or ""),
+    ),
+    (
+        re.compile(r"\b(?:Figure|Fig\.)\s*\d"),
+        None,
+        _word("आ[ंँ]क(?:ड़|ड़)(ा|े|ों)"),
+        lambda m: "चित्रों" if m.group(1) == "ों" else "चित्र",
+    ),
+    (re.compile(r"\b(?:Figure|Fig\.)\s*\d"), None, _word("चित्रा"), "चित्र"),  # चित्रा = a name, seen in a chat answer
+    (re.compile(r"\b(?:Section|Sec\.)\s*\d"), None, _word("धारा(ओं)?"), lambda m: "अनुभागों" if m.group(1) else "अनुभाग"),
+    (re.compile(r"(?i)convolution"), None, _word("घुमावदार"), "कन्वोल्यूशनल"),
+    (re.compile(r"(?i)\bablation"), None, _word("अपघटन"), "एब्लेशन"),
+    (re.compile(r"(?i)gradient descent"), None, re.compile("ग्रेडिएंट गिरावट"), "ग्रेडिएंट डिसेंट"),
+    (re.compile(r"(?i)\bresidual\b"), re.compile(r"(?i)\b(rest|remaining|remainder|left over)\b"), _word("शेष"), "अवशिष्ट"),
+    (re.compile(r"(?i)\bresidual (function|mapping)s?\b"), None, re.compile("अवशिष्ट कार्य"), "अवशिष्ट फ़ंक्शन"),
+]
+
+
+def fix_terms(source: str, translated: str, target_lang: str) -> str:
+    """Replace known wrong Hindi renderings of research terms (see above)."""
+    if target_lang != "hi" or not settings.hindi_term_fixes or not translated:
+        return translated
+    for term, unless, wrong, right in _TERM_FIXES:
+        if term.search(source) and not (unless and unless.search(source)):
+            translated = wrong.sub(right, translated)
+    return translated
+
+
+# translate_text() and translate_texts() keep their code unchanged above; these
+# wrappers (same names, same signatures, so every caller gets them) only add
+# fix_terms() on each finished text. With HINDI_TERM_FIXES=false fix_terms()
+# returns the text untouched, i.e. exactly the earlier output.
+_translate_text_without_term_fixes = translate_text
+_translate_texts_without_term_fixes = translate_texts
+
+
+def translate_text(text: str, target_lang: str) -> str:  # noqa: F811
+    return fix_terms(text, _translate_text_without_term_fixes(text, target_lang), target_lang)
+
+
+def translate_texts(texts: list[str], target_lang: str, batch_size: int = TRANSLATION_BATCH_SIZE) -> list[str]:  # noqa: F811
+    out = _translate_texts_without_term_fixes(texts, target_lang, batch_size)
+    return [fix_terms(source, translated, target_lang) for source, translated in zip(texts, out)]

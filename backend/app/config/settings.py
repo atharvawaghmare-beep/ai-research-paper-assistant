@@ -57,6 +57,55 @@ class Settings(BaseSettings):
     # translation is intentionally NOT routed through `llm_service`.
     translation_model_name: str = "facebook/nllb-200-distilled-600M"
 
+    # --- Speed switches (2026-11-26) ------------------------------------------
+    # Each one turns on a faster path; set it to false in backend/.env and
+    # restart the backend to get the earlier behaviour back exactly.
+    # Format review: after the chosen template finishes, the other templates are
+    # checked too (so switching templates is instant), and a requested Hindi
+    # translation starts right away instead of on the next poll.
+    fast_format_review: bool = True
+    # Chat answers, concept explanations and format-review findings are
+    # translated sentence by sentence in one batch with the vocabulary shortlist
+    # (translation_service.translate_short_texts) instead of translate_text().
+    fast_short_translation: bool = True
+    # Chat: the search for the user's own wording runs while the model is still
+    # reading the question (same results, found earlier).
+    fast_chat_retrieval: bool = True
+    # Load the search models, the classifier, the translation model and the
+    # Ollama model in the background when the backend starts, so the first
+    # question doesn't wait for them.
+    warmup_on_startup: bool = True
+    # How long Ollama keeps the model in GPU memory after a call ("5m" is
+    # Ollama's own default; empty = don't send it). Reloading costs ~10 s.
+    ollama_keep_alive: str = "30m"
+    # Hindi: fix research terms the translation model gets wrong ("Methodology"
+    # -> "प्रणाली" = "system", "Figure 3" -> "आंकड़ा 3" = "statistic", "paper" ->
+    # "अखबार" = "newspaper", ...) — see translation_service._TERM_FIXES. Cached
+    # translations made with the other setting are re-translated once.
+    hindi_term_fixes: bool = True
+    # Format review: find the paper's sections with paper_structure_service (the
+    # summary's detector) instead of the older outline detector, which missed
+    # numbered chapters in Word/IEEE-style reports ("II. LITERATURE WORK" ...)
+    # and listed body sentences as sections. Slide decks keep the old detector.
+    format_review_better_sections: bool = True
+    # Chat: POST /papers/{id}/chat/stream sends live steps and the answer word
+    # by word. false = that endpoint answers 404 and the page falls back to the
+    # normal POST /papers/{id}/chat (which is unchanged either way).
+    chat_streaming: bool = True
+    # Chat with several papers (Compare page, multi-paper sessions): search each
+    # paper separately, give the model each paper's datasets and limitations too,
+    # and ask for one paragraph per paper + "Key differences", every claim
+    # attributed. false = the earlier combined search and instruction.
+    chat_balanced_comparison: bool = True
+    # Chat search experiment (2026-11-26), OFF by default: rank the candidate
+    # passages against the user's own question (best sentence window + whole
+    # passage) instead of the model's rewritten query. Dev: MRR 0.610 -> 0.740
+    # [paired +0.129, CI +0.061..+0.198]; but on the frozen test split (measured
+    # once) MRR 0.718 -> 0.724 [+0.006, CI -0.043..+0.057] and section acc@1
+    # 0.787 -> 0.707 [-0.080, CI -0.160..-0.013] — it did not carry over, so it is
+    # not the default (eval/results/2026-11-26_chat_search_*.json).
+    chat_search_question_scoring: bool = False
+
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     @property

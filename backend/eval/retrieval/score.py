@@ -98,7 +98,12 @@ def chat_retrieval(db, paper, question: str) -> list:
     if plan.intent == "equation" and plan.equation_ref is not None:
         _, extracted = a._equation_items(paper, plan.equation_ref)
         queries = list(dict.fromkeys([f"equation ({plan.equation_ref}) {extracted or ''}".strip(), question]))[: a.MAX_QUERIES]
-    passages = retrieve_for_chat(db, [paper.id], queries, top_k=6 if extra else 8)
+    # Mirrors answer_chat: with CHAT_SEARCH_QUESTION_SCORING (default) the
+    # passages are ranked against the user's own (spelling-matched) question.
+    from app.config.settings import get_settings
+
+    score_query = a.did_you_mean(question, vocabulary) if get_settings().chat_search_question_scoring else None
+    passages = retrieve_for_chat(db, [paper.id], queries, top_k=6 if extra else 8, score_query=score_query)
     seen = {p.chunk_id for p in extra}
     return (extra + [p for p in passages if p.chunk_id not in seen])[:10]
 

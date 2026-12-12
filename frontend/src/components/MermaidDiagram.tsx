@@ -69,6 +69,15 @@ function loadMermaid(): Promise<MermaidApi> {
   return mermaidPromise;
 }
 
+// The printable summary (SummaryPrintPage) draws the same diagrams with the
+// same Mermaid setup, as plain SVG markup without the interactive controls.
+export async function renderMermaidSvg(code: string): Promise<string> {
+  const mermaid = await loadMermaid();
+  renderCount += 1;
+  const { svg } = await mermaid.render(`print-diagram-${renderCount}`, code);
+  return svg;
+}
+
 const normalize = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, '');
 
 function wireUpNodes(
